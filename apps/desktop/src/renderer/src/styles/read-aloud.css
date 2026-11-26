@@ -112,6 +112,13 @@
   color: var(--warning);
 }
 
+.read-aloud-resume {
+  margin: 0;
+  color: var(--focus);
+  font-size: 0.785714rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .read-aloud-lines {
   display: flex;
   flex-direction: column;

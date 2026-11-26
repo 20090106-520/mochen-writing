@@ -11,15 +11,37 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useComposerContextPopover } from "../composables/useComposerContextPopover";
 import { useReadAloud } from "../composables/useReadAloud";
+import { splitSpeechSentences } from "../utils/read-aloud";
+import {
+  loadReadAloudMemory,
+  readAloudDocKey,
+  readAloudSpotOf,
+  readAloudStorage,
+  resolveReadAloudSpot,
+  saveReadAloudRate,
+  saveReadAloudSpot
+} from "../utils/read-aloud-memory";
 import AppIcon from "./AppIcon.vue";
 
-const props = defineProps<{ text: string; title?: string; disabled?: boolean }>();
+const props = defineProps<{
+  text: string;
+  title?: string;
+  disabled?: boolean;
+  /** 当前文稿身份：书根 + relPath。缺一边就不记（不知道是谁的稿子，记下来只会串）。 */
+  bookRoot?: string;
+  relPath?: string;
+}>();
 
 const open = ref(false);
 const trigger = ref<HTMLElement>();
 const panel = ref<HTMLElement>();
 const anchor = computed(() => trigger.value);
-const session = useReadAloud({ text: () => props.text });
+/** 本机记忆只读一次来决定语速；之后每次值变化再写回，不在渲染路径里反复 parse。 */
+const storage = readAloudStorage();
+const session = useReadAloud({
+  text: () => props.text,
+  initialRate: loadReadAloudMemory(storage).rate
+});
 const {
   supported,
   sentences,
@@ -39,8 +61,36 @@ const {
   stop,
   dispose
 } = session;
+const spotKey = computed(() => readAloudDocKey(props.bookRoot ?? "", props.relPath ?? ""));
+/** 这次打开是不是从上次那句接上的；只在真接上时提示，别拿一个 0 冒充「上次」。 */
+const resumeAt = ref(-1);
+
+/**
+ * 装句子并把位置找回上次停下的那一句。找不到（稿子大改 / 换了书）就从头，
+ * 并且把提示收掉——宁可不说，也不说一个错的「上次读到第几句」。
+ */
+function loadRemembered(): void {
+  const spot = readAloudSpotOf(storage, spotKey.value);
+  if (spot === null) {
+    resumeAt.value = -1;
+    load();
+    return;
+  }
+  const at = resolveReadAloudSpot(splitSpeechSentences(props.text), spot);
+  resumeAt.value = at;
+  load(at);
+}
+
+/** 把「现在读到哪」落进本机记忆。关面板前也点名写一次，不靠 watch 的时机。 */
+function rememberNow(): void {
+  if (index.value < 0) return;
+  const text = sentences.value[index.value] ?? "";
+  if (text === "") return;
+  saveReadAloudSpot(storage, spotKey.value, { at: index.value, text });
+}
 
 function dismiss(): void {
+  rememberNow();
   stop();
   open.value = false;
 }
@@ -58,7 +108,7 @@ function toggleOpen(): void {
     return;
   }
   open.value = true;
-  load();
+  loadRemembered();
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -73,14 +123,21 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 // 面板开着时正文变了（改了一个字、换了文稿）：立刻停下并重装句子，绝不念旧稿。
+// 重装后仍按记忆找回那一句；改过字就认开头，稿子大改就从头读。
 watch(
   () => props.text,
   () => {
     if (!open.value) return;
     stop();
-    load();
+    loadRemembered();
   }
 );
+
+// 每读到新的一句、每换一次语速都写回本机：下次打开面板就能接上。
+watch(index, (at) => {
+  if (at >= 0) rememberNow();
+});
+watch(rate, (one) => saveReadAloudRate(storage, one));
 
 // 读到哪句，列表就把它带进视野。`nearest` 不把整页滚走，只挪到能看见的位置。
 watch(index, () => {
@@ -133,6 +190,10 @@ onBeforeUnmount(dispose);
         :class="{ 'is-warn': state === 'unsupported' || state === 'error' }"
       >
         {{ status }}
+      </p>
+
+      <p v-if="resumeAt >= 0 && state === 'idle' && !finished" class="read-aloud-resume">
+        上次读到第 {{ resumeAt + 1 }} / {{ total }} 句，按播放接着读
       </p>
 
       <ol v-if="sentences.length > 0" class="read-aloud-lines">

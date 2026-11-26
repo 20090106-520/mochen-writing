@@ -16,6 +16,11 @@ describe("DocumentPane · 听稿入口", () => {
     expect(paneScript).toContain('from "./ReadingVoice.vue"');
   });
 
+  it("把文稿身份递给播放器：同一本书的两章各有各的上次位置", () => {
+    expect(paneTemplate).toContain(":book-root=\"book.rootPath ?? ''\"");
+    expect(paneTemplate).toContain(":rel-path=\"book.activeDocTab ?? ''\"");
+  });
+
   it("只对文稿态开放：浏览 / 作品资料 / 没开文稿都禁用", () => {
     expect(paneTemplate).toContain(":disabled=\"mode !== 'manuscript' || !book.activeDocTab\"");
   });
@@ -26,9 +31,31 @@ describe("ReadingVoice · 播放器与朗读引擎", () => {
   const markup = templateSource("components/ReadingVoice.vue");
 
   it("朗读状态机只从 composable 进口，组件里不直接摸 speechSynthesis", () => {
-    expect(source).toContain("useReadAloud({ text: () => props.text })");
+    expect(source).toContain("text: () => props.text");
+    expect(source).toContain("useReadAloud(");
     expect(source).not.toContain("speechSynthesis");
     expect(source).not.toContain("SpeechSynthesisUtterance");
+  });
+
+  it("打开面板先找回上次那句；关面板前把当前位置写回", () => {
+    expect(source).toContain("loadRemembered()");
+    expect(source).toContain("resolveReadAloudSpot");
+    expect(source).toContain("saveReadAloudSpot");
+    const dismiss = /function dismiss\(\)[\s\S]*?\n\}/.exec(source)?.[0] ?? "";
+    expect(dismiss).toContain("rememberNow()");
+    expect(dismiss).toContain("stop()");
+    expect(dismiss).toContain("open.value = false");
+  });
+
+  it("语速跟着记忆走：初始档从存储来，换档就写回", () => {
+    expect(source).toContain("initialRate: loadReadAloudMemory(storage).rate");
+    expect(source).toContain("saveReadAloudRate(storage, one)");
+  });
+
+  it("真接上了才提示上一次读到第几句", () => {
+    expect(markup).toContain('class="read-aloud-resume"');
+    expect(markup).toContain("上次读到第 {{ resumeAt + 1 }} / {{ total }} 句");
+    expect(markup).toContain("state === 'idle' && !finished");
   });
 
   it("面板是 Teleport 到 body 的 dialog，逐句行可点、当前句带 data-current", () => {

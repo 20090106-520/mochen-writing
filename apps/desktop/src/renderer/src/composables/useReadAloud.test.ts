@@ -131,6 +131,30 @@ describe("useReadAloud：逐句推进的状态机（2026-11-26）", () => {
     expect(fake.spoken[1]?.rate).toBe(0.8);
   });
 
+  it("load 可以停在记住的那一句：只高亮不出声，按播放从那句开始", async () => {
+    vi.useFakeTimers();
+    const fake = fakeVoice();
+    const read = useReadAloud({ text: () => "一。二。三。", voice: fake.voice });
+    read.load(2);
+    expect(read.index.value).toBe(2);
+    expect(fake.spoken).toHaveLength(0);
+    read.toggle();
+    await flush();
+    expect(fake.spoken[0]?.text).toBe("三。");
+  });
+
+  it("越界的记住位置不冒充：退回从第一句开始；初始语速照记忆来", async () => {
+    vi.useFakeTimers();
+    const fake = fakeVoice();
+    const read = useReadAloud({ text: () => "一。二。", voice: fake.voice, initialRate: 1.5 });
+    read.load(99);
+    expect(read.index.value).toBe(-1);
+    read.toggle();
+    await flush();
+    expect(fake.spoken[0]?.text).toBe("一。");
+    expect(fake.spoken[0]?.rate).toBe(1.5);
+  });
+
   it("没有朗读声音：状态直接是不支持，按播放也不发请求", () => {
     const read = useReadAloud({ text: () => "一句。", voice: null });
     read.load();

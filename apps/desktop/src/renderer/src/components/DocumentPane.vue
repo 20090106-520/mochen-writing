@@ -780,6 +780,8 @@ function switchMode(next: RightPaneMode): void {
       <ReadingVoice
         :text="prose"
         :title="title"
+        :book-root="book.rootPath ?? ''"
+        :rel-path="book.activeDocTab ?? ''"
         :disabled="mode !== 'manuscript' || !book.activeDocTab"
       />
       <button

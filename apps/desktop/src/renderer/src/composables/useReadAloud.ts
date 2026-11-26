@@ -19,8 +19,14 @@ const EMPTY = "这篇还没有正文可读。";
  * 没有世代号，那一拍会把「已经跳到的第三句」当成「第一句读完了」再推一句，声音就跳着走。
  * 每次 speak / stop 都 +1；回调里先比对，不是自己这一代就整段丢弃。
  */
+function clampRate(next: number): number {
+  return Math.min(Math.max(next, 0.5), 2);
+}
+
 export function useReadAloud(options: {
   text: () => string;
+  /** 上次用的语速：面板一打开就停在那一档，不必再点一次。 */
+  initialRate?: number;
   /** 测试注入用；不传 = 真机 speechSynthesis（不可用时状态直接是 unsupported）。 */
   voice?: SpeechVoice | null;
 }) {
@@ -29,7 +35,7 @@ export function useReadAloud(options: {
   const sentences = ref<string[]>([]);
   const index = ref(-1);
   const state = ref<ReadAloudState>(supported ? "idle" : "unsupported");
-  const rate = ref<number>(1);
+  const rate = ref<number>(clampRate(options.initialRate ?? 1));
   const message = ref(supported ? "" : UNSUPPORTED);
   const finished = ref(false);
   let loadedText = "";
@@ -47,12 +53,16 @@ export function useReadAloud(options: {
     })
   );
 
-  /** 只装句子、不出声：面板一打开就能看见稿子，按播放才开口。 */
-  function load(): void {
+  /**
+   * 只装句子、不出声：面板一打开就能看见稿子，按播放才开口。
+   * `startAt` 给「上次读到的那句」用：高亮停在它上面，播放也从它开始，但绝不自动出声。
+   */
+  function load(startAt = -1): void {
     const text = options.text();
     loadedText = text;
     sentences.value = splitSpeechSentences(text);
-    index.value = -1;
+    const resumable = supported && startAt >= 0 && startAt < sentences.value.length;
+    index.value = resumable ? startAt : -1;
     finished.value = false;
     if (!supported) {
       state.value = "unsupported";
@@ -144,7 +154,7 @@ export function useReadAloud(options: {
 
   /** 语速：正在读时从当前句重来（系统引擎不支持中途改速，只能重启这一句）。 */
   function setRate(next: number): void {
-    const safe = Math.min(Math.max(next, 0.5), 2);
+    const safe = clampRate(next);
     rate.value = safe;
     if (state.value === "playing" && index.value >= 0) speakAt(index.value);
   }
