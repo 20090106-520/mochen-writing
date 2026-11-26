@@ -22,6 +22,8 @@ import { BIBLE_DIVISION_NOTE } from "../utils/bible-brief";
 import BibleRelationsEditor from "./BibleRelationsEditor.vue";
 import BibleRelationsView from "./BibleRelationsView.vue";
 import BibleRelationsGraph from "./BibleRelationsGraph.vue";
+import BibleRelationAudit from "./BibleRelationAudit.vue";
+import { relationAuditOf } from "../utils/relation-audit";
 import type { BibleRelation } from "@mochen/contracts";
 
 const props = defineProps<{ visible: boolean }>();
@@ -108,6 +110,8 @@ const filterTab = ref<BibleScope>("all");
 const searchQuery = ref("");
 const selectedId = ref<string | null>(null);
 const editingId = ref<string | null>(null);
+/** 全书关系体检：右栏暂时让给它，点任意人物卡就回详情。 */
+const auditOpen = ref(false);
 
 // 编辑态草稿
 const editTitle = ref("");
@@ -163,19 +167,40 @@ const filteredEntries = computed(() =>
  * 右侧整块立刻变成"未选中"占位——用户以为条目丢了，其实只是筛选把它挡掉了。
  */
 const selectedEntry = computed(() => bible.entries.find((e) => e.id === selectedId.value) ?? null);
+const auditReport = computed(() => relationAuditOf(bible.entries));
+const auditTally = computed(
+  () => auditReport.value.issues.length + auditReport.value.isolated.length
+);
+
+function toggleAudit(): void {
+  auditOpen.value = !auditOpen.value;
+  if (auditOpen.value) {
+    selectedId.value = null;
+    editingId.value = null;
+    showNewForm.value = false;
+  }
+}
+
+function toggleNewForm(): void {
+  auditOpen.value = false;
+  showNewForm.value = !showNewForm.value;
+}
 
 function selectEntry(entry: BibleEntry): void {
+  auditOpen.value = false;
   selectedId.value = entry.id;
   editingId.value = null;
 }
 
 /** 关系图只给 id：点图上的节点跳过去，不该为了跳转再去找一份 BibleEntry。 */
 function selectById(id: string): void {
+  auditOpen.value = false;
   selectedId.value = id;
   editingId.value = null;
 }
 
 function startEdit(entry: BibleEntry): void {
+  auditOpen.value = false;
   editingId.value = entry.id;
   editTitle.value = entry.title;
   editContent.value = entry.content;
@@ -317,6 +342,18 @@ const importanceLabel: Record<string, string> = {
         </div>
         <div class="bible-header-actions">
           <button
+            class="bible-audit-entry"
+            :class="{ 'is-active': auditOpen }"
+            type="button"
+            title="全书人物关系体检"
+            :aria-pressed="auditOpen"
+            @click="toggleAudit"
+          >
+            <AppIcon name="shield" :size="13" />
+            <span>关系体检</span>
+            <span v-if="auditTally > 0" class="bible-audit-entry-count">{{ auditTally }}</span>
+          </button>
+          <button
             class="icon-btn"
             type="button"
             :title="recentBooks.rootPath === null ? '先打开要接收设定的作品' : '从其他书导入设定'"
@@ -326,12 +363,7 @@ const importanceLabel: Record<string, string> = {
           >
             <AppIcon name="download" :size="14" />
           </button>
-          <button
-            class="icon-btn"
-            type="button"
-            title="新建条目"
-            @click="showNewForm = !showNewForm"
-          >
+          <button class="icon-btn" type="button" title="新建条目" @click="toggleNewForm">
             <AppIcon name="plus" :size="14" />
           </button>
           <button class="icon-btn" type="button" title="关闭" @click="emit('close')">
@@ -472,7 +504,11 @@ const importanceLabel: Record<string, string> = {
 
         <!-- 右侧详情/编辑 -->
         <main class="bible-detail-pane">
-          <template v-if="selectedEntry">
+          <template v-if="auditOpen">
+            <BibleRelationAudit :report="auditReport" @select="selectById" />
+          </template>
+
+          <template v-else-if="selectedEntry">
             <!-- 编辑态 -->
             <div v-if="editingId === selectedEntry.id" class="bible-edit">
               <div class="bible-edit-field">

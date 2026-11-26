@@ -323,3 +323,197 @@
   font-size: 0.785714rem;
   line-height: 1.45;
 }
+
+/* 全书关系体检（2026-11-26） */
+.bible-relation-audit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 2px 8px;
+}
+
+.bible-audit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bible-audit-title {
+  color: var(--text-primary, #e8e8e8);
+  font-size: 0.928571rem;
+  font-weight: 600;
+}
+
+.bible-audit-note {
+  color: var(--text-muted, #777);
+  font-size: 0.714286rem;
+}
+
+.bible-audit-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bible-audit-summary > span {
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--theme-foreground, #1a1c1f) 10%, transparent);
+  border-radius: 999px;
+  color: var(--text-muted, #777);
+  font-size: 0.785714rem;
+}
+
+.bible-audit-summary strong {
+  color: var(--text-primary, #e8e8e8);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bible-audit-tally.is-warn {
+  border-color: color-mix(in srgb, var(--warning, #d68f3c) 30%, transparent);
+  background: color-mix(in srgb, var(--warning, #d68f3c) 7%, transparent);
+  color: var(--warning, #d68f3c);
+}
+
+.bible-audit-tally.is-warn strong {
+  color: var(--warning, #d68f3c);
+}
+
+.bible-audit-empty,
+.bible-audit-good,
+.bible-audit-isolated-none {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--theme-foreground, #1a1c1f) 10%, transparent);
+  border-radius: 8px;
+  color: var(--text-muted, #777);
+  font-size: 0.785714rem;
+  line-height: 1.55;
+}
+
+.bible-audit-good {
+  border-color: color-mix(in srgb, var(--accent, #4a76c4) 22%, transparent);
+  background: color-mix(in srgb, var(--accent, #4a76c4) 6%, transparent);
+  color: var(--text-secondary, #999);
+}
+
+.bible-audit-groups,
+.bible-audit-issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bible-audit-group {
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--theme-foreground, #1a1c1f) 10%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 2.5%, transparent);
+}
+
+.bible-audit-owner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary, #e8e8e8);
+  font: inherit;
+  font-size: 0.857143rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bible-audit-owner:hover {
+  color: var(--accent, #4a76c4);
+}
+
+.bible-audit-owner-count {
+  color: var(--warning, #d68f3c);
+  font-size: 0.714286rem;
+  font-weight: 500;
+}
+
+.bible-audit-issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.bible-audit-kind {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning, #d68f3c) 12%, transparent);
+  color: var(--warning, #d68f3c);
+  font-size: 0.714286rem;
+  line-height: 1.45;
+}
+
+.bible-audit-kind.is-name {
+  background: color-mix(in srgb, var(--accent, #4a76c4) 12%, transparent);
+  color: var(--accent, #4a76c4);
+}
+
+.bible-audit-kind.is-mismatch {
+  background: color-mix(in srgb, var(--danger, #c05252) 12%, transparent);
+  color: var(--danger, #c05252);
+}
+
+.bible-audit-issue-text {
+  color: var(--text-secondary, #999);
+  font-size: 0.785714rem;
+  line-height: 1.5;
+}
+
+.bible-audit-isolated {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--theme-foreground, #1a1c1f) 9%, transparent);
+}
+
+.bible-audit-isolated h4 {
+  margin: 0;
+  color: var(--text-primary, #e8e8e8);
+  font-size: 0.857143rem;
+  font-weight: 600;
+}
+
+.bible-audit-isolated p {
+  margin: 0;
+  color: var(--text-muted, #777);
+  font-size: 0.785714rem;
+  line-height: 1.5;
+}
+
+.bible-audit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bible-audit-chip {
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent, #4a76c4) 24%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent, #4a76c4);
+  font: inherit;
+  font-size: 0.785714rem;
+  cursor: pointer;
+}
+
+.bible-audit-chip:hover {
+  background: color-mix(in srgb, var(--accent, #4a76c4) 8%, transparent);
+}

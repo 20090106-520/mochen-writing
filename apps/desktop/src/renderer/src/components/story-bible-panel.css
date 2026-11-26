@@ -54,7 +54,48 @@
 
 .bible-header-actions {
   display: flex;
+  align-items: center;
   gap: 4px;
+}
+
+/* 全书关系体检入口（2026-11-26）：头部一枚带字的小钮，冲突数直接挂在上头。 */
+.bible-audit-entry {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, #999);
+  font: inherit;
+  font-size: 0.785714rem;
+  cursor: pointer;
+}
+
+.bible-audit-entry:hover,
+.bible-audit-entry.is-active {
+  border-color: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 12%, transparent);
+  color: var(--text-primary, #e8e8e8);
+}
+
+.bible-audit-entry.is-active {
+  background: color-mix(in srgb, var(--accent, #4a76c4) 9%, transparent);
+  border-color: color-mix(in srgb, var(--accent, #4a76c4) 26%, transparent);
+  color: var(--accent, #4a76c4);
+}
+
+.bible-audit-entry-count {
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning, #d68f3c) 16%, transparent);
+  color: var(--warning, #d68f3c);
+  font-size: 0.714286rem;
+  line-height: 1.45;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .icon-btn {
