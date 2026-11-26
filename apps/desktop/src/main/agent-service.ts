@@ -70,7 +70,10 @@ import { bookCountsOf, writeScopeSentence, type PromptContext } from "./prompt-a
 import { buildContextPack, SKILL_HINT, SKILL_HINT_WITH_PRELOAD } from "./system-pack.js";
 
 // UNBOUND 取自 contracts（与渲染层 utils/agent-thread.ts 那份同值只是巧合）——这里不再另立一份。
-const MAX_TOOL_ROUNDS = 4;
+// 四轮改六轮（2026-11-26）：`read_doc` 一次只递 6000 字，两万字的长章光读就要四轮，
+// 再减去一次 search_docs / propose，四轮根本不够走完「读前半→读后半→改」。六轮留出两轮余量；
+// 上限仍是硬的（到顶就停、由用户接手），不是无限自转。
+const MAX_TOOL_ROUNDS = 6;
 
 // 这条线程已有一轮在跑时那句当场拒绝（P2-7）：只住这一处，由 startTurn 抛出、走既有拒绝通路
 // （useAgentStore.ts:397 把原话写进 notice 与该线程 lastError，渲染层一个字都不许抄，铁律 6）。
