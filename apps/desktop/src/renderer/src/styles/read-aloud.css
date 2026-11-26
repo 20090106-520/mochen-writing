@@ -1,0 +1,262 @@
+/* 听稿播放器（2026-11-26）。
+   页脚那枚按钮与保存键同高（26）；浮层是本仓那一族的面：发丝线、编辑区半透明底、
+   12px 圆角与浮层阴影。播放器形状参考常见开源音乐播放器：主播放键居中、两侧跳句、
+   下面一排语速胶囊。 */
+
+.read-aloud-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 0.714286rem;
+  cursor: pointer;
+}
+
+.read-aloud-toggle:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.read-aloud-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.read-aloud-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.read-aloud-panel {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--editor) 94%, transparent);
+  color: var(--text);
+  backdrop-filter: blur(14px) saturate(118%);
+  box-shadow: 0 12px 34px var(--shadow-color);
+  font-size: 0.928571rem;
+}
+
+.read-aloud-panel:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.read-aloud-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.read-aloud-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+
+.read-aloud-kicker {
+  color: var(--focus);
+  font-size: 0.714286rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.read-aloud-title {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.read-aloud-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.read-aloud-close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.read-aloud-status {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.785714rem;
+}
+
+.read-aloud-status.is-warn {
+  color: var(--warning);
+}
+
+.read-aloud-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 72px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.read-aloud-line-item {
+  margin: 0;
+  padding: 0;
+}
+
+.read-aloud-line {
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  line-height: 1.55;
+  text-align: left;
+  cursor: pointer;
+}
+
+.read-aloud-line:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.read-aloud-line.is-past {
+  color: var(--text-faint);
+}
+
+.read-aloud-line.is-current {
+  background: color-mix(in srgb, var(--focus) 12%, transparent);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus) 32%, transparent);
+}
+
+.read-aloud-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.read-aloud-step {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.read-aloud-step:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.read-aloud-step:disabled,
+.read-aloud-play:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.read-aloud-flip {
+  display: inline-flex;
+  transform: scaleX(-1);
+}
+
+.read-aloud-play {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--neutral-solid);
+  color: var(--neutral-solid-contrast);
+  cursor: pointer;
+}
+
+.read-aloud-play:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.read-aloud-progress {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 0.785714rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.read-aloud-rates {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.read-aloud-rate {
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 0.785714rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.read-aloud-rate:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.read-aloud-rate.is-active {
+  border-color: color-mix(in srgb, var(--focus) 30%, transparent);
+  background: color-mix(in srgb, var(--focus) 10%, transparent);
+  color: var(--focus);
+}
+
+.read-aloud-now {
+  display: -webkit-box;
+  min-height: 2.6em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 0.785714rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

@@ -30,6 +30,7 @@ import { useCastCheckStore } from "../stores/useCastCheckStore";
 import type { ReviewToolId } from "../utils/review-tools";
 import type { HotkeyMods } from "../utils/hotkeys";
 import EditorFooterMeta from "./EditorFooterMeta.vue";
+import ReadingVoice from "./ReadingVoice.vue";
 import { useLayoutStore } from "../stores/layoutStore";
 import { isStructuredKind, useVolumeOutlineStore } from "../stores/useVolumeOutlineStore";
 import { dossierSummary, groupDocsForDossier } from "../utils/book-dossier";
@@ -775,6 +776,11 @@ function switchMode(next: RightPaneMode): void {
         :reading-time="readingTimeLabel"
         :active-doc="activeDoc"
         :state-text="saveStateText"
+      />
+      <ReadingVoice
+        :text="prose"
+        :title="title"
+        :disabled="mode !== 'manuscript' || !book.activeDocTab"
       />
       <button
         class="save-button"

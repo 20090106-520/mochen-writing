@@ -215,6 +215,17 @@ const strokeWidth = computed(() => (box.value >= 16 ? 1.8 : 2));
       <circle cx="10.5" cy="10.5" r="6.5" />
       <path d="m15.5 15.5 4 4" />
     </template>
+    <template v-else-if="name === 'play'">
+      <path d="M8 5.5 18.5 12 8 18.5z" fill="currentColor" stroke="none" />
+    </template>
+    <template v-else-if="name === 'pause'">
+      <rect x="7.5" y="6" width="3.4" height="12" rx="1" fill="currentColor" stroke="none" />
+      <rect x="13.1" y="6" width="3.4" height="12" rx="1" fill="currentColor" stroke="none" />
+    </template>
+    <template v-else-if="name === 'volume'">
+      <path d="M4 9.5h4l5-4v13l-5-4H4z" />
+      <path d="M16 8.8a4.5 4.5 0 0 1 0 6.4M18.5 6.5a8 8 0 0 1 0 11" />
+    </template>
     <template v-else-if="name === 'undo'">
       <path d="m9 7-5 5 5 5" />
       <path d="M4 12h9a7 7 0 0 1 7 7" />

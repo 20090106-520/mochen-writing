@@ -40,8 +40,10 @@ export type IconName =
   | "panel-left"
   | "panel-right"
   | "panel-top"
+  | "pause"
   | "pen"
   | "pin"
+  | "play"
   | "plus"
   | "quote"
   | "redo"
@@ -58,4 +60,5 @@ export type IconName =
   | "trash"
   | "undo"
   | "user"
+  | "volume"
   | "wand";

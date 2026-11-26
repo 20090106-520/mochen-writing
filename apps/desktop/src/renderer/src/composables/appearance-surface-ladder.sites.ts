@@ -394,5 +394,17 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
   {
     file: "components/ProjectSettingsPanel.vue",
     sites: [{ needle: ".settings-btn:hover", inheritFrom: ".settings-btn" }]
+  },
+  {
+    /* 听稿播放器（2026-11-26）：五处 hover 换的都是 --surface-hover 档底，
+       且每块都自己把字色升到正文级 ⇒ primary，不靠基规则带。 */
+    file: "styles/read-aloud.css",
+    sites: [
+      { needle: ".read-aloud-toggle:hover:not(:disabled)", primary: true },
+      { needle: ".read-aloud-close:hover", primary: true },
+      { needle: ".read-aloud-line:hover", primary: true },
+      { needle: ".read-aloud-step:hover:not(:disabled)", primary: true },
+      { needle: ".read-aloud-rate:hover", primary: true }
+    ]
   }
 ];
