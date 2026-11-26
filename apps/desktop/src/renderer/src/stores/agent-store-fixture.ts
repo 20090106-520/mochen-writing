@@ -357,6 +357,9 @@ export const api = {
   approvePluginConsent: async () => {
     throw new Error("不该允许插件运行");
   },
+  pluginConsentDiff: async () => {
+    throw new Error("不该看插件改动");
+  },
   // 设定落盘两枚（2026-10-09 扫描总单 P0-7）：satisfies RendererApi 要求它们在场，
   // 但 agent 这条路一个都不用——真被调到就是越界，抛出来比静默返回空表更容易发现。
   readBookData: async () => {

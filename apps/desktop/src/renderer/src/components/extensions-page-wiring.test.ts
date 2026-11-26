@@ -370,6 +370,18 @@ describe("插件那一处 · 状态与动作不许渲染层自己拿主意", () 
     expect(store).not.toContain("fingerprint");
   });
 
+  it("改过之后有「看改动」：只在有改动清单时出现，递的仍是目录名（2026-11-26）", () => {
+    const markup = templateSource(PAGE);
+    // 没有改动清单（第一次见到的插件）就不该出这颗钮——从没允许过的东西没有「改动」可谈。
+    expect(markup).toContain('v-if="one.needsConsent && one.consentChanges"');
+    expect(markup).toContain('@click="plugins.openDiff(one.dirName)"');
+    expect(markup).toContain("consentChangeText(one)");
+    const store = vueSource(PLUGIN_STORE);
+    expect(store).toContain("window.mochen.pluginConsentDiff(dirName)");
+    // 与其它插件通道同一条铁律：渲染层递不了路径，旧快照与逐行对比全在主进程。
+    expect(store).not.toContain("CONSENT_SNAPSHOT");
+  });
+
   it("渲染层不许自己把 disabled 翻成 false/true——那是第二份判据", () => {
     const script = scriptSource(PAGE);
     expect(script).not.toMatch(/\.disabled\s*=/);

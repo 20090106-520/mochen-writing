@@ -6,6 +6,7 @@ import { BUILTIN_PLUGINS, seedBuiltinPlugins } from "./builtin-plugins.js";
 import {
   CONSENT_FILE,
   CONSENT_REASON,
+  CONSENT_SNAPSHOT_DIR,
   createPluginService,
   pluginListRows,
   type PluginService
@@ -175,11 +176,71 @@ describe("插件安装前授权", () => {
     expect(service.consentOf(builtin.dir)).toMatchObject({ required: true, approved: false });
   });
 
-  it("卸载会把授权记录一起带走：同名目录下次进来仍是「待允许」", async () => {
+  it("允许过的入口被改：改动清单指出 client.js，逐行对比里旧行与新行都在", async () => {
+    const marker = join(dir, "probe-ran.txt");
+    const pluginDir = writePlugin("probe", sideEffectPlugin(marker));
+    const service = serviceOf();
+    service.approveConsent("probe");
+
+    writeFileSync(join(pluginDir, "client.js"), sideEffectPlugin(marker, "// 改过\n"), "utf8");
+
+    const consent = service.consentOf("probe");
+    expect(consent.changes).toEqual({ added: [], removed: [], modified: ["client.js"] });
+    const diff = service.consentDiff("probe");
+    expect(diff.hasSnapshot).toBe(true);
+    expect(diff.truncated).toBe(false);
+    // 既有删掉的那一行，也有新加的那一行；只报「内容变了」不算交代清楚。
+    expect(diff.diff).toContain("-");
+    expect(diff.diff).toContain("+");
+    expect(diff.diff).toContain("// 改过");
+  });
+
+  it("事后多了一个 .mjs / 少了一个 helper：分别记进新增与删除", () => {
+    const pluginDir = writePlugin("probe", sideEffectPlugin(join(dir, "probe-ran.txt")));
+    const service = serviceOf();
+    service.approveConsent("probe");
+
+    writeFileSync(join(pluginDir, "payload.mjs"), "export const x = 1;\n", "utf8");
+    expect(service.consentOf("probe").changes).toEqual({
+      added: ["payload.mjs"],
+      removed: [],
+      modified: []
+    });
+
+    // 再允许一次，这次目录里有 helper.js；随后删掉它，应记进 removed。
+    writeFileSync(join(pluginDir, "helper.js"), "export const h = 2;\n", "utf8");
+    service.approveConsent("probe");
+    rmSync(join(pluginDir, "helper.js"), { force: true });
+    expect(service.consentOf("probe").changes).toEqual({
+      added: [],
+      removed: ["helper.js"],
+      modified: []
+    });
+  });
+
+  it("上次那份太大、没留快照：改动清单照给，但明说逐行对比拿不出来", () => {
+    const pluginDir = writePlugin(
+      "probe",
+      `${sideEffectPlugin(join(dir, "probe-ran.txt"))}\n${"x".repeat(300000)}\n`
+    );
+    const service = serviceOf();
+    service.approveConsent("probe");
+    expect(existsSync(join(dir, CONSENT_SNAPSHOT_DIR, "probe"))).toBe(false);
+
+    writeFileSync(join(pluginDir, "client.js"), "export const name = 'changed';\n", "utf8");
+    const diff = service.consentDiff("probe");
+    expect(diff.hasSnapshot).toBe(false);
+    expect(diff.diff).toBe("");
+    expect(diff.changes.modified).toEqual(["client.js"]);
+  });
+
+  it("卸载会把授权记录与快照一起带走：同名目录下次进来仍是「待允许」", async () => {
     writePlugin("probe", sideEffectPlugin(join(dir, "probe-ran.txt")));
     const service = serviceOf();
     service.approveConsent("probe");
+    expect(existsSync(join(dir, CONSENT_SNAPSHOT_DIR, "probe"))).toBe(true);
     service.removePlugin("probe");
+    expect(existsSync(join(dir, CONSENT_SNAPSHOT_DIR, "probe"))).toBe(false);
 
     // 清单空了就整份删掉（不留空壳），所以「记录已带走」允许两种形态
     if (existsSync(join(dir, CONSENT_FILE))) {

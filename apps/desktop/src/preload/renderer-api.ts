@@ -120,6 +120,7 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     uninstallPlugin: (dirName) => invoke(IPC_CHANNELS.pluginsUninstall, dirName),
     readPluginSource: (dirName) => invoke(IPC_CHANNELS.pluginsSource, dirName),
     approvePluginConsent: (dirName) => invoke(IPC_CHANNELS.pluginsConsent, dirName),
+    pluginConsentDiff: (dirName) => invoke(IPC_CHANNELS.pluginsConsentDiff, dirName),
     // 改稿历史六枚。回滚那条的第二实参是**盘上此刻**的指纹（与 docWrite 同一口径），
     // 少传一个不封 new Error：主进程边界自己会拒，渲染层不该在这里造第二套规则。
     listChanges: () => invoke(IPC_CHANNELS.changesList),

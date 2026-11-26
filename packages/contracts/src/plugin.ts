@@ -14,6 +14,29 @@
  */
 import { z } from "zod";
 
+/** 一份插件代码文件在两次允许之间的变化（2026-11-26）。路径都是目录内相对路径。 */
+export const pluginConsentChangesSchema = z.object({
+  added: z.array(z.string()),
+  removed: z.array(z.string()),
+  modified: z.array(z.string())
+});
+export type PluginConsentChanges = z.infer<typeof pluginConsentChangesSchema>;
+
+/**
+ * 「这次改了什么」的逐行对比（2026-11-26）。
+ *
+ * 【为什么要给行级 diff】指纹变只说明「内容不一样」，说不清是作者自己加了一行注释，
+ * 还是有人把整份代码换成了另一套。用户要重新允许一段同权代码，至少得看一眼改在哪。
+ * `hasSnapshot` 为 false 时说清楚「上次那份没留快照」，而不是把空 diff 当成没改过。
+ */
+export const pluginConsentDiffSchema = z.object({
+  changes: pluginConsentChangesSchema,
+  diff: z.string(),
+  truncated: z.boolean(),
+  hasSnapshot: z.boolean()
+});
+export type PluginConsentDiff = z.infer<typeof pluginConsentDiffSchema>;
+
 /** 一个已装插件在界面上的样子。字段刻意少于主进程那份：界面不需要 mount 的内部细节。 */
 export const pluginRefSchema = z.object({
   /** 落盘目录名（安装名）。停用/卸载只收它，主进程自己拼路径。 */
@@ -50,7 +73,14 @@ export const pluginRefSchema = z.object({
    * 【为什么要露给界面】允许的是**这一刻的这一份代码**。用户改了 client.js（或加了 helper.js）
    * 指纹就变，于是需要重新允许；界面上「内容变过」要说得出来，不能让人以为上次那次允许还作数。
    */
-  fingerprint: z.string()
+  fingerprint: z.string(),
+  /**
+   * 上次允许的那一份与现在差在哪几个文件（2026-11-26）。
+   *
+   * 只有「之前允许过、现在指纹又对不上」时才有值；第一次见到的插件是 null——
+   * 从没允许过的东西没有「改动」可谈。界面拿它决定「看改动」这颗钮出不出现。
+   */
+  consentChanges: pluginConsentChangesSchema.nullable()
 });
 export type PluginRef = z.infer<typeof pluginRefSchema>;
 

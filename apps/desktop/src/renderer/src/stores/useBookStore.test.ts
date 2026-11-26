@@ -117,6 +117,7 @@ const api = {
   readPluginSource: offLimits("readPluginSource"),
   // 允许插件运行（2026-11-26）：与上面四枚同一口径，这一批测的是书，越权调用当场抛。
   approvePluginConsent: offLimits("approvePluginConsent"),
+  pluginConsentDiff: offLimits("pluginConsentDiff"),
   // 设定落盘两枚（2026-10-09 扫描总单 P0-7）：书本身不碰 `.mochen/data/` 那三份设定，
   // 越权调用照样当场抛，而不是静默给一份空数据。
   readBookData: offLimits("readBookData"),

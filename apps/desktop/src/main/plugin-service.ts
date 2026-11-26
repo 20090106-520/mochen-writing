@@ -22,7 +22,7 @@ import {
   statSync,
   writeFileSync
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readDocFile } from "@mochen/fs-store";
 import type { DocRef } from "@mochen/contracts";
@@ -35,9 +35,9 @@ import {
   type PluginDoc,
   type ToolDefinition
 } from "@mochen/plugin-kernel";
-import type { ChatToolSpec, ToolOutcome } from "@mochen/agent-runtime";
+import { unifiedDiff, type ChatToolSpec, type ToolOutcome } from "@mochen/agent-runtime";
 import { IPC_CHANNELS } from "@mochen/contracts";
-import type { PluginListResult } from "@mochen/contracts";
+import type { PluginConsentChanges, PluginConsentDiff, PluginListResult } from "@mochen/contracts";
 import { entryOf, loadPluginFrom } from "./plugin-loader.js";
 import { BUILTIN_PLUGINS } from "./builtin-plugins.js";
 // 来源闸（P1-7）：`plugins:list` 会真的 `import()` 插件目录里的 js，
@@ -94,8 +94,13 @@ export interface PluginConsent {
   required: boolean;
   /** 这一刻的指纹在不在已允许清单里。 */
   approved: boolean;
-  /** 目录内全部非点文件的内容指纹（sha256）。 */
+  /** 目录内全部可执行文件的内容指纹（sha256）。 */
   fingerprint: string;
+  /**
+   * 上次允许之后改在哪几个文件（2026-11-26）。
+   * 只有「允许过、这次指纹又对不上」时才有；第一次见到的插件没有值。
+   */
+  changes?: PluginConsentChanges;
 }
 
 export interface PluginService {
@@ -125,6 +130,8 @@ export interface PluginService {
   consentOf(dirName: string): PluginConsent;
   /** 记下「这一刻的这一份代码」被允许了，返回当时的指纹。要重挂由调用方自己再调 `mountAll`。 */
   approveConsent(dirName: string): { fingerprint: string };
+  /** 上次允许之后改了什么（文件清单 + 逐行对比）。没快照时 `hasSnapshot:false`，不冒充没改过。 */
+  consentDiff(dirName: string): PluginConsentDiff;
   /**
    * 插件目录本身（只读）。列清单要在主进程扫盘，而目录不是构造参数以外的东西——
    * 所以由 service 自己交出来，而不是 IPC 层去猜路径。
@@ -144,6 +151,17 @@ export const DISABLED_FILE = ".mochen-plugins-disabled.json";
  */
 export const CONSENT_FILE = ".mochen-plugins-consent.json";
 
+/**
+ * 授权清单里一条的样子。
+ * `files` 是允许那一刻每个代码文件的 sha256（2026-11-26 加的）：指纹只说「变了」，
+ * 这一格才能回答「哪几个文件变了」。老记录没有这一格时仍能读，只是给不出改动清单。
+ */
+interface ConsentRecord {
+  fingerprint: string;
+  at: string;
+  files?: Record<string, string>;
+}
+
 /** 插件源码的预览上限（字符）。超出截断并如实标 truncated。 */
 export const SOURCE_MAX_CHARS = 8000;
 
@@ -162,6 +180,21 @@ export const CONSENT_REASON =
  * 数据/缓存/日志不算——插件跑起来写出来的东西，不该让它每次启动都被问一次。
  */
 const CODE_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".node", ".wasm"]);
+/** 其中能按行读的那几类：`.node`/`.wasm` 只算哈希，快照与逐行对比都跳过它们。 */
+const TEXT_CODE_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]);
+
+/**
+ * 允许时的代码快照目录（2026-11-26）。
+ *
+ * 放在插件目录下、点开头，因此被三条列清单判据与指纹扫描天然排除。
+ * 只为一件事：下次指纹变了能回答「改在哪一行」，而不是只报「内容不一样」。
+ * 单份 256KB、合计 4MB 封顶——超过就不留快照并明说拿不出逐行对比，免得用户可写目录里再开一个占盘口子。
+ */
+export const CONSENT_SNAPSHOT_DIR = ".mochen-plugin-consent";
+const SNAPSHOT_FILE_MAX = 256 * 1024;
+const SNAPSHOT_TOTAL_MAX = 4 * 1024 * 1024;
+/** 一次回给界面的 diff 上限：够看清改了什么，又不至于把渲染层撑爆。 */
+export const CONSENT_DIFF_MAX_CHARS = 20000;
 
 export function createPluginService(options: PluginServiceOptions): PluginService {
   const app = createPluginApp({ services: { docs: createDocsService(options.book) } });
@@ -266,24 +299,36 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
     removePlugin,
     readSource,
     consentOf,
-    approveConsent
+    approveConsent,
+    consentDiff
   };
 
   /** 授权清单落在插件目录里的那一份（点开头，所以列清单时天然被排除）。 */
   function consentPath(): string {
     return join(options.pluginsDir, CONSENT_FILE);
   }
-  function readConsents(): Record<string, { fingerprint: string; at: string }> {
+  function readConsents(): Record<string, ConsentRecord> {
     try {
       const parsed = JSON.parse(readFileSync(consentPath(), "utf8")) as unknown;
       if (parsed === null || typeof parsed !== "object") return {};
-      const out: Record<string, { fingerprint: string; at: string }> = {};
+      const out: Record<string, ConsentRecord> = {};
       for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
         if (value === null || typeof value !== "object") continue;
         const fingerprint = (value as { fingerprint?: unknown }).fingerprint;
         if (typeof fingerprint !== "string") continue;
         const at = (value as { at?: unknown }).at;
-        out[key] = { fingerprint, at: typeof at === "string" ? at : "" };
+        const files = (value as { files?: unknown }).files;
+        const cleanFiles: Record<string, string> = {};
+        if (files !== null && typeof files === "object") {
+          for (const [rel, hash] of Object.entries(files as Record<string, unknown>)) {
+            if (typeof hash === "string") cleanFiles[rel] = hash;
+          }
+        }
+        out[key] = {
+          fingerprint,
+          at: typeof at === "string" ? at : "",
+          ...(Object.keys(cleanFiles).length > 0 ? { files: cleanFiles } : {})
+        };
       }
       return out;
     } catch {
@@ -291,7 +336,7 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
       return {};
     }
   }
-  function writeConsents(map: Record<string, { fingerprint: string; at: string }>): void {
+  function writeConsents(map: Record<string, ConsentRecord>): void {
     if (Object.keys(map).length === 0) {
       rmSync(consentPath(), { force: true });
       return;
@@ -316,6 +361,10 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
   function isCodeFile(rel: string): boolean {
     const dot = rel.lastIndexOf(".");
     return dot >= 0 && CODE_EXTENSIONS.has(rel.slice(dot).toLowerCase());
+  }
+  function isTextCode(rel: string): boolean {
+    const dot = rel.lastIndexOf(".");
+    return dot >= 0 && TEXT_CODE_EXTENSIONS.has(rel.slice(dot).toLowerCase());
   }
   function codeFilesOf(dir: string): string[] {
     const out: string[] = [];
@@ -342,6 +391,107 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
       hash.update("\u0000");
     }
     return hash.digest("hex");
+  }
+
+  /** 每个代码文件的 sha256：只用来回答「哪几个文件变了」，不参与指纹本身。 */
+  function fileHashesOf(dirName: string): Record<string, string> {
+    const dir = join(options.pluginsDir, dirName);
+    const out: Record<string, string> = {};
+    for (const rel of codeFilesOf(dir)) {
+      out[rel] = createHash("sha256")
+        .update(readFileSync(join(dir, ...rel.split("/"))))
+        .digest("hex");
+    }
+    return out;
+  }
+
+  function snapshotRoot(dirName: string): string {
+    return join(options.pluginsDir, CONSENT_SNAPSHOT_DIR, dirName);
+  }
+
+  /**
+   * 把这一份文本代码留一份快照，供下次「改了什么」对比。
+   * 超限就整份不留（并返回 false）——宁可不给 diff，也不在插件目录里再堆一份大副本。
+   */
+  function writeSnapshot(dirName: string): boolean {
+    const root = snapshotRoot(dirName);
+    rmSync(root, { recursive: true, force: true });
+    const dir = join(options.pluginsDir, dirName);
+    const files = codeFilesOf(dir).filter((rel) => isTextCode(rel));
+    let total = 0;
+    for (const rel of files) {
+      const size = statSync(join(dir, ...rel.split("/"))).size;
+      if (size > SNAPSHOT_FILE_MAX || total + size > SNAPSHOT_TOTAL_MAX) return false;
+      total += size;
+    }
+    mkdirSync(root, { recursive: true });
+    for (const rel of files) {
+      const to = join(root, ...rel.split("/"));
+      mkdirSync(dirname(to), { recursive: true });
+      writeFileSync(to, readFileSync(join(dir, ...rel.split("/"))), "utf8");
+    }
+    return true;
+  }
+
+  function readSnapshot(dirName: string, rel: string): string | null {
+    const file = join(snapshotRoot(dirName), ...rel.split("/"));
+    try {
+      return readFileSync(file, "utf8");
+    } catch {
+      return null;
+    }
+  }
+
+  /** 上次允许那一份与现在差在哪几个文件；没记录 / 完全一致时返回 null。 */
+  function changesOf(dirName: string): PluginConsentChanges | null {
+    const saved = readConsents()[dirName]?.files;
+    if (saved === undefined) return null;
+    const current = fileHashesOf(dirName);
+    const added = Object.keys(current)
+      .filter((rel) => saved[rel] === undefined)
+      .sort();
+    const removed = Object.keys(saved)
+      .filter((rel) => current[rel] === undefined)
+      .sort();
+    const modified = Object.keys(current)
+      .filter((rel) => saved[rel] !== undefined && saved[rel] !== current[rel])
+      .sort();
+    if (added.length + removed.length + modified.length === 0) return null;
+    return { added, removed, modified };
+  }
+
+  function consentDiff(dirName: string): PluginConsentDiff {
+    assertPluginDirName(dirName);
+    if (!existsSync(join(options.pluginsDir, dirName))) throw new Error("这个插件已经不在了。");
+    const changes = changesOf(dirName) ?? { added: [], removed: [], modified: [] };
+    const hasSnapshot = existsSync(snapshotRoot(dirName));
+    if (
+      !hasSnapshot ||
+      changes.added.length + changes.removed.length + changes.modified.length === 0
+    ) {
+      return { changes, diff: "", truncated: false, hasSnapshot };
+    }
+    const dir = join(options.pluginsDir, dirName);
+    let text = "";
+    for (const rel of [...changes.modified, ...changes.added, ...changes.removed]) {
+      if (!isTextCode(rel)) {
+        text += `（${rel} 是二进制，没法逐行对比）\n`;
+        continue;
+      }
+      const before = readSnapshot(dirName, rel) ?? "";
+      const file = join(dir, ...rel.split("/"));
+      const after = existsSync(file) ? readFileSync(file, "utf8") : "";
+      text += `${unifiedDiff(before, after, rel)}\n`;
+      if (text.length > CONSENT_DIFF_MAX_CHARS) {
+        return {
+          changes,
+          diff: text.slice(0, CONSENT_DIFF_MAX_CHARS),
+          truncated: true,
+          hasSnapshot: true
+        };
+      }
+    }
+    return { changes, diff: text.trimEnd(), truncated: false, hasSnapshot: true };
   }
 
   /**
@@ -372,10 +522,14 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
     // requireConsent=false 是测试/受控装配的显式例外（没有 IPC 能改到它）。
     if (!requireConsent) return { required: false, approved: true, fingerprint };
     if (isUntouchedBuiltin(dirName)) return { required: false, approved: true, fingerprint };
+    const approved = readConsents()[dirName]?.fingerprint === fingerprint;
+    // 只有「允许过、这会儿又对不上」才谈「改了什么」；从没允许过的东西没有改动可言。
+    const changes = approved ? undefined : (changesOf(dirName) ?? undefined);
     return {
       required: true,
-      approved: readConsents()[dirName]?.fingerprint === fingerprint,
-      fingerprint
+      approved,
+      fingerprint,
+      ...(changes === undefined ? {} : { changes })
     };
   }
 
@@ -383,9 +537,12 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
     assertPluginDirName(dirName);
     if (!existsSync(join(options.pluginsDir, dirName))) throw new Error("这个插件已经不在了。");
     const fingerprint = fingerprintOf(dirName);
+    // 先留快照再记指纹：下次指纹变了，才有「上次那一份」可比。
+    const files = fileHashesOf(dirName);
     const map = readConsents();
-    map[dirName] = { fingerprint, at: new Date().toISOString() };
+    map[dirName] = { fingerprint, at: new Date().toISOString(), files };
     writeConsents(map);
+    writeSnapshot(dirName);
     return { fingerprint };
   }
 
@@ -442,6 +599,8 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
       delete consents[dirName];
       writeConsents(consents);
     }
+    // 快照也得跟着走：留着它等于把「上一次允许的那份代码」留在盘上。
+    rmSync(snapshotRoot(dirName), { recursive: true, force: true });
   }
   /**
    * 读一个插件的源码。只读、只读插件目录内，且限长。
@@ -533,6 +692,9 @@ export function registerPluginIpc(handle: Handler, plugins: PluginService): void
   handleTrusted(handle, IPC_CHANNELS.pluginsSource, (_event, dirName) =>
     plugins.readSource(String(dirName))
   );
+  handleTrusted(handle, IPC_CHANNELS.pluginsConsentDiff, (_event, dirName) =>
+    plugins.consentDiff(String(dirName))
+  );
   // 2026-11-26：允许之后**立刻重挂**，并把「挂上没有」如实回给界面——
   // 只回「已记录」等于让用户以为能力来了，而它可能因为别的原因仍然装不上。
   handleTrusted(handle, IPC_CHANNELS.pluginsConsent, async (_event, dirName) => {
@@ -603,7 +765,9 @@ export function pluginListRows(plugins: PluginService): PluginListResult {
           version: builtin.get(dirName)?.version ?? 0,
           disabled: isOff,
           needsConsent,
-          fingerprint: consent.fingerprint
+          fingerprint: consent.fingerprint,
+          // 「改了什么」只在等授权那一档有意义：已允许的指纹一致、没有改动可谈。
+          consentChanges: needsConsent ? (consent.changes ?? null) : null
         }
       ];
     }

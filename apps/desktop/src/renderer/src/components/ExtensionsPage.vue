@@ -25,6 +25,7 @@ import { useBookStore } from "../stores/useBookStore";
 import { activeStageOf } from "../utils/composer-context";
 import { skillCategoryIcon } from "../utils/skill-category-icon";
 import { decodeSkillRedeemCode, skillPolicyOf } from "@mochen/contracts";
+import type { PluginRef } from "@mochen/contracts";
 import {
   INSTALLED_FILTER,
   PLUGIN_FILTERS,
@@ -57,6 +58,20 @@ const page = computed(() => (isSkills.value ? "skills" : "plugins"));
 const title = computed(() => (isSkills.value ? "技能库" : "插件"));
 const placeholder = computed(() => (isSkills.value ? "搜技能名或说明" : "搜插件名或它带的工具"));
 const filters = computed(() => (isSkills.value ? SKILL_FILTERS : PLUGIN_FILTERS));
+
+/**
+ * 「上次允许之后改了什么」的一行摘要（2026-11-26）。
+ * 只在等授权那一档出现；没有改动清单时返回空串，模板据此不出提示与「看改动」钮。
+ */
+function consentChangeText(one: PluginRef): string {
+  const changes = one.consentChanges;
+  if (changes === null) return "";
+  const parts: string[] = [];
+  if (changes.modified.length > 0) parts.push(`改 ${changes.modified.length}`);
+  if (changes.added.length > 0) parts.push(`增 ${changes.added.length}`);
+  if (changes.removed.length > 0) parts.push(`删 ${changes.removed.length}`);
+  return parts.length === 0 ? "" : `上次允许后：${parts.join(" · ")} 个文件`;
+}
 
 /** 两页各有一份条件（搜索词 + 筛选档）。绑定走它，于是来回切换不会把上一处的词/档带过来。 */
 const conditions = computed(() => browse.pages[page.value]);
@@ -414,6 +429,11 @@ onMounted(() => {
                   : one.reason || "这一轮没挂它，模型调不到它的工具。"
               }}
             </p>
+            <!-- 指纹变了不等于「变坏」，但用户重新放行的是**另一份代码**，得先看得见改了哪几个文件。
+                 逐行对比按需打开（走主进程快照），不预取。 -->
+            <p v-if="consentChangeText(one)" class="extension-card-change">
+              {{ consentChangeText(one) }}
+            </p>
             <div class="extension-card-foot">
               <span class="extension-card-tags">
                 {{ one.builtin ? `内置 · 第 ${one.version} 版` : "本地目录" }}
@@ -421,6 +441,15 @@ onMounted(() => {
               <span class="extension-card-actions">
                 <!-- 待允许的插件还没 import 进主进程，没有「停用」可谈；这一格只给「允许运行」。
                      按钮刻意用 warning 色（见 extensions.css）：它放行的是一段与主进程同权的代码（2026-11-26）。 -->
+                <button
+                  v-if="one.needsConsent && one.consentChanges"
+                  class="extension-btn is-diff"
+                  type="button"
+                  :disabled="plugins.diffingDirName === one.dirName"
+                  @click="plugins.openDiff(one.dirName)"
+                >
+                  {{ plugins.diffs[one.dirName] ? "收起改动" : "看改动" }}
+                </button>
                 <button
                   v-if="one.needsConsent"
                   class="extension-btn is-consent"
@@ -462,6 +491,9 @@ onMounted(() => {
                  读起来像没写完的一句）。技能卡那边不能省——它的出处是「改编自某个仓库 + 许可」。 -->
             <pre v-if="plugins.sources[one.dirName]" class="extension-card-source">{{
               plugins.sources[one.dirName]
+            }}</pre>
+            <pre v-if="plugins.diffs[one.dirName]" class="extension-card-source is-diff">{{
+              plugins.diffs[one.dirName]
             }}</pre>
           </li>
         </ul>

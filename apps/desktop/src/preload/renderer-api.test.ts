@@ -271,6 +271,8 @@ describe("createRendererApi", () => {
     // 允许运行（2026-11-26）：同样只递安装名——指纹必须由主进程现算，
     // 渲染层递哈希等于让不可信的那一层自己说「这份没被改过」。
     await api.approvePluginConsent("rhythm");
+    // 看改动（2026-11-26）：仍然只递安装名——旧快照与逐行对比全在主进程那一侧。
+    await api.pluginConsentDiff("rhythm");
     // 退出握手两枚（2026-10-09 P0-6）：回话只递 { ok, blocked }，路径与内容都不带——
     // 渲染层能决定「哪一篇落不下去」，但决定不了主进程往哪儿写。
     await api.quitFlushDone({
@@ -301,8 +303,8 @@ describe("createRendererApi", () => {
     await api.webdavList();
     await api.webdavPull("book-2026-10-15-12-00-00");
 
-    // 2026-11-26：78 条（插件第五条「允许运行」进册）。
-    expect(calls.length).toBe(78);
+    // 2026-11-26：79 条（插件第五条「允许运行」+ 第六条「看改动」进册）。
+    expect(calls.length).toBe(79);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
     expect(calls.map((call) => call.channel)).toEqual([
@@ -385,6 +387,8 @@ describe("createRendererApi", () => {
       "plugins:source",
       // 允许运行（2026-11-26）：插件第五条，仍然只递安装名。
       "plugins:consent",
+      // 看改动（2026-11-26）：插件第六条，仍只递安装名。
+      "plugins:consent-diff",
       // 退出握手的回程（2026-10-09 P0-6）：渲染层→主进程的一条 invoke。
       "app:flush-quit-done",
       "agent:event",
@@ -490,11 +494,12 @@ describe("createRendererApi", () => {
       ["scene-smell"],
       // 网页转技能：只收一条 URL，**一个路径都不许出现**。
       ["https://example.com/writing-guide"],
-      // 插件四枚的实参：listPlugins 不收；toggle 收「目录名 + 一个布尔」；
-      // uninstall 与读源码各只收目录名。**一个路径都不许出现**——
+      // 插件六条通道的实参：listPlugins 不收；toggle 收「目录名 + 一个布尔」；
+      // uninstall / 读源码 / 允许运行 / 看改动各只收目录名。**一个路径都不许出现**——
       // 这一列就是那道闸的形状证明，多一个字符串（比如 "/root/plugins/x"）就说明闸漏了。
       [],
       ["rhythm", false],
+      ["rhythm"],
       ["rhythm"],
       ["rhythm"],
       ["rhythm"],
@@ -592,6 +597,9 @@ describe("createRendererApi", () => {
       "openWebSource",
       "pickBookDirectory",
       "pickDraft",
+      // 看插件改动（2026-11-26）：进点名册与其它插件通道同一规矩——少一枚面板点不到，
+      // 多一枚就是多开的口子。
+      "pluginConsentDiff",
       "previewRemoteSkill",
       "profileEnable",
       "profileRemove",

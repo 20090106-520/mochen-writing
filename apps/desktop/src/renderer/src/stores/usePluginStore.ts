@@ -34,7 +34,11 @@ export const usePluginStore = defineStore("plugins", {
     /** 源码预览：目录名 → 正文。点开时才去读，不预取。 */
     sources: {} as Record<string, string>,
     /** 正在读源码的那一个；空串 = 此刻没有在读。 */
-    readingDirName: ""
+    readingDirName: "",
+    /** 「上次允许之后改了什么」的逐行对比：目录名 → 文本。点开时才取，二次点击收起。 */
+    diffs: {} as Record<string, string>,
+    /** 正在取改动的那一个；空串 = 此刻没有在取。 */
+    diffingDirName: ""
   }),
   getters: {
     /** 当前正在跑着的那些（没停用、装得上）。判定在 getter，模板只 v-for。 */
@@ -73,6 +77,7 @@ export const usePluginStore = defineStore("plugins", {
     async uninstall(dirName: string): Promise<void> {
       await this.runAction(dirName, () => window.mochen.uninstallPlugin(dirName));
       delete this.sources[dirName];
+      delete this.diffs[dirName];
     },
     /**
      * 允许这一个插件运行（2026-11-26）。
@@ -95,6 +100,37 @@ export const usePluginStore = defineStore("plugins", {
         this.notice = `读不到「${dirName}」的源码：${reasonOf(err)}`;
       } finally {
         this.readingDirName = "";
+      }
+    },
+    /**
+     * 打开/收起「上次允许之后改了什么」（2026-11-26）。
+     *
+     * 【为什么要有这一颗】指纹变了只能说明「内容不一样」：可能是加了一行注释，
+     * 也可能是整份换掉。要重新放行一段同权代码，至少先看一眼改在哪。
+     * 没留快照时如实说拿不出逐行对比，不拿空文本冒充「没改过」。
+     */
+    async openDiff(dirName: string): Promise<void> {
+      if (this.diffs[dirName] !== undefined) {
+        delete this.diffs[dirName];
+        return;
+      }
+      this.diffingDirName = dirName;
+      try {
+        const result = await window.mochen.pluginConsentDiff(dirName);
+        if (!result.hasSnapshot) {
+          this.diffs[dirName] =
+            "上次允许的那一份没有留下快照（可能是旧版记录，或超出大小上限），只能列出变动的文件名。";
+        } else if (result.diff === "") {
+          this.diffs[dirName] = "逐行对比为空——改动只落在二进制文件里。";
+        } else {
+          this.diffs[dirName] = result.truncated
+            ? `${result.diff}\n\n（改动太长，这里只显示开头一段）`
+            : result.diff;
+        }
+      } catch (err) {
+        this.notice = `取不到「${dirName}」的改动：${reasonOf(err)}`;
+      } finally {
+        this.diffingDirName = "";
       }
     },
     async runAction(dirName: string, action: () => Promise<string>): Promise<void> {

@@ -180,6 +180,7 @@ export function createBookApi(): BookApiFixture {
     readPluginSource: offLimits("readPluginSource"),
     // 允许插件运行（2026-11-26）：这份夹具测的是书稿读写，放行一段代码该越界当场喊出来。
     approvePluginConsent: offLimits("approvePluginConsent"),
+    pluginConsentDiff: offLimits("pluginConsentDiff"),
     // 只重算一篇（2026-10-10 P1-4 后半）与回收站三条、更新检查（同日）：satisfies 在场即可，
     // 这份夹具的路上一个都不该被调到——offLimits 让越界当场喊出来。
     refreshDoc: offLimits("refreshDoc"),

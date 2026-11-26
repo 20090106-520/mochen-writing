@@ -26,7 +26,7 @@ import type {
   WebpageSkillResult
 } from "./skill-source.js";
 import type { MarketListResult } from "./market.js";
-import type { PluginListResult } from "./plugin.js";
+import type { PluginConsentDiff, PluginListResult } from "./plugin.js";
 import type { ContextKind } from "./agent-profile.js";
 import type {
   ConnectionDraft,
@@ -602,6 +602,13 @@ export interface RendererApi {
    * 【允许的是这一份文件】改过 `client.js`（或加了 helper）指纹就变，下次开机会重新问。
    */
   approvePluginConsent(dirName: string): Promise<string>;
+  /**
+   * 上次允许之后改了什么（2026-11-26）：改过/新增/删掉的文件名与逐行对比。
+   *
+   * 没允许过、指纹没变、或上次那份没留快照时都会明说（`hasSnapshot` 为 false），
+   * 不拿空 diff 冒充「没改过」。
+   */
+  pluginConsentDiff(dirName: string): Promise<PluginConsentDiff>;
   /**
    * 列出这本书的改稿历史，最新在前。每条都带 `backupRelPath`——那是从盘上读回来的句柄。
    * 没打开作品目录时是空表，不抛。

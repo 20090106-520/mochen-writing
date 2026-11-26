@@ -149,6 +149,13 @@ export const IPC_CHANNELS = {
    * 让不可信的那一层自己说「这份没被改过」。
    */
   pluginsConsent: "plugins:consent",
+  /**
+   * 「上次允许之后改了什么」（2026-11-26）。
+   *
+   * 只回**文件名与逐行对比**，不回内容全文——渲染层要的是「改在哪」，不是再拿一份代码去跑。
+   * 与上面同一条铁律：只收安装名，快照目录与路径全由主进程拼。
+   */
+  pluginsConsentDiff: "plugins:consent-diff",
   /** 改稿历史：列、读一条备份、回滚一条。回滚要走指纹闸，句柄就是 backupRelPath。 */
   changesList: "changes:list",
   changesRead: "changes:read",

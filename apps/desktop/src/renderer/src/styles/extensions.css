@@ -407,6 +407,15 @@
   color: var(--accent);
 }
 
+/* 授权改动摘要（2026-11-26）：一行，且不能把卡片撑成两行说明的样子。
+   用 warning 色，与「待允许」的语义一致——它是一句「你上次允许的不是现在这一份」。 */
+.extension-card-change {
+  margin: 0;
+  color: var(--warning);
+  font-size: 0.785714rem;
+  line-height: 1.5;
+}
+
 .extension-card-source {
   /* 源码自己限高并滚动：一份三千行的插件会把整页撑到视口外。 */
   max-height: 180px;
