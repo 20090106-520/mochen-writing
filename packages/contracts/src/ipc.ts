@@ -78,6 +78,21 @@ export interface BookOpenResult {
   rootPath: string;
   meta: BookMeta;
   docs: DocRef[];
+  /**
+   * 开书时 `book.json` 解析不了、已经从整书备份里拉回一份的现场（2026-11-26）。
+   *
+   * 【为什么是可选字段而不是新通道】修复发生在 `book:open` 内部：书打不开时，
+   * 「从备份恢复」的入口本身也打不开（备份面板先要 `bookRoot()`）。把结果挂回开书
+   * 的回执，渲染层照常 `applyOpened`，只在状态栏多说一句——旧调用方逐字兼容。
+   * 【坏文件去哪了】`brokenCopyRelPath` 指向书内那份另存的原文（`.mochen/broken/…`），
+   * 修复不是销毁证据：用户能翻回去看坏在哪，也能自己再拷一遍。
+   */
+  repairedFrom?: {
+    /** 用上的那份备份目录名（`book-<时间戳>`）。 */
+    backupName: string;
+    /** 坏掉的 book.json 另存在书内的相对路径（正斜杠）。 */
+    brokenCopyRelPath: string;
+  };
 }
 
 /**

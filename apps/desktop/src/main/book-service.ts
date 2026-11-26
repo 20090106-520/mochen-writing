@@ -50,6 +50,9 @@ import { handleTrusted, relPathStaysInsideRoot, type IpcRegistrar } from "./ipc-
 // 全书替换的循环住在自己那个模块里（与 book-backup / doc-trash 同一安排）：
 // 这一段是「很多篇各自的一次写」，凑进 book-service 只会让这一份越写越长。
 import { replaceAcrossBook } from "./book-replace.js";
+// book.json 坏了之后从整书备份自救（2026-11-26）：书打不开时，「从备份恢复」的面板自己也打不开，
+// 所以这一步必须嵌在 open 里面，不能等用户去点那个够不到的按钮。
+import { repairBookMetaFromBackup } from "./book-meta-repair.js";
 
 export interface BookSnapshot {
   root: string;
@@ -301,15 +304,32 @@ export function createBookService(deps: BookServiceDeps): BookService {
     async open(rootPath: string) {
       const raw = await readFile(path.join(rootPath, "book.json"), "utf8");
       let meta: BookMeta;
+      let repairedFrom: BookOpenResult["repairedFrom"];
       try {
         meta = parseBookMeta(JSON.parse(raw));
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        throw new Error(`无法解析 book.json：${message}`, { cause: error });
+        // 2026-11-26：坏掉的 book.json 先拿最近一份整书备份救。
+        // 只从备份里拿（不凭正文重建）：正文重建得出目录、重建不出阶段与摘要，
+        // 猜一份内容空的 meta 比打不开更坏。救不回来才把「备份在哪」拼进错误话术。
+        const repaired = await repairBookMetaFromBackup(
+          rootPath,
+          raw,
+          deps.fs ? { fs: deps.fs } : {}
+        );
+        if (!repaired.ok) {
+          throw new Error(`无法解析 book.json：${message}。${repaired.message}`, { cause: error });
+        }
+        meta = repaired.meta;
+        repairedFrom = {
+          backupName: repaired.backupName,
+          brokenCopyRelPath: repaired.brokenCopyRelPath
+        };
       }
       const docs = sortChapters(await scanBook(rootPath), meta.chapterOrder);
       snapshot = { root: rootPath, meta, docs };
-      return { rootPath, meta, docs };
+      // 没修复过就不带这一格：旧调用方拿到的回执逐字不变。
+      return { rootPath, meta, docs, ...(repairedFrom ? { repairedFrom } : {}) };
     },
 
     async createBook(input) {

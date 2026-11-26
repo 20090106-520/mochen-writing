@@ -33,9 +33,12 @@ export async function openBookInto(target: BookOpenTarget, rootPath: string): Pr
     // 换书前先把上一本未落盘的设定交回**上一本**：主进程的当前书在这次 IPC 落地那一刻就换了。
     const opened = await withBookDataFlush(() => window.mochen.openBook(rootPath));
     target.applyOpened(opened);
-    // 失败清单只由状态栏那一处说（2026-11-20：原先这里还会在括号里再念一遍，
-    // 屏上同一件事出现两次；「查看 / 重试保存」才是那条清单的出口）。
-    target.notice = `已打开《${opened.meta.title}》`;
+    // 修过话就要说：用旧备份救回 book.json 是一件**改动了盘上文件**的事，
+    // 只报「已打开」等于把「设置可能回到备份那一刻」这件事瞒下来（2026-11-26）。
+    target.notice = opened.repairedFrom
+      ? `已打开《${opened.meta.title}》；book.json 曾损坏，已用备份「${opened.repairedFrom.backupName}」修复，` +
+        `原文件留在 ${opened.repairedFrom.brokenCopyRelPath}`
+      : `已打开《${opened.meta.title}》`;
   } catch (error) {
     target.notice = openFailureText(error);
   }
