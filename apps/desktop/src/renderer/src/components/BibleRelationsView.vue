@@ -65,7 +65,10 @@ function jump(target: BibleEntry | null): void {
     <BibleRelationsGraph :entries="entries" :focus-id="entry.id" @select="emit('select', $event)" />
 
     <ul v-if="rows.length > 0" class="bible-relations-list">
-      <li v-for="row in rows" :key="`${row.relation.targetId}-${row.relation.kind}`">
+      <li
+        v-for="(row, rowIndex) in rows"
+        :key="`${row.relation.targetId}-${row.relation.kind}-${rowIndex}`"
+      >
         <button
           class="bible-relation-row"
           type="button"

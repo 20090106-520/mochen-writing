@@ -75,6 +75,22 @@ describe("BibleRelationsEditor · 按章变化", () => {
     );
     expect(editorMarkup).toContain(':disabled="chapterTaken(index, stageIndex, chapter.relPath)"');
   });
+
+  it("已删章节在下拉里留一个禁用项，不显示成空白", () => {
+    expect(editorScript).toContain("function chapterExists(relPath: string)");
+    expect(editorScript).toContain("function deletedChapterLabel(relPath: string)");
+    expect(editorMarkup).toContain('v-if="!chapterExists(stage.chapter)"');
+    expect(editorMarkup).toContain("{{ deletedChapterLabel(stage.chapter) }}");
+    expect(editorMarkup).toContain(':disabled="!canAddStage(index)"');
+  });
+
+  it("加变化按「还有没有空章」判断，不拿阶段条数糊弄", () => {
+    expect(editorScript).toContain("function canAddStage(index: number)");
+    expect(editorScript).toContain(
+      "return chapters.value.some((chapter) => !used.has(chapter.relPath))"
+    );
+    expect(editorMarkup).not.toContain("(relation.stages?.length ?? 0) >= chapters.length");
+  });
 });
 
 describe("BibleRelationsView · 按章变化", () => {
@@ -84,6 +100,11 @@ describe("BibleRelationsView · 按章变化", () => {
     expect(view).toContain("stageRowsOf(row.relation)");
     expect(view).toContain('chapterLabel: at >= 0 ? chapters.value[at]!.title : "章节已删"');
     expect(view).toContain("bible-relation-stages");
+  });
+
+  it("同目标同类型两条关系也不会撞 key：清单 key 带行号", () => {
+    expect(view).toContain('v-for="(row, rowIndex) in rows"');
+    expect(view).toContain("${row.relation.targetId}-${row.relation.kind}-${rowIndex}");
   });
 });
 

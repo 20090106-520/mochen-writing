@@ -98,6 +98,29 @@ function addStage(index: number): void {
   });
 }
 
+/**
+ * 还能不能再加一段章变化：必须还有一章没被这段关系占用。
+ * 不能按 stages.length 和 chapters.length 比大小——已删章节也占着数组长度，
+ * 会把「第 1 章 + 已删章」误判成两章都占满，实际上第 2 章空着。
+ */
+function canAddStage(index: number): boolean {
+  const relation = props.modelValue[index];
+  if (relation === undefined) return false;
+  const used = new Set((relation.stages ?? []).map((stage) => stage.chapter));
+  return chapters.value.some((chapter) => !used.has(chapter.relPath));
+}
+
+/** 这一段变化指向的章还在不在书里；不在就给下拉留一个禁用项，别让它显示成空白。 */
+function chapterExists(relPath: string): boolean {
+  return chapters.value.some((chapter) => chapter.relPath === relPath);
+}
+
+/** 已删章节的短标签：下拉很窄，只留文件名；完整路径放 title 里，悬停能看全。 */
+function deletedChapterLabel(relPath: string): string {
+  const name = relPath.replace(/\\/g, "/").split("/").pop() ?? relPath;
+  return `章节已删（${name.replace(/\.md$/i, "")}）`;
+}
+
 function removeStage(index: number, at: number): void {
   const relation = props.modelValue[index];
   if (relation === undefined) return;
@@ -223,6 +246,14 @@ function setStageNote(index: number, at: number, event: Event): void {
             @change="setStageChapter(index, stageIndex, $event)"
           >
             <option
+              v-if="!chapterExists(stage.chapter)"
+              :value="stage.chapter"
+              disabled
+              :title="stage.chapter"
+            >
+              {{ deletedChapterLabel(stage.chapter) }}
+            </option>
+            <option
               v-for="chapter in chapters"
               :key="chapter.relPath"
               :value="chapter.relPath"
@@ -279,7 +310,7 @@ function setStageNote(index: number, at: number, event: Event): void {
       <button
         class="bible-relation-add-stage"
         type="button"
-        :disabled="chapters.length === 0 || (relation.stages?.length ?? 0) >= chapters.length"
+        :disabled="!canAddStage(index)"
         @click="addStage(index)"
       >
         + 章节变化
