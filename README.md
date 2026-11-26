@@ -45,6 +45,7 @@ corepack pnpm install        # 系统里没装全局 pnpm 就用 corepack（Node
 pnpm mock-provider           # 本地假模型服务（8787），不联网也能把整条链路跑通
 pnpm dev                     # 开发
 pnpm build && pnpm smoke     # 构建后起一次真实例做冒烟
+pnpm verify:smoke            # 真机冒烟门禁：预加载真的跑没跑、IPC 通不通、有没有错误
 ```
 
 > 本机实测（2026-11-26）：`pnpm` 不在 PATH 时上面的命令会直接 `CommandNotFound`。

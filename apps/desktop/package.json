@@ -11,6 +11,7 @@
     "test": "vitest run --root ../.. apps/desktop/src/main apps/desktop/src/renderer --maxWorkers=4",
     "gen:scene-svgs": "node scripts/gen-scene-svgs.mjs",
     "check:scene-art": "node scripts/check-scene-art.mjs",
+    "smoke:gate": "node scripts/smoke-gate.mjs",
     "dist": "electron-vite build && electron-builder --win nsis",
     "dist:dir": "electron-vite build && electron-builder --dir"
   },
