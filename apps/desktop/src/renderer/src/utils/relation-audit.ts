@@ -124,7 +124,12 @@ export function relationAuditOf(entries: readonly BibleEntry[]): RelationAuditRe
         });
       }
       const back = target.relations?.find((one) => one.targetId === owner.id);
-      if (back !== undefined && back.kind !== first.kind) {
+      // 与详情同一条口径：任一边有按章变化，就不拿基础值互相比对。
+      const staged =
+        (owner.relations ?? []).some(
+          (one) => one.targetId === targetId && (one.stages?.length ?? 0) > 0
+        ) || (back?.stages?.length ?? 0) > 0;
+      if (back !== undefined && !staged && back.kind !== first.kind) {
         issues.push({
           key: `mismatch:${owner.id}:${targetId}`,
           kind: "mismatch",

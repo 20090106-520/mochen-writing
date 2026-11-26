@@ -62,6 +62,23 @@ describe("人物关系：解名字与挑矛盾（2026-11-26）", () => {
     expect(issues.some((text) => text.includes("指向自己"))).toBe(true);
   });
 
+  it("有按章变化就不拿基础值比对：第 1 章起已翻脸，对方写对手不是矛盾", () => {
+    const staged = entry({
+      id: "c1",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [{ chapter: "chapters/01.md", kind: "rival", known: false, note: "翻脸" }]
+        }
+      ]
+    });
+    const issues = relationIssuesOf(staged, [staged, 苏晚]).map((issue) => issue.text);
+    expect(issues.some((text) => text.includes("那边把这段写成"))).toBe(false);
+  });
+
   it("称呼完全相同才算撞车；长名包含短名不算", () => {
     expect(nameClashesOf(林夜, all)).toEqual(["夜哥"]);
     const 林夜寒 = entry({ id: "c5", title: "林夜寒" });

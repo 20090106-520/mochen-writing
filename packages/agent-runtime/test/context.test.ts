@@ -388,6 +388,67 @@ describe("故事圣经进入上下文（2026-11-08 W-01）", () => {
     expect(item?.text).toContain("未登记人物：对手");
   });
 
+  it("关系随章节变化：第 3 章看第 2 章那条变化，不提前看到第 4 章的和解", () => {
+    const 林夜 = makeEntry({
+      id: "c1",
+      type: "character",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [
+            { chapter: "chapters/02-暗流.md", kind: "rival", known: false, note: "翻脸" },
+            { chapter: "chapters/04-回声.md", kind: "ally", known: true, note: "和解" }
+          ]
+        }
+      ]
+    });
+    const 苏晚 = makeEntry({ id: "c2", type: "character", title: "苏晚" });
+    const atChapter3 = assemble("lead-writer", {
+      bible: [林夜, 苏晚],
+      bibleCorpus: "林夜与苏晚在码头说话。"
+    });
+    const item3 = atChapter3.items.find((one) => one.relPath === "bible:character:c1");
+    expect(item3?.text).toContain("关系：苏晚：对手（对方不知情，从第2章起），翻脸");
+    expect(item3?.text).not.toContain("和解");
+
+    const atChapter4 = assemble("lead-writer", {
+      bible: [林夜, 苏晚],
+      bibleCorpus: "林夜与苏晚在码头说话。",
+      activeDocRelPath: "chapters/04-回声.md"
+    });
+    const item4 = atChapter4.items.find((one) => one.relPath === "bible:character:c1");
+    expect(item4?.text).toContain("关系：苏晚：盟友（从第4章起），和解");
+    expect(item4?.text).not.toContain("对方不知情");
+  });
+
+  it("当前文稿不在章序里（大纲/书架）⇒ 用基础关系，不拿后面的变化冒充现在", () => {
+    const 林夜 = makeEntry({
+      id: "c1",
+      type: "character",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [{ chapter: "chapters/02-暗流.md", kind: "rival", known: false }]
+        }
+      ]
+    });
+    const 苏晚 = makeEntry({ id: "c2", type: "character", title: "苏晚" });
+    const result = assemble("lead-writer", {
+      bible: [林夜, 苏晚],
+      bibleCorpus: "林夜与苏晚在码头说话。",
+      activeDocRelPath: "outline/全书.md"
+    });
+    const item = result.items.find((one) => one.relPath === "bible:character:c1");
+    expect(item?.text).toContain("关系：苏晚：盟友");
+    expect(item?.text).not.toContain("从第");
+  });
+
   it("临时移除（W-01 补完）：点名的条目不进上下文，也不算「额度不够没装下」", () => {
     const 林夜 = makeEntry({ id: "c1", type: "character", title: "林夜", content: "码头守夜人。" });
     const 苏晚 = makeEntry({ id: "c2", type: "character", title: "苏晚", content: "账房掌柜。" });

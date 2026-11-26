@@ -58,6 +58,12 @@
   line-height: 1.5;
 }
 
+.bible-relation-edit-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 .bible-relation-edit-row {
   display: flex;
   flex-wrap: wrap;
@@ -104,6 +110,75 @@
   background: transparent;
   color: var(--text-primary, #e8e8e8);
   font-size: 0.785714rem;
+}
+
+/* 按章变化（2026-11-26）：基础关系下面拉一条虚线小时间线，缩进表示从属于上面那条关系。 */
+.bible-relation-stages-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 14px;
+  padding-left: 8px;
+  border-left: 1px dashed color-mix(in srgb, var(--theme-foreground, #1a1c1f) 16%, transparent);
+}
+
+.bible-relation-stage-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.bible-relation-stage-chapter {
+  flex: 1 1 100px;
+}
+
+.bible-relation-stage-kind {
+  flex: 0 0 70px;
+}
+
+.bible-relation-stage-known {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary, #999);
+  font-size: 0.785714rem;
+  cursor: pointer;
+}
+
+.bible-relation-stage-note {
+  flex: 1 1 100px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary, #e8e8e8);
+  font-size: 0.785714rem;
+}
+
+.bible-relation-add-stage {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px dashed color-mix(in srgb, var(--theme-foreground, #1a1c1f) 15%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted, #777);
+  font: inherit;
+  font-size: 0.714286rem;
+  cursor: pointer;
+}
+
+.bible-relation-add-stage:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent, #4a76c4) 30%, transparent);
+  color: var(--accent, #4a76c4);
+}
+
+.bible-relation-add-stage:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .bible-relation-remove {
@@ -271,6 +346,35 @@
 .bible-relation-row:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+/* 详情里的按章变化：不抢主行的位置，缩进成一条小时间线。 */
+.bible-relation-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 3px 18px;
+  padding: 3px 0 0 9px;
+  border-left: 1px dashed color-mix(in srgb, var(--theme-foreground, #1a1c1f) 15%, transparent);
+  list-style: none;
+}
+
+.bible-relation-stages li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted, #777);
+  font-size: 0.714286rem;
+  line-height: 1.5;
+}
+
+.bible-relation-stage-when {
+  color: var(--text-secondary, #999);
+}
+
+.bible-relation-stage-note-text {
+  color: var(--text-secondary, #999);
 }
 
 .bible-relation-name {

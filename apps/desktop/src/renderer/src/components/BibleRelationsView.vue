@@ -5,10 +5,11 @@
      两边写法不一致、称呼撞车），不把「对方没写回」当错——同一段关系只写一次是本仓约定。 -->
 <script setup lang="ts">
 import { computed } from "vue";
-import type { BibleEntry } from "@mochen/contracts";
+import type { BibleEntry, BibleRelation } from "@mochen/contracts";
 import AppIcon from "./AppIcon.vue";
 import BibleRelationsGraph from "./BibleRelationsGraph.vue";
-import { relationIssuesOf, relationRowsOf } from "../utils/relations";
+import { relationIssuesOf, relationLabelOf, relationRowsOf } from "../utils/relations";
+import { useBookStore } from "../stores/useBookStore";
 
 const props = defineProps<{
   entry: BibleEntry;
@@ -17,8 +18,36 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: [string]; edit: [] }>();
 
+const book = useBookStore();
+const chapters = computed(() =>
+  book.docs
+    .filter((doc) => doc.kind === "chapter")
+    .map((doc) => ({
+      relPath: doc.relPath,
+      title: doc.title
+    }))
+);
+
 const rows = computed(() => relationRowsOf(props.entry, props.entries));
 const issues = computed(() => relationIssuesOf(props.entry, props.entries));
+
+/** 按章变化按书里的章节顺序排，不按当初录入的顺序——不然时间线会看着倒着走。 */
+function stageRowsOf(relation: BibleRelation) {
+  return (relation.stages ?? [])
+    .map((stage) => {
+      const at = chapters.value.findIndex((chapter) => chapter.relPath === stage.chapter);
+      return {
+        ...stage,
+        at,
+        chapterLabel: at >= 0 ? chapters.value[at]!.title : "章节已删",
+        kindLabel: relationLabelOf(stage.kind)
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.at < 0 ? Number.MAX_SAFE_INTEGER : a.at) - (b.at < 0 ? Number.MAX_SAFE_INTEGER : b.at)
+    );
+}
 
 function jump(target: BibleEntry | null): void {
   if (target !== null) emit("select", target.id);
@@ -53,6 +82,22 @@ function jump(target: BibleEntry | null): void {
           </span>
           <AppIcon v-if="row.target !== null" name="chevron" :size="12" />
         </button>
+        <ul
+          v-if="row.relation.stages !== undefined && row.relation.stages.length > 0"
+          class="bible-relation-stages"
+        >
+          <li
+            v-for="(stage, stageIndex) in stageRowsOf(row.relation)"
+            :key="`${stage.chapter}-${stageIndex}`"
+          >
+            <span class="bible-relation-stage-when">从「{{ stage.chapterLabel }}」起</span>
+            <span class="bible-relation-kind-badge">{{ stage.kindLabel }}</span>
+            <span class="bible-relation-known-badge" :class="{ 'is-secret': !stage.known }">
+              {{ stage.known ? "对方知情" : "对方不知情" }}
+            </span>
+            <span v-if="stage.note" class="bible-relation-stage-note-text">{{ stage.note }}</span>
+          </li>
+        </ul>
       </li>
     </ul>
 

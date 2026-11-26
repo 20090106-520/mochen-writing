@@ -4,8 +4,14 @@
      同一段关系只在这张卡写一次——不去对方卡上逼你补一条，否则作者改一次名要改两个地方。 -->
 <script setup lang="ts">
 import { computed } from "vue";
-import { BIBLE_RELATION_KINDS, type BibleEntry, type BibleRelation } from "@mochen/contracts";
+import {
+  BIBLE_RELATION_KINDS,
+  type BibleEntry,
+  type BibleRelation,
+  type BibleRelationStage
+} from "@mochen/contracts";
 import { RELATION_KIND_OPTIONS } from "../utils/relations";
+import { useBookStore } from "../stores/useBookStore";
 
 const props = defineProps<{
   entries: readonly BibleEntry[];
@@ -14,6 +20,13 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [BibleRelation[]] }>();
+
+const book = useBookStore();
+const chapters = computed(() =>
+  book.docs
+    .filter((doc) => doc.kind === "chapter")
+    .map((doc) => ({ relPath: doc.relPath, title: doc.title }))
+);
 
 const targets = computed(() =>
   props.entries.filter((entry) => entry.type === "character" && entry.id !== props.ownerId)
@@ -61,6 +74,57 @@ function setChange(index: number, event: Event): void {
   const value = (event.target as HTMLInputElement).value.trim();
   patch(index, { change: value === "" ? undefined : value });
 }
+
+function patchStage(index: number, at: number, partial: Partial<BibleRelationStage>): void {
+  const relation = props.modelValue[index];
+  if (relation === undefined) return;
+  const stages = (relation.stages ?? []).map((stage, stageIndex) =>
+    stageIndex === at ? { ...stage, ...partial } : stage
+  );
+  patch(index, { stages });
+}
+
+function addStage(index: number): void {
+  const relation = props.modelValue[index];
+  if (relation === undefined) return;
+  const used = new Set((relation.stages ?? []).map((stage) => stage.chapter));
+  const first = chapters.value.find((chapter) => !used.has(chapter.relPath));
+  if (first === undefined) return;
+  patch(index, {
+    stages: [
+      ...(relation.stages ?? []),
+      { chapter: first.relPath, kind: relation.kind, known: relation.known }
+    ]
+  });
+}
+
+function removeStage(index: number, at: number): void {
+  const relation = props.modelValue[index];
+  if (relation === undefined) return;
+  const stages = (relation.stages ?? []).filter((_, stageIndex) => stageIndex !== at);
+  patch(index, { stages: stages.length === 0 ? undefined : stages });
+}
+
+function setStageChapter(index: number, at: number, event: Event): void {
+  const value = (event.target as HTMLSelectElement).value;
+  if (value !== "") patchStage(index, at, { chapter: value });
+}
+
+function setStageKind(index: number, at: number, event: Event): void {
+  const value = (event.target as HTMLSelectElement).value;
+  if ((BIBLE_RELATION_KINDS as readonly string[]).includes(value)) {
+    patchStage(index, at, { kind: value as BibleRelation["kind"] });
+  }
+}
+
+function setStageKnown(index: number, at: number, event: Event): void {
+  patchStage(index, at, { known: (event.target as HTMLInputElement).checked });
+}
+
+function setStageNote(index: number, at: number, event: Event): void {
+  const value = (event.target as HTMLInputElement).value.trim();
+  patchStage(index, at, { note: value === "" ? undefined : value });
+}
 </script>
 
 <template>
@@ -82,56 +146,132 @@ function setChange(index: number, event: Event): void {
     <div
       v-for="(relation, index) in modelValue"
       :key="`${relation.targetId}-${index}`"
-      class="bible-relation-edit-row"
+      class="bible-relation-edit-group"
     >
-      <select
-        class="bible-relation-select"
-        aria-label="关系对象"
-        :value="relation.targetId"
-        @change="setTarget(index, $event)"
+      <div class="bible-relation-edit-row">
+        <select
+          class="bible-relation-select"
+          aria-label="关系对象"
+          :value="relation.targetId"
+          @change="setTarget(index, $event)"
+        >
+          <option v-for="target in targets" :key="target.id" :value="target.id">
+            {{ target.title }}{{ target.archived ? "（已归档）" : "" }}
+          </option>
+        </select>
+
+        <select
+          class="bible-relation-select bible-relation-kind-select"
+          aria-label="关系类型"
+          :value="relation.kind"
+          @change="setKind(index, $event)"
+        >
+          <option v-for="option in RELATION_KIND_OPTIONS" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+
+        <label class="bible-relation-known-toggle">
+          <input type="checkbox" :checked="relation.known" @change="setKnown(index, $event)" />
+          对方知情
+        </label>
+
+        <input
+          class="bible-relation-change-input"
+          type="text"
+          aria-label="本卷变化"
+          placeholder="变化（可留空）"
+          :value="relation.change ?? ''"
+          @input="setChange(index, $event)"
+        />
+
+        <button
+          class="bible-relation-remove"
+          type="button"
+          aria-label="删除这条关系"
+          @click="remove(index)"
+        >
+          ×
+        </button>
+      </div>
+
+      <div
+        v-if="relation.stages !== undefined && relation.stages.length > 0"
+        class="bible-relation-stages-edit"
       >
-        <option v-for="target in targets" :key="target.id" :value="target.id">
-          {{ target.title }}{{ target.archived ? "（已归档）" : "" }}
-        </option>
-      </select>
+        <div
+          v-for="(stage, stageIndex) in relation.stages"
+          :key="`${stage.chapter}-${stageIndex}`"
+          class="bible-relation-stage-row"
+        >
+          <select
+            class="bible-relation-select bible-relation-stage-chapter"
+            aria-label="变化起始章节"
+            :value="stage.chapter"
+            @change="setStageChapter(index, stageIndex, $event)"
+          >
+            <option v-for="chapter in chapters" :key="chapter.relPath" :value="chapter.relPath">
+              {{ chapter.title }}
+            </option>
+          </select>
 
-      <select
-        class="bible-relation-select bible-relation-kind-select"
-        aria-label="关系类型"
-        :value="relation.kind"
-        @change="setKind(index, $event)"
-      >
-        <option v-for="option in RELATION_KIND_OPTIONS" :key="option.value" :value="option.value">
-          {{ option.label }}
-        </option>
-      </select>
+          <select
+            class="bible-relation-select bible-relation-stage-kind"
+            aria-label="这一章起的关系类型"
+            :value="stage.kind"
+            @change="setStageKind(index, stageIndex, $event)"
+          >
+            <option
+              v-for="option in RELATION_KIND_OPTIONS"
+              :key="option.value"
+              :value="option.value"
+            >
+              {{ option.label }}
+            </option>
+          </select>
 
-      <label class="bible-relation-known-toggle">
-        <input type="checkbox" :checked="relation.known" @change="setKnown(index, $event)" />
-        对方知情
-      </label>
+          <label class="bible-relation-stage-known">
+            <input
+              type="checkbox"
+              :checked="stage.known"
+              @change="setStageKnown(index, stageIndex, $event)"
+            />
+            对方知情
+          </label>
 
-      <input
-        class="bible-relation-change-input"
-        type="text"
-        aria-label="本卷变化"
-        placeholder="变化（可留空）"
-        :value="relation.change ?? ''"
-        @input="setChange(index, $event)"
-      />
+          <input
+            class="bible-relation-stage-note"
+            type="text"
+            aria-label="这一章起的变化"
+            placeholder="这一章起发生了什么（可留空）"
+            :value="stage.note ?? ''"
+            @input="setStageNote(index, stageIndex, $event)"
+          />
+
+          <button
+            class="bible-relation-remove"
+            type="button"
+            aria-label="删除这条章节变化"
+            @click="removeStage(index, stageIndex)"
+          >
+            ×
+          </button>
+        </div>
+      </div>
 
       <button
-        class="bible-relation-remove"
+        class="bible-relation-add-stage"
         type="button"
-        aria-label="删除这条关系"
-        @click="remove(index)"
+        :disabled="chapters.length === 0 || (relation.stages?.length ?? 0) >= chapters.length"
+        @click="addStage(index)"
       >
-        ×
+        + 章节变化
       </button>
     </div>
 
     <p v-if="modelValue.length > 0" class="bible-relations-hint">
-      同一段关系只在这张卡写一次；勾掉「对方知情」，图上会画成虚线。
+      同一段关系只在这张卡写一次；勾掉「对方知情」，图上会画成虚线。「章节变化」从选中那一章起
+      替掉上面的基础关系，写到更后面的章才会生效，不会提前剧透。
     </p>
   </section>
 </template>

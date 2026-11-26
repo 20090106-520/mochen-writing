@@ -92,6 +92,28 @@ describe("全书关系体检（2026-11-26）", () => {
     expect(mismatch[1]?.text).toContain("「盟友」");
   });
 
+  it("任一边有按章变化：体检也不拿基础值报「两边不一致」", () => {
+    const 林夜 = entry({
+      id: "c1",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [{ chapter: "chapters/01.md", kind: "rival", known: false }]
+        }
+      ]
+    });
+    const 苏晚 = entry({
+      id: "c2",
+      title: "苏晚",
+      relations: [{ targetId: "c1", kind: "rival", known: true }]
+    });
+    const report = relationAuditOf([林夜, 苏晚]);
+    expect(report.issues.some((issue) => issue.kind === "mismatch")).toBe(false);
+  });
+
   it("两个人共用称呼：整份体检只报一次，不回两张卡各报一遍", () => {
     const 林夜 = entry({ id: "c1", title: "林夜", aliases: ["夜哥"] });
     const 夜莺 = entry({ id: "c3", title: "夜莺", aliases: ["夜哥"] });

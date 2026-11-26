@@ -44,6 +44,52 @@ describe("人物关系（2026-11-26）的形状校验", () => {
     expect(entries[0]?.relations).toBeUndefined();
   });
 
+  it("按章变化：章路径、类型、知情、备注都留下，空备注不带", () => {
+    const entries = normalizeBibleEntries([
+      base({
+        relations: [
+          {
+            targetId: "c2",
+            kind: "ally",
+            known: true,
+            stages: [
+              { chapter: " chapters/03-翻脸.md ", kind: "rival", known: false, note: "刀兵相见" },
+              { chapter: "chapters/05-和解.md", kind: "ally", known: true, note: "" }
+            ]
+          }
+        ]
+      })
+    ]) as BibleEntry[];
+    expect(entries[0]?.relations?.[0]?.stages).toEqual([
+      { chapter: "chapters/03-翻脸.md", kind: "rival", known: false, note: "刀兵相见" },
+      { chapter: "chapters/05-和解.md", kind: "ally", known: true }
+    ]);
+  });
+
+  it("按章变化读不懂 ⇒ 整份判 null；空表视同没写", () => {
+    const badStages = [
+      "chapters/03.md",
+      [{ kind: "rival", known: false }],
+      [{ chapter: "", kind: "rival", known: false }],
+      [{ chapter: "chapters/03.md", kind: "盟友", known: false }],
+      [{ chapter: "chapters/03.md", kind: "rival", known: "no" }],
+      [{ chapter: "chapters/03.md", kind: "rival", known: false, note: 42 }]
+    ];
+    for (const stages of badStages) {
+      expect(
+        normalizeBibleEntries([
+          base({ relations: [{ targetId: "c2", kind: "ally", known: true, stages }] })
+        ]),
+        JSON.stringify(stages)
+      ).toBeNull();
+    }
+
+    const empty = normalizeBibleEntries([
+      base({ relations: [{ targetId: "c2", kind: "ally", known: true, stages: [] }] })
+    ]) as BibleEntry[];
+    expect(empty[0]?.relations?.[0]?.stages).toBeUndefined();
+  });
+
   it("关系表里有读不懂的一条 ⇒ 整份判 null（不悄悄丢那一条再覆盖盘上文件）", () => {
     const bad = [
       { targetId: "c2", kind: "盟友", known: true },

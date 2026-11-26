@@ -10,6 +10,7 @@ import {
   splitFrontmatter
 } from "@mochen/contracts";
 import { CONTEXT_PACK_DEFAULT_BUDGET } from "./history-window.js";
+import { relationStateAt } from "./relation-state.js";
 
 /**
  * 上下文包装配（spec §5「上下文包 = 当前章正文 + 大纲摘要 + 出场人物卡 + 前情提要 + 显式挂入的素材与技能」）。
@@ -303,7 +304,11 @@ function bibleMentioned(entry: BibleEntry, corpus: string): boolean {
  * 一条设定变成给模型看的文字。只写「人物：林夜」而不写身份/别名，
  * 模型就抓不到这个名字在本章该怎么用；限定只带该类型真有的那几格，不把别的类型的空字段念出来。
  */
-function bibleEntryText(entry: BibleEntry, all: readonly BibleEntry[]): string {
+function bibleEntryText(
+  entry: BibleEntry,
+  all: readonly BibleEntry[],
+  chapter?: { active: string; order: readonly string[] }
+): string {
   const head = `${BIBLE_TYPE_LABEL[entry.type]}：${entry.title.trim() || "未命名"}`;
   const extras: string[] = [];
   if (entry.role !== undefined) extras.push(`身份：${entry.role}`);
@@ -322,9 +327,14 @@ function bibleEntryText(entry: BibleEntry, all: readonly BibleEntry[]): string {
     const rows = entry.relations.slice(0, 6).map((relation) => {
       const target = all.find((one) => one.id === relation.targetId);
       const name = target?.title.trim() || "未登记人物";
-      const kind = BIBLE_RELATION_LABELS[relation.kind] ?? relation.kind;
-      const known = relation.known ? "" : "（对方不知情）";
-      const change = relation.change === undefined ? "" : `，${relation.change}`;
+      const state = relationStateAt(relation, chapter);
+      const kind = BIBLE_RELATION_LABELS[state.kind] ?? state.kind;
+      const marks = [
+        ...(state.known ? [] : ["对方不知情"]),
+        ...(state.fromLabel === undefined ? [] : [state.fromLabel])
+      ];
+      const known = marks.length === 0 ? "" : `（${marks.join("，")}）`;
+      const change = state.note === undefined ? "" : `，${state.note}`;
       return `${name}：${kind}${known}${change}`;
     });
     extras.push(`关系：${rows.join("；")}`);
@@ -476,6 +486,10 @@ export function assembleContext(input: AssembleContextInput): AssembledContext {
   //    提示词装配会补一句「信息没带全」，让模型别凭印象补设定。
   const excluded = new Set(input.excludedBible ?? []);
   const bible = (input.bible ?? []).filter((entry) => !excluded.has(bibleKeyOf(entry)));
+  const bibleChapterOrder =
+    input.chapterOrder !== undefined && input.chapterOrder.length > 0
+      ? input.chapterOrder
+      : docs.filter((doc) => doc.kind === "chapter").map((doc) => doc.relPath);
   let bibleOmitted = 0;
   if (bible.length > 0) {
     const corpus = input.bibleCorpus ?? (active === null ? "" : textOf(active));
@@ -522,7 +536,11 @@ export function assembleContext(input: AssembleContextInput): AssembledContext {
         deduped += 1;
         continue;
       }
-      const text = bibleEntryText(entry, input.bible ?? bible);
+      const text = bibleEntryText(
+        entry,
+        input.bible ?? bible,
+        active === null ? undefined : { active, order: bibleChapterOrder }
+      );
       const entryBody = collapse(entry.content);
       // ② 正文与已装条目同文（只比 24 字以上的，避免"他笑了"这种短句误杀）
       if (

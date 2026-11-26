@@ -131,7 +131,12 @@ export function relationIssuesOf(entry: BibleEntry, all: readonly BibleEntry[]):
       });
     }
     const back = target.relations?.find((one) => one.targetId === entry.id);
-    if (back !== undefined && back.kind !== group[0]!.relation.kind) {
+    // 有「章节变化」的先不做两边比对：两条时间线各自演进，基础值代表的不是同一时刻，
+    // 拿它一比就会在「第 1 章起已经翻脸、对方写对手」时误报。时间线各看各的。
+    const staged =
+      group.some((row) => (row.relation.stages?.length ?? 0) > 0) ||
+      (back?.stages?.length ?? 0) > 0;
+    if (back !== undefined && !staged && back.kind !== group[0]!.relation.kind) {
       issues.push({
         key: `mismatch:${targetId}`,
         text: `「${target.title}」那边把这段写成「${relationLabelOf(back.kind)}」，这边写「${group[0]!.label}」。`,

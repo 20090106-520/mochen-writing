@@ -51,6 +51,35 @@ describe("BibleRelationsEditor · 一行的四格", () => {
   });
 });
 
+describe("BibleRelationsEditor · 按章变化", () => {
+  const editorScript = scriptSource("components/BibleRelationsEditor.vue");
+  const editorMarkup = templateSource("components/BibleRelationsEditor.vue");
+
+  it("章节列表来自当前书稿，只收 chapter；加变化默认继承基础类型与知情", () => {
+    expect(editorScript).toContain("useBookStore()");
+    expect(editorScript).toContain('doc.kind === "chapter"');
+    expect(editorScript).toContain("kind: relation.kind");
+    expect(editorScript).toContain("known: relation.known");
+  });
+
+  it("每一段章变化都能选章节、改类型与知情、写备注、删掉", () => {
+    expect(editorMarkup).toContain('aria-label="变化起始章节"');
+    expect(editorMarkup).toContain('@click="addStage(index)"');
+    expect(editorMarkup).toContain('@click="removeStage(index, stageIndex)"');
+    expect(editorMarkup).toContain('aria-label="这一章起的变化"');
+  });
+});
+
+describe("BibleRelationsView · 按章变化", () => {
+  const view = vueSource("components/BibleRelationsView.vue");
+
+  it("详情按章节顺序列变化，章节被删也如实说，不静默丢掉", () => {
+    expect(view).toContain("stageRowsOf(row.relation)");
+    expect(view).toContain('chapterLabel: at >= 0 ? chapters.value[at]!.title : "章节已删"');
+    expect(view).toContain("bible-relation-stages");
+  });
+});
+
 describe("BibleRelationsView / Graph", () => {
   const view = vueSource("components/BibleRelationsView.vue");
 

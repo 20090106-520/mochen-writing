@@ -53,12 +53,27 @@ export const BIBLE_RELATION_LABELS: Record<BibleRelationKind, string> = {
  * `known` 是「**对方**知不知道这段关系」：单向暗恋、卧底、未揭穿的仇，都靠这一格表达。
  * 图上知情画实线、不知情画虚线；编辑时同一段关系只写一次，不要求两边各写一份。
  */
+/**
+ * 一段关系从某一章起换成的样子（2026-11-26 关系随章节变化）。
+ *
+ * `chapter` 存章节文稿的 relPath，不存「第 3 章」这种序号：插一章、重排一次，
+ * 序号会整体错位，而路径跟着文稿走。装配时由章序把路径翻成「第 n 章起」。
+ */
+export interface BibleRelationStage {
+  chapter: string;
+  kind: BibleRelationKind;
+  known: boolean;
+  note?: string;
+}
+
 export interface BibleRelation {
   targetId: string;
   kind: BibleRelationKind;
   known: boolean;
   /** 这段关系本卷怎么变的（可选）：从盟友到刀兵、从主仆到平起平坐。 */
   change?: string;
+  /** 按章推进的变化（可选）：到某一章起换成另一种关系/知情状态。 */
+  stages?: BibleRelationStage[];
 }
 
 export interface BibleEntry {
@@ -190,6 +205,30 @@ function optionalTextList(value: unknown): string[] | null | undefined {
  * （整份判读不懂、停写）。**不悄悄丢那一条**：丢一条关系等于替作者删了一段人物史，
  * 而盘上那份 JSON 会在下一次保存时被这个残缺版本覆盖。
  */
+function optionalRelationStages(value: unknown): BibleRelationStage[] | null | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) return null;
+  const stages: BibleRelationStage[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) return null;
+    const { chapter, kind, known } = raw;
+    if (typeof chapter !== "string" || chapter.trim() === "") return null;
+    if (typeof kind !== "string" || !(BIBLE_RELATION_KINDS as readonly string[]).includes(kind)) {
+      return null;
+    }
+    if (typeof known !== "boolean") return null;
+    const note = optionalText(raw.note);
+    if (note === null) return null;
+    stages.push({
+      chapter: chapter.trim(),
+      kind: kind as BibleRelationKind,
+      known,
+      ...(note === undefined ? {} : { note })
+    });
+  }
+  return stages;
+}
+
 function optionalRelations(value: unknown): BibleRelation[] | null | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) return null;
@@ -204,11 +243,14 @@ function optionalRelations(value: unknown): BibleRelation[] | null | undefined {
     if (typeof known !== "boolean") return null;
     const change = optionalText(raw.change);
     if (change === null) return null;
+    const stages = optionalRelationStages(raw.stages);
+    if (stages === null) return null;
     relations.push({
       targetId: targetId.trim(),
       kind: kind as BibleRelationKind,
       known,
-      ...(change === undefined ? {} : { change })
+      ...(change === undefined ? {} : { change }),
+      ...(stages === undefined || stages.length === 0 ? {} : { stages })
     });
   }
   return relations;
