@@ -20,7 +20,8 @@
  *   - 我们自己的页面里被注入的脚本：那一帧的 URL 与来源完全合法，`isTrustedSender` 认它。真正拦这件事的是 CSP（`renderer-csp.ts`，vite 插件按开发/打包两态插进 html）与 fs-store 的写盘闸，不是这里。
  *   - 已经打开的书目录里本来就有的软链：`book:open` 收的是绝对路径，用户自己选的目录里有什么，这一层不猜（词法越界与 realpath 越界在 `doc:*` 上拒，但 `book:open` 没有「书内」可判）。
  *   - 能改 `<appData>` 或能改安装目录的进程＝已经拿到了这个用户的文件写权限，闸在它面前形同虚设；这里防的是「浏览器里跑起来的一段脚本」，不是「本机任意进程」。
- *   - `sandbox: false` 本轮没动：改掉它要先验证 preload 与插件挂载在沙箱里还起得来（见报告的真机复验清单）。
+ *   - `sandbox` 已开（2026-11-26 在 Electron 42 上复测通过，见 `index.ts` 那段）：这层闸仍然独立存在，
+ *     不因为沙箱开了就少判一条——沙箱挡的是「渲染进程被攻陷后直接拿 Node」，挡不住「合法页面发了合法形状的越界指令」。
  *
  * 【为什么判据只有这一份】`isTrustedSender` / `isSameRendererOrigin` / `relPathStaysInsideRoot`
  * 都只在这里实现一次；通道侧只调 `handleTrusted`，窗口侧（`window-guards.ts`：第九十四节为行数

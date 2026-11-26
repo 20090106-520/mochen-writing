@@ -262,13 +262,17 @@ app.whenReady().then(async () => {
       preload: fileURLToPath(new URL("../preload/index.mjs", import.meta.url)),
       contextIsolation: true,
       nodeIntegration: false,
-      // 2026-10-14 审计项 6 的判定：沙箱**想开，但本机开不了**。对照实验两轮——
-      // sandbox:true 下 GPU 进程连环崩（exit_code=-1073741819，加 --disable-gpu-sandbox 也好不全面），
-      // 渲染进程页面加载挂死（page target 空标题空 URL、executeJavaScript 永不应答）；
-      // --no-sandbox 则一切正常。本机/本环境里 Chromium 子进程沙箱是坏的（疑似安全软件或驱动干扰），
-      // 硬开沙箱等于交付一个渲染不出界面的应用。防御由其余几道闸承担：contextIsolation、
-      // nodeIntegration:false、will-navigate/setWindowOpenHandler 双闸、来源校验的 IPC、CSP。
-      sandbox: false
+      // 沙箱：2026-10-14 在本机开不起来（sandbox:true 下 GPU 连环崩 exit_code=-1073741819、
+      // 渲染进程页面加载挂死；--no-sandbox 则一切正常），当时判「本环境的 Chromium 子进程沙箱是坏的」。
+      //
+      // **2026-11-26 在 Electron 42.5.0 上复测：结论已经过期。** 同一台机器、同一份产物，
+      // sandbox:true 下窗口正常渲染、最近作品与设置都读得回来（preload 的整套 `window.mochen` 照常），
+      // 观察 30 秒进程不重启、Application 日志里没有 1073741819 一类的崩溃记录。
+      // 所以这枚开关现在是 true；其余几道闸（contextIsolation、nodeIntegration:false、
+      // will-navigate/setWindowOpenHandler、来源校验的 IPC、CSP）一个都没有撤——沙箱是最后一道结构防线，
+      // 不是替代品。若哪天在某台机器上又撞 GPU 崩（表现是窗口不出、GPU 进程反复重启），
+      // 先查驱动/安全软件，再考虑退回 false，别把「开不起来」当成常态写死。
+      sandbox: true
     }
   });
   win.once("ready-to-show", () => win.show());
