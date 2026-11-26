@@ -367,6 +367,27 @@ describe("故事圣经进入上下文（2026-11-08 W-01）", () => {
     expect(result.bibleOmitted).toBeUndefined();
   });
 
+  it("人物关系解成名字带进短卡：类型、对方不知情、本卷变化都在", () => {
+    const 林夜 = makeEntry({
+      id: "c1",
+      type: "character",
+      title: "林夜",
+      relations: [
+        { targetId: "c2", kind: "ally", known: false, change: "从同船到分道" },
+        { targetId: "gone", kind: "rival", known: true }
+      ]
+    });
+    const 苏晚 = makeEntry({ id: "c2", type: "character", title: "苏晚" });
+    const result = assemble("lead-writer", {
+      bible: [林夜, 苏晚],
+      bibleCorpus: "林夜与苏晚在码头说话。"
+    });
+    const item = result.items.find((one) => one.relPath === "bible:character:c1");
+    expect(item?.text).toContain("关系：苏晚：盟友（对方不知情），从同船到分道");
+    // 目标卡被删了也不能把 id 直接念给模型；写「未登记人物」，人话优先。
+    expect(item?.text).toContain("未登记人物：对手");
+  });
+
   it("临时移除（W-01 补完）：点名的条目不进上下文，也不算「额度不够没装下」", () => {
     const 林夜 = makeEntry({ id: "c1", type: "character", title: "林夜", content: "码头守夜人。" });
     const 苏晚 = makeEntry({ id: "c2", type: "character", title: "苏晚", content: "账房掌柜。" });

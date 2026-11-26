@@ -19,6 +19,10 @@ import { parseTags } from "../utils/tag-input";
 import { useModalFocus } from "../composables/useModalFocus";
 import { useBookStore } from "../stores/useBookStore";
 import { BIBLE_DIVISION_NOTE } from "../utils/bible-brief";
+import BibleRelationsEditor from "./BibleRelationsEditor.vue";
+import BibleRelationsView from "./BibleRelationsView.vue";
+import BibleRelationsGraph from "./BibleRelationsGraph.vue";
+import type { BibleRelation } from "@mochen/contracts";
 
 const props = defineProps<{ visible: boolean }>();
 const emit = defineEmits<{ close: [] }>();
@@ -115,6 +119,7 @@ const editRole = ref("");
 const editVoice = ref("");
 const editTaboo = ref("");
 const editArc = ref("");
+const editRelations = ref<BibleRelation[]>([]);
 const editParentLocation = ref("");
 const editEventDate = ref("");
 const editImportance = ref<"high" | "medium" | "low">("medium");
@@ -164,6 +169,12 @@ function selectEntry(entry: BibleEntry): void {
   editingId.value = null;
 }
 
+/** 关系图只给 id：点图上的节点跳过去，不该为了跳转再去找一份 BibleEntry。 */
+function selectById(id: string): void {
+  selectedId.value = id;
+  editingId.value = null;
+}
+
 function startEdit(entry: BibleEntry): void {
   editingId.value = entry.id;
   editTitle.value = entry.title;
@@ -176,6 +187,7 @@ function startEdit(entry: BibleEntry): void {
     editVoice.value = entry.voice ?? "";
     editTaboo.value = entry.taboo ?? "";
     editArc.value = entry.arc ?? "";
+    editRelations.value = (entry.relations ?? []).map((relation) => ({ ...relation }));
   }
   if (entry.type === "location") {
     editParentLocation.value = entry.parentLocation ?? "";
@@ -208,6 +220,7 @@ function saveEdit(): void {
     partial.voice = editVoice.value.trim() || undefined;
     partial.taboo = editTaboo.value.trim() || undefined;
     partial.arc = editArc.value.trim() || undefined;
+    partial.relations = editRelations.value.length > 0 ? editRelations.value : undefined;
   }
   if (entry.type === "location") {
     partial.parentLocation = editParentLocation.value.trim() || undefined;
@@ -515,6 +528,11 @@ const importanceLabel: Record<string, string> = {
                     placeholder="从独行到肯把后背交给别人"
                   />
                 </div>
+                <BibleRelationsEditor
+                  v-model="editRelations"
+                  :entries="bible.entries"
+                  :owner-id="selectedEntry.id"
+                />
               </template>
 
               <!-- 地点专属字段 -->
@@ -676,6 +694,13 @@ const importanceLabel: Record<string, string> = {
                 </div>
               </div>
 
+              <BibleRelationsView
+                :entry="selectedEntry"
+                :entries="bible.entries"
+                @select="selectById"
+                @edit="startEdit(selectedEntry)"
+              />
+
               <!-- 地点元信息 -->
               <div
                 v-if="selectedEntry.type === 'location' && selectedEntry.parentLocation"
@@ -720,6 +745,7 @@ const importanceLabel: Record<string, string> = {
             <AppIcon name="ledger" :size="32" />
             <p>选择左侧条目查看详情</p>
             <span>或点击右上角 + 新建设定条目</span>
+            <BibleRelationsGraph :entries="bible.entries" @select="selectById" />
           </div>
         </main>
       </div>

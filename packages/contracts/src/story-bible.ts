@@ -17,6 +17,50 @@
 /** 故事圣经只认这三类：人物、地点、时间线（世界观/势力住在文稿树里，不在这份 JSON）。 */
 export type BibleEntryType = "character" | "location" | "timeline";
 
+/**
+ * 人物关系的七种「写法」（2026-11-26 关系图）。
+ *
+ * 【为什么是枚举不是自由文本】关系类型要画在图上、要按类型上色，自由文本三个月后
+ * 就会出现「盟友 / 同盟 / 站一边」三种同义写法，图例和筛选取值都跟着漂。
+ * 七种覆盖长篇小说绝大多数双向关系；真写不下的用 `other` 加一句变化说明。
+ */
+export const BIBLE_RELATION_KINDS = [
+  "family",
+  "romance",
+  "ally",
+  "rival",
+  "mentor",
+  "subordinate",
+  "other"
+] as const;
+export type BibleRelationKind = (typeof BIBLE_RELATION_KINDS)[number];
+
+export const BIBLE_RELATION_LABELS: Record<BibleRelationKind, string> = {
+  family: "亲属",
+  romance: "情感",
+  ally: "盟友",
+  rival: "对手",
+  mentor: "师承",
+  subordinate: "上下级",
+  other: "其他"
+};
+
+/**
+ * 一条人物关系（2026-11-26）。`targetId` 指向另一张人物卡的 id，不存名字：
+ * 人物改名是常事，存名字会让整张关系网在改一次名之后全部指错人。id 在导入时也保留
+ * （见 `mergeBibleEntries`），所以系列共享设定的关系网能整体带过来。
+ *
+ * `known` 是「**对方**知不知道这段关系」：单向暗恋、卧底、未揭穿的仇，都靠这一格表达。
+ * 图上知情画实线、不知情画虚线；编辑时同一段关系只写一次，不要求两边各写一份。
+ */
+export interface BibleRelation {
+  targetId: string;
+  kind: BibleRelationKind;
+  known: boolean;
+  /** 这段关系本卷怎么变的（可选）：从盟友到刀兵、从主仆到平起平坐。 */
+  change?: string;
+}
+
 export interface BibleEntry {
   id: string;
   type: BibleEntryType;
@@ -37,6 +81,8 @@ export interface BibleEntry {
   voice?: string;
   taboo?: string;
   arc?: string;
+  /** 人物关系（2026-11-26）：指向其他人物卡，只对人物类型有意义。 */
+  relations?: BibleRelation[];
   // 地点类型专属
   parentLocation?: string;
   // 时间线专属
@@ -139,6 +185,35 @@ function optionalTextList(value: unknown): string[] | null | undefined {
   return value.filter((item): item is string => typeof item === "string" && item.trim() !== "");
 }
 
+/**
+ * 可选的关系表（2026-11-26）。没写 → `undefined`；写了但不是表、或有一条读不懂 → `null`
+ * （整份判读不懂、停写）。**不悄悄丢那一条**：丢一条关系等于替作者删了一段人物史，
+ * 而盘上那份 JSON 会在下一次保存时被这个残缺版本覆盖。
+ */
+function optionalRelations(value: unknown): BibleRelation[] | null | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) return null;
+  const relations: BibleRelation[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) return null;
+    const { targetId, kind, known } = raw;
+    if (typeof targetId !== "string" || targetId.trim() === "") return null;
+    if (typeof kind !== "string" || !(BIBLE_RELATION_KINDS as readonly string[]).includes(kind)) {
+      return null;
+    }
+    if (typeof known !== "boolean") return null;
+    const change = optionalText(raw.change);
+    if (change === null) return null;
+    relations.push({
+      targetId: targetId.trim(),
+      kind: kind as BibleRelationKind,
+      known,
+      ...(change === undefined ? {} : { change })
+    });
+  }
+  return relations;
+}
+
 export function normalizeBibleEntries(parsed: unknown): BibleEntry[] | null {
   if (!Array.isArray(parsed)) return null;
   const entries: BibleEntry[] = [];
@@ -154,6 +229,7 @@ export function normalizeBibleEntries(parsed: unknown): BibleEntry[] | null {
     const voice = optionalText(raw.voice);
     const taboo = optionalText(raw.taboo);
     const arc = optionalText(raw.arc);
+    const relations = optionalRelations(raw.relations);
     const parentLocation = optionalText(raw.parentLocation);
     const eventDate = optionalText(raw.eventDate);
     if (
@@ -162,6 +238,7 @@ export function normalizeBibleEntries(parsed: unknown): BibleEntry[] | null {
       voice === null ||
       taboo === null ||
       arc === null ||
+      relations === null ||
       parentLocation === null ||
       eventDate === null
     ) {
@@ -183,6 +260,7 @@ export function normalizeBibleEntries(parsed: unknown): BibleEntry[] | null {
     if (voice !== undefined) entry.voice = voice;
     if (taboo !== undefined) entry.taboo = taboo;
     if (arc !== undefined) entry.arc = arc;
+    if (relations !== undefined && relations.length > 0) entry.relations = relations;
     if (parentLocation !== undefined) entry.parentLocation = parentLocation;
     if (eventDate !== undefined) entry.eventDate = eventDate;
     if (

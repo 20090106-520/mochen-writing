@@ -1,0 +1,72 @@
+/**
+ * 人物关系接线（2026-11-26）。形状与判据在 utils/relations.test.ts 逐条验过，
+ * 这里只钉「面板真的把三块挂上了、保存真的写了 relations」。
+ */
+import { describe, expect, it } from "vitest";
+import { scriptSource, templateSource, vueSource } from "../utils/vue-source-reader";
+
+describe("StoryBiblePanel · 人物关系入口", () => {
+  const script = scriptSource("components/StoryBiblePanel.vue");
+  const template = templateSource("components/StoryBiblePanel.vue");
+
+  it("编辑态挂编辑器，展示态挂详情；两份都吃同一份 bible.entries", () => {
+    expect(template).toContain("<BibleRelationsEditor");
+    expect(template).toContain('v-model="editRelations"');
+    expect(template).toContain(':owner-id="selectedEntry.id"');
+
+    expect(template).toContain("<BibleRelationsView");
+    expect(template).toContain(':entry="selectedEntry"');
+    expect(template).toContain('@select="selectById"');
+    expect(template).toContain('@edit="startEdit(selectedEntry)"');
+  });
+
+  it("关系落盘：保存时把草稿写进 relations，空表就删掉这一格", () => {
+    expect(script).toContain("editRelations.value = (entry.relations ?? []).map");
+    expect(script).toContain(
+      "partial.relations = editRelations.value.length > 0 ? editRelations.value : undefined"
+    );
+  });
+
+  it("没选条目时右栏也能看见全 Cast 关系图，点节点跳到人物卡", () => {
+    expect(template).toContain(
+      '<BibleRelationsGraph :entries="bible.entries" @select="selectById"'
+    );
+    expect(script).toContain("function selectById(id: string)");
+  });
+});
+
+describe("BibleRelationsEditor · 一行的四格", () => {
+  const markup = templateSource("components/BibleRelationsEditor.vue");
+
+  it("对象只列其他人物卡；勾掉知情、写变化都即时上抛", () => {
+    expect(markup).toContain('v-for="target in targets"');
+    expect(markup).toContain('type="checkbox" :checked="relation.known"');
+    expect(markup).toContain('placeholder="变化（可留空）"');
+    expect(markup).toContain('@click="remove(index)"');
+  });
+
+  it("对象为空时加一条是禁用的，并说清为什么", () => {
+    expect(markup).toContain(':disabled="targets.length === 0"');
+    expect(markup).toContain("先建另一张人物卡，再回来写关系。");
+  });
+});
+
+describe("BibleRelationsView / Graph", () => {
+  const view = vueSource("components/BibleRelationsView.vue");
+
+  it("详情里图、清单、提示三件都读同一份 utils", () => {
+    expect(view).toContain("relationRowsOf(props.entry, props.entries)");
+    expect(view).toContain("relationIssuesOf(props.entry, props.entries)");
+    expect(view).toContain('<BibleRelationsGraph :entries="entries" :focus-id="entry.id"');
+  });
+
+  it("不知情画虚线，图节点可点、可键盘进入", () => {
+    const graph = vueSource("components/BibleRelationsGraph.vue");
+    expect(graph).toContain("'is-secret': !edge.known");
+    expect(graph).toContain('@click="choose(node.entryId)"');
+    expect(graph).toContain('@keydown="keydown(node.entryId, $event)"');
+    expect(graph).toContain("if (imeOwnsKey(event)) return;");
+    expect(graph).toContain("event.preventDefault();");
+    expect(graph).toContain(':tabindex="node.entryId !== null && !node.center ? 0 : undefined"');
+  });
+});
