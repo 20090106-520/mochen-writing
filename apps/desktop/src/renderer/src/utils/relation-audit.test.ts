@@ -114,6 +114,32 @@ describe("全书关系体检（2026-11-26）", () => {
     expect(report.issues.some((issue) => issue.kind === "mismatch")).toBe(false);
   });
 
+  it("同一段关系在同一章写了两条变化：章还在，报「同章重复」并说明后写那条生效", () => {
+    const 林夜 = entry({
+      id: "c1",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [
+            { chapter: "chapters/01.md", kind: "rival", known: false },
+            { chapter: "chapters/01.md", kind: "ally", known: true }
+          ]
+        }
+      ]
+    });
+    const 苏晚 = entry({ id: "c2", title: "苏晚" });
+    const report = relationAuditOf([林夜, 苏晚], [{ relPath: "chapters/01.md", kind: "chapter" }]);
+
+    const duplicated = report.issues.find((issue) => issue.kind === "stage-duplicate");
+    expect(duplicated?.ownerTitle).toBe("林夜");
+    expect(duplicated?.text).toContain("写了两条变化");
+    expect(duplicated?.text).toContain("后写的那条");
+    expect(report.issues.some((issue) => issue.kind === "stage")).toBe(false);
+  });
+
   it("按章变化指向的章已不在书里：体检报「章节已删」，章还在就不报", () => {
     const 林夜 = entry({
       id: "c1",

@@ -110,6 +110,18 @@ function setStageChapter(index: number, at: number, event: Event): void {
   if (value !== "") patchStage(index, at, { chapter: value });
 }
 
+/**
+ * 这一章是不是已经被同一段关系的另一条阶段占了。
+ * 下拉里把已用章置灰，比保存后再由体检报「同章重复」更早拦住；当前这一行自己不算。
+ */
+function chapterTaken(index: number, at: number, relPath: string): boolean {
+  // 自己这一行当前选中的章永远可选：已经重复的旧数据也要能原样保留，不能被灰掉。
+  if ((props.modelValue[index]?.stages ?? [])[at]?.chapter === relPath) return false;
+  return (props.modelValue[index]?.stages ?? []).some(
+    (stage, stageIndex) => stageIndex !== at && stage.chapter === relPath
+  );
+}
+
 function setStageKind(index: number, at: number, event: Event): void {
   const value = (event.target as HTMLSelectElement).value;
   if ((BIBLE_RELATION_KINDS as readonly string[]).includes(value)) {
@@ -210,7 +222,12 @@ function setStageNote(index: number, at: number, event: Event): void {
             :value="stage.chapter"
             @change="setStageChapter(index, stageIndex, $event)"
           >
-            <option v-for="chapter in chapters" :key="chapter.relPath" :value="chapter.relPath">
+            <option
+              v-for="chapter in chapters"
+              :key="chapter.relPath"
+              :value="chapter.relPath"
+              :disabled="chapterTaken(index, stageIndex, chapter.relPath)"
+            >
               {{ chapter.title }}
             </option>
           </select>

@@ -40,7 +40,9 @@ export function relationStateAt(
   for (const stage of relation.stages ?? []) {
     const index = chapter.order.indexOf(stage.chapter);
     if (index < 0 || index > activeIndex) continue;
-    if (best === null || index > best.index) best = { stage, index };
+    // 同一章写了两条时取**后写那条**：编辑器是往后追加的，后写即作者最新意图。
+    // 体检会把同章重复报出来；这里只负责不让先写的那条把后写的哑掉。
+    if (best === null || index >= best.index) best = { stage, index };
   }
   if (best === null) return baseState(relation);
 

@@ -68,6 +68,13 @@ describe("BibleRelationsEditor · 按章变化", () => {
     expect(editorMarkup).toContain('@click="removeStage(index, stageIndex)"');
     expect(editorMarkup).toContain('aria-label="这一章起的变化"');
   });
+
+  it("同一段关系里已经用过的章在下拉里置灰：同章两条在选的时候就拦住", () => {
+    expect(editorScript).toContain(
+      "function chapterTaken(index: number, at: number, relPath: string)"
+    );
+    expect(editorMarkup).toContain(':disabled="chapterTaken(index, stageIndex, chapter.relPath)"');
+  });
 });
 
 describe("BibleRelationsView · 按章变化", () => {

@@ -9,7 +9,7 @@ import type { BibleEntry, BibleRelationKind } from "@mochen/contracts";
 import { relationLabelOf } from "./relations";
 
 export type RelationAuditKind =
-  "self" | "missing" | "archived" | "duplicate" | "mismatch" | "name" | "stage";
+  "self" | "missing" | "archived" | "duplicate" | "mismatch" | "name" | "stage" | "stage-duplicate";
 
 export const RELATION_AUDIT_LABELS: Record<RelationAuditKind, string> = {
   self: "指向自己",
@@ -18,7 +18,8 @@ export const RELATION_AUDIT_LABELS: Record<RelationAuditKind, string> = {
   duplicate: "关系重复",
   mismatch: "两边不一致",
   name: "称呼撞车",
-  stage: "章节已删"
+  stage: "章节已删",
+  "stage-duplicate": "同章重复"
 };
 
 /** 体检要知道「现在书里还有哪些章」，才认得出阶段指向的章节已经没了。 */
@@ -151,22 +152,38 @@ export function relationAuditOf(
           text: `和「${target.title}」同时写了 ${group.length} 种关系（${labels}），挑一种或写清变化。`
         });
       }
-      // 按章变化只认还在书里的章：章被删后装配会静默跳过这段，作者在体检里该看见。
+      // 按章变化只认还在书里的章；同一章写了两条也要报——装配只取其中一条，另一条是哑的。
       if (chapterPaths !== null) {
         for (const relation of owner.relations ?? []) {
           if (relation.targetId !== targetId) continue;
-          const seen = new Set<string>();
+          const perChapter = new Map<string, { chapter: string; count: number }>();
           for (const stage of relation.stages ?? []) {
             const path = chapterPathKey(stage.chapter);
-            if (path === "" || chapterPaths.has(path) || seen.has(path)) continue;
-            seen.add(path);
-            issues.push({
-              key: `stage:${owner.id}:${targetId}:${path}`,
-              kind: "stage",
-              ownerId: owner.id,
-              ownerTitle: owner.title,
-              text: `和「${target.title}」的关系有一段从「${stage.chapter}」起的变化，但那一章已经不在书里了；改起始章或删掉这段。`
+            if (path === "") continue;
+            const entry = perChapter.get(path);
+            perChapter.set(path, {
+              chapter: entry?.chapter ?? stage.chapter,
+              count: (entry?.count ?? 0) + 1
             });
+          }
+          for (const [path, one] of perChapter) {
+            if (!chapterPaths.has(path)) {
+              issues.push({
+                key: `stage:${owner.id}:${targetId}:${path}`,
+                kind: "stage",
+                ownerId: owner.id,
+                ownerTitle: owner.title,
+                text: `和「${target.title}」的关系有一段从「${one.chapter}」起的变化，但那一章已经不在书里了；改起始章或删掉这段。`
+              });
+            } else if (one.count > 1) {
+              issues.push({
+                key: `stage-dup:${owner.id}:${targetId}:${path}`,
+                kind: "stage-duplicate",
+                ownerId: owner.id,
+                ownerTitle: owner.title,
+                text: `和「${target.title}」的关系在「${one.chapter}」写了两条变化；正文现在按后写的那条生效，删掉多余的一条。`
+              });
+            }
           }
         }
       }
