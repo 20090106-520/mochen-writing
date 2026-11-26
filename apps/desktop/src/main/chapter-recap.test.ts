@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { RECAP_MAX_CHARS, type BookDigest, type BookMeta } from "@mochen/contracts";
 import type { ProviderFetch } from "@mochen/agent-runtime";
 import {
+  arcRangeOf,
   createChapterRecap,
   createRecapQueue,
+  DIGEST_ARC_INSTRUCTION,
   DIGEST_SYSTEM_PROMPT,
   RECAP_SYSTEM_PROMPT,
   type ChapterRecap,
@@ -253,6 +255,62 @@ describe("createChapterRecap · 全书状态卡", () => {
     await expect(empty.digestize({ title: "t", recap: "   ", previous: null })).resolves.toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
   });
+
+  it("给了段归属时追加第三段指令，并把段范围与同段旧摘要带进请求", async () => {
+    const fetchImpl = sseFetch(
+      "【全书摘要】林夜抵达雾港。\n【人物状态】\n- 林夜：在找船。\n" +
+        "【本段摘要】林夜丢了桨、被扣下、又拿回半张海图。"
+    );
+    const recap = createChapterRecap({ settings: fakeSettings(), fetchImpl });
+    const previousArc = { range: "第 1–10 章", summary: "林夜出海，断了桅杆。" };
+    await expect(
+      recap.digestize({
+        title: "第三章",
+        recap: "林夜登岸。",
+        previous: { summary: "林夜出海。", cast: "", arc: previousArc },
+        arc: { range: "第 1–10 章", previous: previousArc }
+      })
+    ).resolves.toEqual({
+      summary: "林夜抵达雾港。",
+      cast: "- 林夜：在找船。",
+      arc: { range: "第 1–10 章", summary: "林夜丢了桨、被扣下、又拿回半张海图。" }
+    });
+
+    const body = JSON.parse(vi.mocked(fetchImpl).mock.calls[0]![0].body) as {
+      messages: { role: string; content: string }[];
+    };
+    expect(body.messages[0]?.content).toBe(`${DIGEST_SYSTEM_PROMPT}\n${DIGEST_ARC_INSTRUCTION}`);
+    expect(body.messages[1]?.content).toContain("本段：第 1–10 章");
+    expect(body.messages[1]?.content).toContain("林夜出海，断了桅杆。");
+  });
+
+  it("模型漏写第三段时沿用同段旧摘要；跨段则不带——旧段的内容带过来就是错", async () => {
+    const fetchImpl = sseFetch("【全书摘要】林夜抵达雾港。\n【人物状态】- 林夜：在找船。");
+    const recap = createChapterRecap({ settings: fakeSettings(), fetchImpl });
+    const previousArc = { range: "第 1–10 章", summary: "林夜出海。" };
+
+    await expect(
+      recap.digestize({
+        title: "第三章",
+        recap: "林夜登岸。",
+        previous: { summary: "林夜出海。", cast: "", arc: previousArc },
+        arc: { range: "第 1–10 章", previous: previousArc }
+      })
+    ).resolves.toEqual({
+      summary: "林夜抵达雾港。",
+      cast: "- 林夜：在找船。",
+      arc: previousArc
+    });
+
+    await expect(
+      recap.digestize({
+        title: "第十一章",
+        recap: "林夜换了船。",
+        previous: { summary: "林夜抵达雾港。", cast: "", arc: previousArc },
+        arc: { range: "第 11–20 章", previous: null }
+      })
+    ).resolves.toEqual({ summary: "林夜抵达雾港。", cast: "- 林夜：在找船。" });
+  });
 });
 
 describe("createRecapQueue · 全书状态卡", () => {
@@ -273,5 +331,66 @@ describe("createRecapQueue · 全书状态卡", () => {
     expect(digestize).toHaveBeenCalledTimes(2);
     // 第二次一定读到第一次写回的那份：否则状态卡会退回「上一章之前」的旧局面。
     expect(digestize.mock.calls[1]![0].previous).toEqual({ summary: "A", cast: "" });
+  });
+
+  it("段边界只按 chapterOrder 下标算；同段沿用旧段摘要，跨段从空开始", () => {
+    expect(arcRangeOf(0)).toBe("第 1–10 章");
+    expect(arcRangeOf(9)).toBe("第 1–10 章");
+    expect(arcRangeOf(10)).toBe("第 11–20 章");
+  });
+
+  it("第十一章起换段：新段不带上一段摘要，段内后一章沿用本段那份", async () => {
+    const relPaths = Array.from(
+      { length: 12 },
+      (_, index) => `chapters/${String(index + 1).padStart(2, "0")}.md`
+    );
+    let meta: BookMeta = {
+      id: "b1",
+      title: "深渊之下",
+      schemaVersion: 1,
+      stages: [{ id: "draft", name: "正文" }],
+      activeStage: "draft",
+      permissionMode: "full-access",
+      chapterOrder: relPaths
+    };
+    const book: RecapBook = {
+      current: () => ({
+        docs: relPaths.map((relPath) => ({ relPath, title: relPath })),
+        meta
+      }),
+      readDoc: async () => ({ content: "正文" }),
+      mergeRecaps: async () => {},
+      mergeDigest: async (digest) => {
+        meta = { ...meta, digest };
+      }
+    };
+    const digestize = vi.fn(
+      async (input: {
+        previous: BookDigest | null;
+        arc?: { range: string; previous: BookDigest["arc"] | null };
+      }): Promise<BookDigest> => {
+        const arc = {
+          range: input.arc!.range,
+          summary: `段摘:${input.arc!.range}`
+        };
+        return { summary: "S", cast: "", arc };
+      }
+    );
+    createRecapQueue({ book, recap: recapOf(async () => "摘要句", digestize) }).queue([
+      relPaths[10]!,
+      relPaths[11]!
+    ]);
+
+    await until(() => digestize.mock.calls.length === 2 && meta.digest?.summary === "S");
+    // 第十一章（下标 10）跨进「第 11–20 章」：旧段摘要必须丢掉，不能把第 1–10 章的推进带过来。
+    expect(digestize.mock.calls[0]![0].arc).toEqual({
+      range: "第 11–20 章",
+      previous: null
+    });
+    // 第十二章同段：拿到第十一章刚写回的那份，段摘要是滚动的。
+    expect(digestize.mock.calls[1]![0].arc).toEqual({
+      range: "第 11–20 章",
+      previous: { range: "第 11–20 章", summary: "段摘:第 11–20 章" }
+    });
   });
 });

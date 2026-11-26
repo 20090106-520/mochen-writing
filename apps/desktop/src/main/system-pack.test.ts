@@ -67,6 +67,26 @@ describe("全书摘要与人物状态（2026-11-20）", () => {
     expect(out.indexOf("【全书摘要与人物状态】")).toBeLessThan(out.indexOf("【已装配的上下文】"));
     expect(out).toContain("人物：\n- 林夜：在找船。");
   });
+
+  it("有段摘要时插在全句之后、人物之前；段摘要为空则这一行不出现", () => {
+    expect(
+      bookDigestBlock({
+        summary: "林夜抵达雾港。",
+        cast: "- 林夜：在找船。",
+        arc: { range: "第 1–10 章", summary: "丢了桨、被扣下、又拿回半张海图。" }
+      })
+    ).toBe(
+      "【全书摘要与人物状态】\n一句话：林夜抵达雾港。\n" +
+        "本段（第 1–10 章）：丢了桨、被扣下、又拿回半张海图。\n人物：\n- 林夜：在找船。"
+    );
+    expect(
+      bookDigestBlock({
+        summary: "林夜抵达雾港。",
+        cast: "",
+        arc: { range: "第 1–10 章", summary: "  " }
+      })
+    ).toBe("【全书摘要与人物状态】\n一句话：林夜抵达雾港。");
+  });
 });
 
 /**

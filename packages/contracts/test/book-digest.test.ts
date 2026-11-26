@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOOK_DIGEST_ARC_MAX_CHARS,
   BOOK_DIGEST_CAST_MAX_CHARS,
   BOOK_DIGEST_SUMMARY_MAX_CHARS,
   bookMetaSchema,
@@ -54,6 +55,43 @@ describe("parseBookDigest", () => {
     const chars = Array.from(digest?.summary ?? "");
     expect(chars).toHaveLength(BOOK_DIGEST_SUMMARY_MAX_CHARS);
     expect(chars.every((one) => one === emoji)).toBe(true);
+  });
+
+  it("给了段范围时取第三段，人物段不会把段摘要吞进去", () => {
+    const digest = parseBookDigest(
+      "【全书摘要】林夜进了雾港。\n" +
+        "【人物状态】\n- 林夜：找船。\n" +
+        "【本段摘要】第 1–10 章：林夜丢了桨、被扣下、又拿回半张海图。",
+      "第 1–10 章"
+    );
+    expect(digest).toEqual({
+      summary: "林夜进了雾港。",
+      cast: "- 林夜：找船。",
+      arc: { range: "第 1–10 章", summary: "林夜丢了桨、被扣下、又拿回半张海图。" }
+    });
+  });
+
+  it("没给段范围 ⇒ 即使模型写了第三段也不收（范围必须可复算）", () => {
+    expect(parseBookDigest("【全书摘要】林夜进了雾港。\n【本段摘要】第 1–10 章：丢了桨。")).toEqual(
+      { summary: "林夜进了雾港。", cast: "" }
+    );
+  });
+
+  it("段摘要为空或范围是空白 ⇒ 不带 arc，不造空壳", () => {
+    expect(
+      parseBookDigest("【全书摘要】林夜进了雾港。\n【本段摘要】  ", "第 1–10 章")?.arc
+    ).toBeUndefined();
+    expect(
+      parseBookDigest("【全书摘要】林夜进了雾港。\n【本段摘要】丢了桨。", "   ")?.arc
+    ).toBeUndefined();
+  });
+
+  it("段摘要也按上限截断", () => {
+    const digest = parseBookDigest(
+      `【全书摘要】林夜进了雾港。\n【本段摘要】${"段".repeat(BOOK_DIGEST_ARC_MAX_CHARS + 20)}`,
+      "第 1–10 章"
+    );
+    expect(digest?.arc?.summary).toHaveLength(BOOK_DIGEST_ARC_MAX_CHARS);
   });
 });
 

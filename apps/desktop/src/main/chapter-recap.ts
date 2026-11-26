@@ -8,8 +8,8 @@
  * 【为什么失败回 null 不抛】摘要是锦上添花，不是主线：没有配置、超时、上游报错都只该让这一章
  * 继续走「截尾部原文」的老路，绝不能反过来挡住作者写作。
  */
-import type { BookDigest, ProviderConfig } from "@mochen/contracts";
-import { parseBookDigest, RECAP_MAX_CHARS } from "@mochen/contracts";
+import type { BookDigest, BookDigestArc, ProviderConfig } from "@mochen/contracts";
+import { DIGEST_ARC_CHAPTERS, parseBookDigest, RECAP_MAX_CHARS } from "@mochen/contracts";
 import { chatMessage, estimateTokens, streamChat, type ProviderFetch } from "@mochen/agent-runtime";
 import type { ProviderSettings } from "./provider-settings.js";
 
@@ -32,10 +32,21 @@ export const RECAP_SYSTEM_PROMPT =
  */
 export const DIGEST_SYSTEM_PROMPT =
   "你是长篇小说的资料助手。根据「上一份全书状态」和「刚写完这一章的摘要」，更新全书状态。" +
-  "严格按下面两段输出，不要别的内容：\n" +
+  "严格按下面要求的段落输出，不要别的内容：\n" +
   "【全书摘要】一句话说清故事推进到哪里（不超过 120 字）。\n" +
   "【人物状态】一行一人，格式「- 人名：身份/处境/目标/关系变化」；" +
   "只写主要人物，每人不超过 40 字，没有就留空。";
+
+/**
+ * 段摘要那一段指令（2026-11-26 分层记忆）。
+ *
+ * 【为什么要中间这一层】全书摘要只有一句话，装不下十章的推进；人物状态是「谁现在怎样」，
+ * 不是「这一段发生了什么」。长书里模型最容易丢的正是中景：刚过去那几章的因果。
+ * 只在调用方给了段范围时追加，老书/单章书不出现这第三段。
+ */
+export const DIGEST_ARC_INSTRUCTION =
+  "在【人物状态】之后，再写一段【本段摘要】：压缩这一段（约十章的推进，谁完成了什么、局面怎么变），" +
+  "不超过 240 字；不要在段摘要里重复段范围，不要重复人物状态，也不要猜后续。";
 
 export interface ChapterRecapDeps {
   /** 与 agent-service 同一个实例：取启用中那条连接的地址、模型与密钥。 */
@@ -55,6 +66,12 @@ export interface ChapterRecap {
     title: string;
     recap: string;
     previous: BookDigest | null;
+    /**
+     * 当前这一段（每十章一段）的归属（2026-11-26）。
+     * 不给 = 不生成段摘要（老书、单章试写、章不在 chapterOrder 里时）。
+     * `previous` 只在本段与上一份摘要同属一段时才有值；跨段时它是 null，模型从空白写起。
+     */
+    arc?: { range: string; previous: BookDigestArc | null };
   }): Promise<BookDigest | null>;
 }
 
@@ -62,10 +79,23 @@ export interface ChapterRecap {
  * 摘要队列要用的书操作（`BookService` 结构上天然满足，这里不反向依赖它的实现）。
  * 只声明用到的那三件：读当前书、读正文、只并回这一章的摘要。
  */
+/**
+ * 段范围文案（2026-11-26）：章序下标 →「第 1–10 章」。边界只由下标算，不看卷名。
+ * 导出给测试用，确保「第 11 章起换段」这类边界能单测，不必起整条队列。
+ */
+export function arcRangeOf(index: number): string {
+  const start = Math.floor(index / DIGEST_ARC_CHAPTERS) * DIGEST_ARC_CHAPTERS + 1;
+  return `第 ${start}–${start + DIGEST_ARC_CHAPTERS - 1} 章`;
+}
+
 export interface RecapBook {
   current(): {
     docs: readonly { relPath: string; title: string }[];
-    meta: { digest?: BookDigest | undefined };
+    meta: {
+      digest?: BookDigest | undefined;
+      /** 章序（2026-11-26 段摘要）：段边界由它算，不按卷名猜。 */
+      chapterOrder?: readonly string[];
+    };
   } | null;
   readDoc(relPath: string): Promise<{ content: string }>;
   /**
@@ -95,11 +125,29 @@ export function createRecapQueue(deps: { book: RecapBook; recap: ChapterRecap })
    */
   let digestChain: Promise<void> = Promise.resolve();
 
-  function enqueueDigest(title: string, recap: string): void {
+  function enqueueDigest(relPath: string, title: string, recap: string): void {
     digestChain = digestChain.then(async () => {
       try {
-        const previous = deps.book.current()?.meta.digest ?? null;
-        const next = await deps.recap.digestize({ title, recap, previous });
+        const current = deps.book.current();
+        const previous = current?.meta.digest ?? null;
+        // 段归属现算：摘要生成要几十秒，期间改了章序/换了书都很正常。
+        // 章不在章序里（被删/改名）就不编段范围——宁可没有这一段，也不要一段对不上号的摘要。
+        const order = current?.meta.chapterOrder ?? [];
+        const index = order.indexOf(relPath);
+        const arc =
+          index < 0
+            ? undefined
+            : {
+                range: arcRangeOf(index),
+                previous:
+                  previous?.arc?.range === arcRangeOf(index) ? (previous?.arc ?? null) : null
+              };
+        const next = await deps.recap.digestize({
+          title,
+          recap,
+          previous,
+          ...(arc === undefined ? {} : { arc })
+        });
         if (next !== null) await deps.book.mergeDigest(next);
       } catch (error) {
         // 状态卡同样是锦上添花：失败只留日志，不阻断下一章。
@@ -128,7 +176,7 @@ export function createRecapQueue(deps: { book: RecapBook; recap: ChapterRecap })
             // 用户改的书名/阶段/技能开关会被静默回滚。跨书判定也在 BookService 那一处。
             await deps.book.mergeRecaps(relPath, text);
             // 摘要落盘之后才更新状态卡：摘要失败时状态卡没有可信输入。
-            enqueueDigest(title, text);
+            enqueueDigest(relPath, title, text);
           } catch (error) {
             // 锦上添花：这一次没做成只留一行日志，下一章写盘时会再试。
             console.warn(
@@ -214,7 +262,7 @@ export function createChapterRecap(deps: ChapterRecapDeps): ChapterRecap {
       return text === null ? null : text.slice(0, RECAP_MAX_CHARS);
     },
 
-    async digestize({ title, recap, previous }): Promise<BookDigest | null> {
+    async digestize({ title, recap, previous, arc }): Promise<BookDigest | null> {
       if (recap.trim() === "") return null;
       const resolved = await resolve();
       if (resolved === null) return null;
@@ -222,14 +270,28 @@ export function createChapterRecap(deps: ChapterRecapDeps): ChapterRecap {
         previous === null
           ? "（还没有上一份，这是第一次生成。）"
           : `摘要：${previous.summary}\n人物：\n${previous.cast === "" ? "（空）" : previous.cast}`;
+      // 段摘要（2026-11-26）：只在调用方给出段归属时追加第三段与段上下文；
+      // 老书/单章书仍走原来的两段 prompt，一个字都不变。
+      const arcText =
+        arc === undefined
+          ? ""
+          : `\n本段：${arc.range}（本章是这一段里的最新一章）\n` +
+            `本段已有的摘要：${arc.previous?.summary ?? "（这一段还没有摘要，从头写。）"}`;
       const text = await run(
         resolved,
-        DIGEST_SYSTEM_PROMPT,
-        `上一份全书状态：\n${previousText}\n\n本章标题：${title}\n本章摘要：\n${recap}`
+        arc === undefined
+          ? DIGEST_SYSTEM_PROMPT
+          : `${DIGEST_SYSTEM_PROMPT}\n${DIGEST_ARC_INSTRUCTION}`,
+        `上一份全书状态：\n${previousText}${arcText}\n\n本章标题：${title}\n本章摘要：\n${recap}`
       );
       if (text === null) return null;
       // 解析判据只住 contracts 的 parseBookDigest：截断也在那边，这里不另写一份。
-      return parseBookDigest(text);
+      const next = parseBookDigest(text, arc?.range);
+      // 模型偶尔会漏掉第三段：同段已有摘要就沿用旧的，别把这一段的中景清零。
+      // 跨段（arc.previous 为 null）不沿用——那是上一段的内容，带过来就是错。
+      if (next !== null && arc !== undefined && next.arc === undefined && arc.previous !== null)
+        return { ...next, arc: arc.previous };
+      return next;
     }
   };
 }

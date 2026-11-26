@@ -62,6 +62,11 @@ export function bookDigestBlock(digest: BookDigest | null | undefined): string {
   const summary = digest.summary.trim();
   if (summary === "") return "";
   const lines = ["【全书摘要与人物状态】", `一句话：${summary}`];
+  // 段摘要（2026-11-26）：全书一句话之后、人物之前。先「这一段发生了什么」，
+  // 再「谁现在怎样」，模型的因果链与人物表不会互相打架。
+  const arc = digest.arc;
+  const arcSummary = arc?.summary.trim() ?? "";
+  if (arc !== undefined && arcSummary !== "") lines.push(`本段（${arc.range}）：${arcSummary}`);
   const cast = digest.cast.trim();
   if (cast !== "") lines.push("人物：", cast);
   return lines.join("\n");

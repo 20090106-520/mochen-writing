@@ -25,6 +25,16 @@ export type BookKind = (typeof BOOK_KINDS)[number];
  */
 export const BOOK_DIGEST_SUMMARY_MAX_CHARS = 120;
 export const BOOK_DIGEST_CAST_MAX_CHARS = 600;
+/**
+ * 段摘要的两道上限（2026-11-26 分层记忆）。
+ *
+ * 【为什么是「段」不是「卷」】本仓没有「章属于哪一卷」的字段：卷纲是自由 markdown，
+ * 章与卷之间只有标题相似、没有绑定关系。按卷名猜等于造一份会悄悄错的判据。
+ * 所以先按 **每 10 章一段** 切：边界完全由 `chapterOrder` 决定，可复算、不会漂。
+ * 将来真加了卷-章绑定，换的只是这里的分组函数，摘要的存取与注入不用重做。
+ */
+export const BOOK_DIGEST_ARC_MAX_CHARS = 240;
+export const DIGEST_ARC_CHAPTERS = 10;
 
 export interface BookStage {
   id: string;
@@ -107,6 +117,18 @@ export interface BookDigest {
   summary: string;
   /** 主要人物当前状态，一行一人（≤ BOOK_DIGEST_CAST_MAX_CHARS）。 */
   cast: string;
+  /**
+   * 当前这一段的摘要（2026-11-26 分层记忆）：第 x–y 章发生了什么。
+   * 全书摘要是一句话，装不下十章的推进；这一段补中间层。缺省 = 老书 / 还没生成过。
+   */
+  arc?: BookDigestArc | undefined;
+}
+
+export interface BookDigestArc {
+  /** 段的范围，形如「第 1–10 章」。由 chapterOrder 的序号算出来，不按卷名猜。 */
+  range: string;
+  /** 这十章的推进（≤ BOOK_DIGEST_ARC_MAX_CHARS）。 */
+  summary: string;
 }
 
 /**
@@ -230,7 +252,14 @@ export const bookMetaSchema = z
     digest: z
       .object({
         summary: z.string().max(BOOK_DIGEST_SUMMARY_MAX_CHARS),
-        cast: z.string().max(BOOK_DIGEST_CAST_MAX_CHARS)
+        cast: z.string().max(BOOK_DIGEST_CAST_MAX_CHARS),
+        // 段摘要（2026-11-26）：老书 / 还没生成过时没有这一格，解析照样过。
+        arc: z
+          .object({
+            range: z.string().max(40),
+            summary: z.string().max(BOOK_DIGEST_ARC_MAX_CHARS)
+          })
+          .optional()
       })
       .optional()
   })
@@ -271,28 +300,46 @@ export function recapOf(
 }
 
 /**
- * 解析后台模型产出的「全书摘要 + 人物状态」（2026-11-20）。**判据只在这一处**：
- * 生成端（chapter-recap）只负责拿文本并调它，注入端只读解析结果。
+ * 解析后台模型产出的「全书摘要 + 人物状态（+ 本段摘要）」（2026-11-20 / 2026-11-26）。
+ * **判据只在这一处**：生成端（chapter-recap）只负责拿文本并调它，注入端只读解析结果。
  *
- * 认两个固定小标题；模型偶尔会多写一句前言或客套，按「标题之间取正文」的口径吸收，
+ * 认固定小标题；模型偶尔会多写一句前言或客套，按「标题之间取正文」的口径吸收，
  * 不要求它整段就是纯正文。没有摘要标题、或摘要为空 ⇒ `null`（宁可这一轮不注入，
  * 也不注入一段只有标题的空壳）。人物段允许为空：第一章还没人物也合法。
+ *
+ * 【本段摘要为什么由调用方给 range】模型只写推进，不该让它自己算「这是第几到第几章」——
+ * 那个序号由 `chapterOrder` 现算，是唯一可复算的口径。没传 range 或模型没写这一段时，
+ * 解析结果里就没有 `arc`，调用方按「沿用上一份同段摘要」处理。
  */
-export function parseBookDigest(raw: string): BookDigest | null {
+export function parseBookDigest(raw: string, arcRange?: string): BookDigest | null {
   const summaryTag = "【全书摘要】";
   const castTag = "【人物状态】";
+  const arcTag = "【本段摘要】";
   const summaryAt = raw.indexOf(summaryTag);
   if (summaryAt < 0) return null;
   const castAt = raw.indexOf(castTag, summaryAt + summaryTag.length);
-  const summaryEnd = castAt >= 0 ? castAt : raw.length;
+  const arcAt = raw.indexOf(arcTag, summaryAt + summaryTag.length);
+  const summaryEnd = [castAt, arcAt, raw.length]
+    .filter((one) => one >= 0)
+    .reduce((min, one) => Math.min(min, one), raw.length);
   const summary = clipDigest(
     raw.slice(summaryAt + summaryTag.length, summaryEnd),
     BOOK_DIGEST_SUMMARY_MAX_CHARS
   );
   if (summary === "") return null;
+  const castEnd = arcAt >= 0 ? arcAt : raw.length;
   const cast =
-    castAt < 0 ? "" : clipDigest(raw.slice(castAt + castTag.length), BOOK_DIGEST_CAST_MAX_CHARS);
-  return { summary, cast };
+    castAt < 0 || castAt > castEnd
+      ? ""
+      : clipDigest(raw.slice(castAt + castTag.length, castEnd), BOOK_DIGEST_CAST_MAX_CHARS);
+  const arcSummary =
+    arcAt < 0 ? "" : clipDigest(raw.slice(arcAt + arcTag.length), BOOK_DIGEST_ARC_MAX_CHARS);
+  // 模型常把段范围在正文里再抄一遍（「第 1–10 章：…」）。范围由调用方持有，
+  // 这里把开头的重复标签剥掉，免得注入时变成「本段（第 1–10 章）：第 1–10 章：…」。
+  const arcBody = arcSummary.replace(/^第\s*\d+\s*[–—-]\s*\d+\s*章[：:]?\s*/u, "");
+  const range = arcRange?.trim() ?? "";
+  const arc = arcBody === "" || range === "" ? undefined : { range, summary: arcBody };
+  return { summary, cast, ...(arc === undefined ? {} : { arc }) };
 }
 
 /** 截断并清掉首尾空白。截的是码点，避免把代理对切成半个字符。 */
