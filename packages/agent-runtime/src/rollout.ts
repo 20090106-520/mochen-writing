@@ -1,4 +1,13 @@
-import { appendFile, mkdir, open, readFile, readdir, writeFile } from "node:fs/promises";
+import {
+  appendFile,
+  mkdir,
+  open,
+  readFile,
+  readdir,
+  rename,
+  stat,
+  writeFile
+} from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -53,11 +62,109 @@ export async function createSession(root: string, meta: SessionMeta): Promise<st
 export async function appendAgentEvent(
   root: string,
   rel: string,
-  event: AgentEvent
+  event: AgentEvent,
+  limits: SessionCompactLimits = {}
 ): Promise<void> {
   const target = abs(root, rel);
   await mkdir(path.dirname(target), { recursive: true });
   await appendFile(target, `${JSON.stringify(event)}\n`, "utf8");
+  // 落盘先算成功，再谈修剪：修剪是家务，失败不该让这一轮的事件变成「没写进去」。
+  await compactSessionFile(root, rel, limits);
+}
+
+/**
+ * 会话文件的体积上限（2026-11-26）。
+ *
+ * 【病灶】一条线程的文件是**只增不删**的：`threadFor` 找到这条线程就一路 append 下去，
+ * 一章跟 AI 对上一两年，这个 JSONL 会涨到几十 MB。而 `readSession` 是整份读回，
+ * 面板每打开一次就把全部事件反序列化、再交给界面——越大越慢，最后是「点历史要等好几秒」。
+ *
+ * 【口径】只在超过 `MAX` 时**就地修剪**：首行 meta 原样留着，尾部按字节留
+ * `KEEP`（至少 `MIN_EVENTS` 条），中间那段**整份**先搬进 `.mochen/sessions-archive/`
+ * 再收缩。不是删除：原件在归档里，账记在 meta 的 `prunedEvents/archiveRelPath`。
+ * 为什么是「就地修剪」而不是「另起一段」：线程定位（`threads` 映射、`findLatestSession`）
+ * 都按文件走，另起一段等于换文件，正在跑的 turn 会写丢；收缩同一份文件不动任何索引。
+ */
+export const SESSION_COMPACT_MAX_BYTES = 8 * 1024 * 1024;
+export const SESSION_COMPACT_KEEP_BYTES = 2 * 1024 * 1024;
+export const SESSION_COMPACT_KEEP_MIN_EVENTS = 200;
+
+/** 修剪的可调面：只为测试把上限压到几 KB、把时钟钉死；产品里一个都不传。 */
+export interface SessionCompactLimits {
+  maxBytes?: number;
+  keepBytes?: number;
+  keepMinEvents?: number;
+  now?: () => Date;
+}
+
+/** 归档目录：刻意放在 `.mochen/sessions` **之外**——会话面板只扫 sessions，归档不该被当成一条新会话。 */
+export const SESSION_ARCHIVE_DIR = ".mochen/sessions-archive";
+
+function compactStamp(now: Date): string {
+  return now.toISOString().replaceAll(":", "-").replaceAll(".", "-");
+}
+
+/**
+ * 超过上限就收缩：写归档 → 写临时件 → rename。
+ *
+ * 失败一律吞掉（这一轮事件已经落盘，修剪失败只会让文件继续大，不会少一条事件）。
+ * 唯一刻意**不修**的情况：首行 meta 坏了、或算下来没有可裁的行——那种文件该让人看见它坏，
+ * 而不是被一段看似正常的尾巴覆盖掉。
+ */
+async function compactSessionFile(
+  root: string,
+  rel: string,
+  limits: SessionCompactLimits
+): Promise<void> {
+  const maxBytes = limits.maxBytes ?? SESSION_COMPACT_MAX_BYTES;
+  const keepBytes = limits.keepBytes ?? SESSION_COMPACT_KEEP_BYTES;
+  const keepMin = limits.keepMinEvents ?? SESSION_COMPACT_KEEP_MIN_EVENTS;
+  const now = (limits.now ?? (() => new Date()))();
+  try {
+    const target = abs(root, rel);
+    const { size } = await stat(target);
+    if (size <= maxBytes) return;
+
+    const raw = await readFile(target, "utf8");
+    const lines = raw.split("\n").filter((line) => line !== "");
+    const head = sessionMetaSchema.safeParse(safeJson(lines[0] ?? ""));
+    if (!head.success) return;
+
+    // 从尾部往前累计：至少留 keepMin 条，且留够 keepBytes；一条都不裁就什么都不动。
+    let start = lines.length;
+    let bytes = 0;
+    for (let i = lines.length - 1; i >= 1; i -= 1) {
+      bytes += Buffer.byteLength(lines[i]!, "utf8") + 1;
+      const kept = lines.length - i;
+      if (kept >= keepMin && bytes > keepBytes) {
+        start = i;
+        break;
+      }
+      start = i;
+    }
+    if (start <= 1) return;
+
+    const sessionId = head.data.sessionId.replace(/[^A-Za-z0-9._-]/g, "_");
+    const archiveRelPath = `${SESSION_ARCHIVE_DIR}/${sessionId}-${compactStamp(now)}.jsonl`;
+    const archiveAbs = abs(root, archiveRelPath);
+    await mkdir(path.dirname(archiveAbs), { recursive: true });
+    // 先存原件：归档没写成就绝不收缩，宁可文件继续大。
+    await writeFile(archiveAbs, raw, "utf8");
+
+    const prunedEvents = (head.data.prunedEvents ?? 0) + (start - 1);
+    const nextMeta: SessionMeta = {
+      ...head.data,
+      prunedEvents,
+      prunedAt: now.toISOString(),
+      archiveRelPath
+    };
+    const next = `${JSON.stringify(nextMeta)}\n${lines.slice(start).join("\n")}\n`;
+    const tmp = `${target}.compact-${process.pid}-${Date.now()}`;
+    await writeFile(tmp, next, "utf8");
+    await rename(tmp, target);
+  } catch {
+    // 家务失败不惊动这一轮：事件已经落盘，最坏也只是文件没变小。
+  }
 }
 
 export interface ReadSessionResult {

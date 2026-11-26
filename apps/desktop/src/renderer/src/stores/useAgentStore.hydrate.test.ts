@@ -144,6 +144,22 @@ describe("useAgentStore 水合（ensureHydrated 八规则）", () => {
     expect(store().viewOf(CH).items.length).toBe(1);
   });
 
+  it("规则9 修剪过的线程写归档 notice：说清「搬家」而不是让历史变短像丢稿", async () => {
+    await openChapter();
+    const result = loaded([eventOf("user-message", { text: "改紧" })]);
+    if (!result.found) throw new Error("夹具坏了：loaded 应当总是 found");
+    result.meta.prunedEvents = 17;
+    result.meta.archiveRelPath = ".mochen/sessions-archive/s1-x.jsonl";
+    setSessionResult(result);
+
+    await store().ensureHydrated(CH);
+
+    expect(store().notice).toContain(
+      "更早的 17 条记录已整份归档在 .mochen/sessions-archive/s1-x.jsonl"
+    );
+    expect(store().viewOf(CH).items.length).toBe(1);
+  });
+
   it("规则8（M3）interrupted 结尾标 interrupted；error 结尾不标 failed", async () => {
     await openChapter();
     setSessionResult(

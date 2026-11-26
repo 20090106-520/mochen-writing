@@ -35,7 +35,18 @@ export const sessionMetaSchema = z.object({
   docRelPath: z.string().min(1),
   stageId: z.string().min(1),
   model: z.string().min(1),
-  startedAt: ts
+  startedAt: ts,
+  /**
+   * 会话文件太长后的就地修剪账（2026-11-26）。三个都是可选：老会话没有这几格，逐字兼容。
+   *
+   * 为什么记在 meta 而不是另开一份索引：修剪是**同一份文件**的自我收缩，读者的入口仍是首行；
+   * 把「早了多少条、原件在哪」放在首行，面板将来要如实说「更早的已归档」时有据可查，
+   * 不用去猜文件名。修剪只发生在超过上限时（`rollout.ts` 的 `SESSION_COMPACT_*`），
+   * 原文**整份**搬进 `.mochen/sessions-archive/`，不是删除。
+   */
+  prunedEvents: z.number().int().nonnegative().optional(),
+  prunedAt: ts.optional(),
+  archiveRelPath: z.string().min(1).optional()
 });
 export type SessionMeta = z.infer<typeof sessionMetaSchema>;
 

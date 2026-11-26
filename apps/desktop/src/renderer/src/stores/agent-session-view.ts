@@ -109,6 +109,12 @@ export function applyReplay(
   // 规则7：坏行如实播报，不伪造事件、不静默
   if (result.droppedLines.length > 0)
     host.notice = `这条线程有 ${result.droppedLines.length} 行没能读回，其余内容已恢复。`;
+  // 规则9（2026-11-26）：这条线程的文件被就地修剪过。早的那段在归档里，
+  // 不报一句的话，「历史怎么变短了」会被当成丢稿——而它只是搬家。
+  if ((result.meta.prunedEvents ?? 0) > 0)
+    host.notice =
+      `这条线程更早的 ${result.meta.prunedEvents} 条记录已整份归档在 ` +
+      `${result.meta.archiveRelPath ?? "书内 .mochen/sessions-archive"}，这里只显示最近的部分。`;
 }
 
 /** 面板打开时的取数：失败只写 notice、不清空已显示的行——把「读不到」伪装成「没有历史」比报错更坏。 */
