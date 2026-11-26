@@ -167,7 +167,7 @@ const filteredEntries = computed(() =>
  * 右侧整块立刻变成"未选中"占位——用户以为条目丢了，其实只是筛选把它挡掉了。
  */
 const selectedEntry = computed(() => bible.entries.find((e) => e.id === selectedId.value) ?? null);
-const auditReport = computed(() => relationAuditOf(bible.entries));
+const auditReport = computed(() => relationAuditOf(bible.entries, recentBooks.docs));
 const auditTally = computed(
   () => auditReport.value.issues.length + auditReport.value.isolated.length
 );

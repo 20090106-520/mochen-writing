@@ -8,7 +8,8 @@
 import type { BibleEntry, BibleRelationKind } from "@mochen/contracts";
 import { relationLabelOf } from "./relations";
 
-export type RelationAuditKind = "self" | "missing" | "archived" | "duplicate" | "mismatch" | "name";
+export type RelationAuditKind =
+  "self" | "missing" | "archived" | "duplicate" | "mismatch" | "name" | "stage";
 
 export const RELATION_AUDIT_LABELS: Record<RelationAuditKind, string> = {
   self: "指向自己",
@@ -16,8 +17,16 @@ export const RELATION_AUDIT_LABELS: Record<RelationAuditKind, string> = {
   archived: "对象归档",
   duplicate: "关系重复",
   mismatch: "两边不一致",
-  name: "称呼撞车"
+  name: "称呼撞车",
+  stage: "章节已删"
 };
+
+/** 体检要知道「现在书里还有哪些章」，才认得出阶段指向的章节已经没了。 */
+export interface RelationChapterRef {
+  relPath: string;
+  title?: string;
+  kind?: string;
+}
 
 export interface RelationAuditIssue {
   key: string;
@@ -51,14 +60,33 @@ function namesOf(entry: BibleEntry): string[] {
     .filter((one) => one !== "");
 }
 
+function chapterPathKey(relPath: string): string {
+  return relPath.trim().replace(/\\/g, "/").replace(/^\.\//, "").toLowerCase();
+}
+
 /**
  * 全书体检。只查在场人物：归档的人不再是正文里会撞见的角色，留着他的旧关系只作历史。
  * 但「一条关系指向归档的人」仍然要报——那条关系还在装配判断里被跳过，作者该知道。
+ *
+ * `chapters` 不传就不查阶段（纯条目判据的单测不必造一本书）；传了就按现在书里的章节
+ * 认「从第几章起」还找不找得到那一章。空数组是「书里确实没有章」，不是「不知道」。
  */
-export function relationAuditOf(entries: readonly BibleEntry[]): RelationAuditReport {
+export function relationAuditOf(
+  entries: readonly BibleEntry[],
+  chapters?: readonly RelationChapterRef[]
+): RelationAuditReport {
   const active = entries.filter(isActive);
   const characters = entries.filter(isCharacter);
   const byId = new Map(characters.map((entry) => [entry.id, entry]));
+  const chapterPaths =
+    chapters === undefined
+      ? null
+      : new Set(
+          chapters
+            .filter((doc) => doc.kind === undefined || doc.kind === "chapter")
+            .map((doc) => chapterPathKey(doc.relPath))
+            .filter((path) => path !== "")
+        );
   const inbound = new Map<string, number>();
   const issues: RelationAuditIssue[] = [];
   let relationCount = 0;
@@ -122,6 +150,25 @@ export function relationAuditOf(entries: readonly BibleEntry[]): RelationAuditRe
           ownerTitle: owner.title,
           text: `和「${target.title}」同时写了 ${group.length} 种关系（${labels}），挑一种或写清变化。`
         });
+      }
+      // 按章变化只认还在书里的章：章被删后装配会静默跳过这段，作者在体检里该看见。
+      if (chapterPaths !== null) {
+        for (const relation of owner.relations ?? []) {
+          if (relation.targetId !== targetId) continue;
+          const seen = new Set<string>();
+          for (const stage of relation.stages ?? []) {
+            const path = chapterPathKey(stage.chapter);
+            if (path === "" || chapterPaths.has(path) || seen.has(path)) continue;
+            seen.add(path);
+            issues.push({
+              key: `stage:${owner.id}:${targetId}:${path}`,
+              kind: "stage",
+              ownerId: owner.id,
+              ownerTitle: owner.title,
+              text: `和「${target.title}」的关系有一段从「${stage.chapter}」起的变化，但那一章已经不在书里了；改起始章或删掉这段。`
+            });
+          }
+        }
       }
       const back = target.relations?.find((one) => one.targetId === owner.id);
       // 与详情同一条口径：任一边有按章变化，就不拿基础值互相比对。

@@ -23,6 +23,10 @@ describe("StoryBiblePanel · 关系体检", () => {
     expect(script.match(/auditOpen\.value = false;/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
+  it("体检吃当前章节目录：阶段指向的章被删了才报得出来", () => {
+    expect(script).toContain("relationAuditOf(bible.entries, recentBooks.docs)");
+  });
+
   it("右栏把体检放在选中详情之前，吃同一份 report", () => {
     expect(template).toContain('<template v-if="auditOpen">');
     expect(template).toContain('<BibleRelationAudit :report="auditReport" @select="selectById" />');

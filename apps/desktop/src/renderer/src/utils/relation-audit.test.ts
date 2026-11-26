@@ -114,6 +114,76 @@ describe("全书关系体检（2026-11-26）", () => {
     expect(report.issues.some((issue) => issue.kind === "mismatch")).toBe(false);
   });
 
+  it("按章变化指向的章已不在书里：体检报「章节已删」，章还在就不报", () => {
+    const 林夜 = entry({
+      id: "c1",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [{ chapter: "chapters/01.md", kind: "rival", known: false }]
+        }
+      ]
+    });
+    const 苏晚 = entry({
+      id: "c2",
+      title: "苏晚",
+      relations: [{ targetId: "c1", kind: "ally", known: true }]
+    });
+
+    const alive = relationAuditOf([林夜, 苏晚], [{ relPath: "chapters/01.md", kind: "chapter" }]);
+    expect(alive.issues.some((issue) => issue.kind === "stage")).toBe(false);
+
+    const removed = relationAuditOf([林夜, 苏晚], [{ relPath: "chapters/02.md", kind: "chapter" }]);
+    const stage = removed.issues.find((issue) => issue.kind === "stage");
+    expect(stage?.ownerTitle).toBe("林夜");
+    expect(stage?.text).toContain("chapters/01.md");
+    expect(stage?.text).toContain("已经不在书里");
+  });
+
+  it("同一段变化写在同一章只报一次；那一格改成大纲也算章节没了", () => {
+    const 林夜 = entry({
+      id: "c1",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [
+            { chapter: "chapters/01.md", kind: "rival", known: false },
+            { chapter: "chapters/01.md", kind: "rival", known: true }
+          ]
+        }
+      ]
+    });
+    const 苏晚 = entry({ id: "c2", title: "苏晚" });
+    const report = relationAuditOf([林夜, 苏晚], [{ relPath: "chapters/01.md", kind: "outline" }]);
+
+    expect(report.issues.filter((issue) => issue.kind === "stage")).toHaveLength(1);
+  });
+
+  it("不传章节目录就不查阶段：纯条目判据不必先造一本书", () => {
+    const 林夜 = entry({
+      id: "c1",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [{ chapter: "chapters/01.md", kind: "rival", known: false }]
+        }
+      ]
+    });
+    const 苏晚 = entry({ id: "c2", title: "苏晚" });
+    expect(relationAuditOf([林夜, 苏晚]).issues.some((issue) => issue.kind === "stage")).toBe(
+      false
+    );
+  });
+
   it("两个人共用称呼：整份体检只报一次，不回两张卡各报一遍", () => {
     const 林夜 = entry({ id: "c1", title: "林夜", aliases: ["夜哥"] });
     const 夜莺 = entry({ id: "c3", title: "夜莺", aliases: ["夜哥"] });
