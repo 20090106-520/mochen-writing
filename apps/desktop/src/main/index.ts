@@ -259,7 +259,9 @@ app.whenReady().then(async () => {
       )
     },
     webPreferences: {
-      preload: fileURLToPath(new URL("../preload/index.mjs", import.meta.url)),
+      // CJS 的 .cjs（2026-11-26）：sandbox:true 下 Electron 不加载 ESM 预加载——
+      // 产物若还是 .mjs，窗口照常画出来但 window.mochen 是 undefined（全部通道哑掉）。
+      preload: fileURLToPath(new URL("../preload/index.cjs", import.meta.url)),
       contextIsolation: true,
       nodeIntegration: false,
       // 沙箱：2026-10-14 在本机开不起来（sandbox:true 下 GPU 连环崩 exit_code=-1073741819、

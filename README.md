@@ -51,6 +51,11 @@ pnpm build && pnpm smoke     # 构建后起一次真实例做冒烟
 > 用 `corepack pnpm verify` 可以完整跑完门禁；`node -v` 是 22.x 而 `engines` 写的是 ≥24，
 > 两者不影响构建，但「按 engines 装」和「按 README 跑」现在对不上，先按实际环境来。
 
+> **构建约定**（2026-11-26 真机教训）：渲染进程开了 `sandbox: true`，而沙箱**不加载 ESM 预加载**。
+> `apps/desktop/src/preload/` 必须产出 CJS 的 `index.cjs`（`electron.vite.config.ts` 已钉死 format 与扩展名）。
+> 用 `.mjs` 的后果不是白屏：窗口照常画出来、导航照常点，但 `window.mochen` 是 `undefined`，
+> 所有 IPC 全哑（界面上先炸的会是 `onAgentEvent` / `onQuitFlushRequest`）。
+
 模型地址与密钥在界面里配（连接 + 档案两层），仓库里没有也不该有凭据文件。
 作品目录由你在首次启动时指定；会话 JSONL 与写盘前备份落在作品目录的 `.mochen/` 下，
 **永远不进仓库**（`.gitignore` 里有这一条，且写明了理由）。

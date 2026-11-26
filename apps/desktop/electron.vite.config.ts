@@ -34,17 +34,20 @@ export default defineConfig({
       externalizeDeps: { exclude: ["@mochen/contracts"] },
       rollupOptions: {
         // electron 必须留在外面（2026-10-14 真机教训）：内联进 bundle 会把 electron 包的
-        // 安装器脚本（require fs/child_process）也打进去——将来若开沙箱，preload 加载即炸。
+        // 安装器脚本（require fs/child_process）也打进去。
         external: ["electron"],
-        // 输出必须是 .mjs（2026-10-14 下午真机教训）：rollupOptions 一旦手写，就会把
-        // electron-vite 按 type:module 推出来的默认输出文件名（[name].mjs）顶掉，
-        // 产物变成「ESM 内容却叫 index.js」——main 里 ../preload/index.mjs 的引用当场落空，
-        // preload 整个不加载，window.mochen 消失，渲染层挂载钩子连环炸
-        // （CenterColumn startListening 报 onAgentEvent undefined，App 挂载收右栏也被打断）。
-        // 显式钉死 format + 文件名，两边引用才有唯一对得上的真身。
+        /*
+         * 预加载必须是 **CJS 的 `.cjs`**（2026-11-26 真机教训，比 10-14 那条更贵）：
+         * `sandbox: true` 的渲染进程里，Electron **不加载 ESM 预加载**——产物还叫 index.mjs 时，
+         * 主进程照常创建窗口、界面照常画出来，但 `window.mochen` 是 undefined，
+         * 挂载钩子连环报 `onAgentEvent undefined` / `onQuitFlushRequest undefined`。
+         * 症状是「窗口在、功能全哑」，比白屏难查得多：白屏至少一眼就知道没起来。
+         * 沙箱里的预加载跑在 Electron 自己的 CJS 包装里，所以这里钉死 format + 扩展名，
+         * 保证磁盘上那一份就是沙箱能执行的那一份。
+         */
         output: {
-          format: "es",
-          entryFileNames: "[name].mjs"
+          format: "cjs",
+          entryFileNames: "[name].cjs"
         }
       }
     }
