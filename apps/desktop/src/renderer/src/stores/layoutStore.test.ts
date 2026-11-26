@@ -686,4 +686,12 @@ describe("开合态跨重启记忆", () => {
     expect(store.rightCollapsed).toBe(true);
     expect(runtime.storage.getItem(PANE_LAYOUT_PREFERENCES_STORAGE_KEY)).toBeNull();
   });
+
+  it("设定库开门请求对 App 可见：只导出函数不导出计数，App 的 watch 永远等不到", () => {
+    const store = useLayoutStore();
+
+    expect(store.bibleOpenRequests).toBe(0);
+    store.requestStoryBible();
+    expect(store.bibleOpenRequests).toBe(1);
+  });
 });

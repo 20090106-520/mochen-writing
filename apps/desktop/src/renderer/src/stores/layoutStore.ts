@@ -748,6 +748,7 @@ export const useLayoutStore = defineStore("layout", () => {
     showWorkspace,
     showCenter,
     requestStoryBible,
+    bibleOpenRequests,
     openNewBook,
     closeNewBook,
     openNotificationCenter,
