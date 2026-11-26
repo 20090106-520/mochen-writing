@@ -177,9 +177,8 @@ const api = {
   uninstallPlugin: async () => {
     throw new Error("不该卸插件");
   },
-  readPluginSource: async () => {
-    throw new Error("不该读插件源码");
-  },
+  readPluginSource: async () => Promise.reject(new Error("不该读插件源码")),
+  approvePluginConsent: async () => Promise.reject(new Error("不该允许插件运行")),
   // 设定落盘两枚（2026-10-09 扫描总单 P0-7）：模型配置是应用级的东西，不碰书里的设定文件，
   // 给的是「越权即抛」的假身——静默返回空表会让误用变得看不见。
   readBookData: async () => {

@@ -141,6 +141,14 @@ export const IPC_CHANNELS = {
   pluginsToggle: "plugins:toggle",
   pluginsUninstall: "plugins:uninstall",
   pluginsSource: "plugins:source",
+  /**
+   * 允许一个插件运行（2026-11-26 的「安装前授权」第五条）。
+   *
+   * 插件是 `import()` 进来的真模块，与主进程同权；没允许过的一律不 import。
+   * 只收安装名（与上面四条同一条铁律），指纹由主进程现算、现比——渲染层递哈希等于
+   * 让不可信的那一层自己说「这份没被改过」。
+   */
+  pluginsConsent: "plugins:consent",
   /** 改稿历史：列、读一条备份、回滚一条。回滚要走指纹闸，句柄就是 backupRelPath。 */
   changesList: "changes:list",
   changesRead: "changes:read",

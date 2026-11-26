@@ -329,6 +329,13 @@
   color: var(--danger);
 }
 
+/* 「待允许」不是故障，是一条**等用户点头**的状态：用 warning 而不是 danger，
+   否则用户会去查兼容性，而真正缺的只是一次允许（2026-11-26）。 */
+.extension-badge.is-pending {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+
 /* 说明文字固定三行：卡片高度因此齐平，而长短不一的说明不会把网格撑成锯齿。 */
 .extension-card-desc {
   display: -webkit-box;
@@ -376,6 +383,14 @@
 
 .extension-btn:hover:not(:disabled) {
   border-color: var(--theme-line);
+}
+
+/* 「允许运行」是这一页唯一一颗会**放行一段代码**的钮：它得比「停用/卸载/看源码」
+   重一档，用户的目光要停在这里（2026-11-26）。 */
+.extension-btn.is-consent {
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--line-soft));
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: var(--warning);
 }
 
 .extension-btn:disabled {

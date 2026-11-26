@@ -353,6 +353,10 @@ export const api = {
   readPluginSource: async () => {
     throw new Error("不该读插件源码");
   },
+  // 允许插件运行（2026-11-26）：agent 这几条用例与插件授权无关，真被调到就是越界。
+  approvePluginConsent: async () => {
+    throw new Error("不该允许插件运行");
+  },
   // 设定落盘两枚（2026-10-09 扫描总单 P0-7）：satisfies RendererApi 要求它们在场，
   // 但 agent 这条路一个都不用——真被调到就是越界，抛出来比静默返回空表更容易发现。
   readBookData: async () => {

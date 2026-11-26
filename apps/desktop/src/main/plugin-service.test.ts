@@ -114,7 +114,7 @@ describe("import 改写", () => {
 describe("真的从磁盘装一个插件", () => {
   it("官方写法 ⇒ 装上，工具进得了智能体的工具表", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     const mounted = await service.mountAll();
 
     expect(mounted).toHaveLength(1);
@@ -125,7 +125,7 @@ describe("真的从磁盘装一个插件", () => {
 
   it("调得动，而且回的是插件自己的结果", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     const out = await service.call("rhythm_check", { text: "潮汛" });
     expect(out).toMatchObject({ ok: true });
@@ -140,7 +140,7 @@ describe("真的从磁盘装一个插件", () => {
         'export const inject = ["tools", "sandbox"];'
       )
     );
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     const mounted = await service.mountAll();
     expect(mounted[0]?.ok).toBe(false);
     expect(mounted[0]?.reason).toContain("sandbox");
@@ -149,7 +149,7 @@ describe("真的从磁盘装一个插件", () => {
 
   it("语法错的插件 ⇒ 记成装不上，且带中文理由（不是一句 ENOENT）", async () => {
     writeOfficialPlugin("broken", "export function apply( { <<< 这里不是 JS");
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     const mounted = await service.mountAll();
     expect(mounted[0]?.ok).toBe(false);
     expect(mounted[0]?.reason).toContain("没装上");
@@ -163,7 +163,7 @@ describe("真的从磁盘装一个插件", () => {
         'throw new Error("插件自己炸了");'
       )
     );
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     const out = await service.call("rhythm_check", {});
     expect(out.ok).toBe(false);
@@ -172,7 +172,7 @@ describe("真的从磁盘装一个插件", () => {
 
   it("插件不许顶掉花名册那五个的名字", async () => {
     writeOfficialPlugin("usurper", GOOD.replace('name: "rhythm_check"', 'name: "read_doc"'));
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     // 服务这一层把工具收下了；真正过滤发生在 agent-runtime 的 extraSpecsOf（那里才有花名册）。
     // 这里钉的是「同名工具不会被静默替换成两份」，所以数量仍是 1。
@@ -182,13 +182,13 @@ describe("真的从磁盘装一个插件", () => {
   it("目录里躺着别的文件 ⇒ 不当成插件，也不报错", async () => {
     writeFileSync(join(dir, "readme.txt"), "这不是插件", "utf8");
     mkdirSync(join(dir, ".隐藏目录"), { recursive: true });
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     expect(await service.mountAll()).toHaveLength(0);
   });
 
   it("重复挂载 ⇒ 上一份被换掉，工具不重复", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     await service.mountAll();
     expect(service.extraSpecs().filter((s) => s.name === "rhythm_check")).toHaveLength(1);
@@ -286,7 +286,7 @@ export function apply(ctx) {
 }
 `
     );
-    const service = createPluginService({ pluginsDir: dir, book });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book });
     await service.mountAll();
     // apply 是同步的：挂载返回时它已经跑完，globalThis 上就该有那个服务了。
     const grabbed = (globalThis as Record<string, unknown>).__grabbed;
@@ -296,7 +296,7 @@ export function apply(ctx) {
 
   it("没开书 ⇒ 清单空、书名 null，插件照常调得动（不是装失败）", async () => {
     writeOfficialPlugin("reader", PROBE);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     const mounted = await service.mountAll();
     expect(mounted[0]?.ok).toBe(true);
     const out = await service.call("probe_docs", {});
@@ -315,7 +315,11 @@ export function apply(ctx) {
       },
       "潮生"
     );
-    const service = createPluginService({ pluginsDir: dir, book: () => book });
+    const service = createPluginService({
+      pluginsDir: dir,
+      requireConsent: false,
+      book: () => book
+    });
     await service.mountAll();
     const out = await service.call("probe_docs", { doc: "chapters/01.md" });
     expect(out.ok).toBe(true);
@@ -331,7 +335,11 @@ export function apply(ctx) {
     const first = writeBook("书A", { "chapters/01.md": "甲书正文" });
     const second = writeBook("书B", { "chapters/01.md": "乙书正文" });
     let current = first;
-    const service = createPluginService({ pluginsDir: dir, book: () => current });
+    const service = createPluginService({
+      pluginsDir: dir,
+      requireConsent: false,
+      book: () => current
+    });
     await service.mountAll();
     expect((await service.call("probe_docs", { doc: "chapters/01.md" })).text).toContain("甲书");
     // 同一个 service 实例，只换「当前是哪本书」——插件自己什么都察觉不到。
@@ -346,7 +354,11 @@ export function apply(ctx) {
     const book = writeBook("书A", { "chapters/01.md": "正文" });
     // 书外真的放一个文件：这样「读到它」才是一次真实的越界，而不是空口断言。
     writeFileSync(join(bookRoot, "密钥.txt"), "不该被读到的内容", "utf8");
-    const service = createPluginService({ pluginsDir: dir, book: () => book });
+    const service = createPluginService({
+      pluginsDir: dir,
+      requireConsent: false,
+      book: () => book
+    });
     await service.mountAll();
     const out = await service.call("probe_docs", { doc: "../密钥.txt" });
     expect(out.ok).toBe(true);
@@ -359,7 +371,11 @@ export function apply(ctx) {
     const book = writeBook("书A", { "chapters/01.md": "正文" });
     const outside = join(bookRoot, "密钥2.txt");
     writeFileSync(outside, "不该被读到的内容", "utf8");
-    const service = createPluginService({ pluginsDir: dir, book: () => book });
+    const service = createPluginService({
+      pluginsDir: dir,
+      requireConsent: false,
+      book: () => book
+    });
     await service.mountAll();
     const out = await service.call("probe_docs", { doc: outside });
     expect(out.text).not.toContain("不该被读到的内容");
@@ -368,7 +384,11 @@ export function apply(ctx) {
   it("插件改清单项 ⇒ 改不到主进程持有的那份（每次现取一份新的）", async () => {
     writeOfficialPlugin("reader", PROBE);
     const book = writeBook("书A", { "chapters/01.md": "正文" });
-    const service = createPluginService({ pluginsDir: dir, book: () => book });
+    const service = createPluginService({
+      pluginsDir: dir,
+      requireConsent: false,
+      book: () => book
+    });
     await service.mountAll();
     // 插件只能通过 ctx.get("docs") 拿到它——这条守卫就走插件真正走的那条路，
     // 不给测试开后门（开后门的话，这条断言验的就不是产品行为，而是一个只有测试看得见的副本）。
@@ -399,7 +419,7 @@ export function apply(ctx) {
 describe("停用与卸载", () => {
   it("停用 ⇒ 工具从模型看得见的表里消失，且派发也调不到", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     expect(service.extraSpecs().map((s) => s.name)).toContain("rhythm_check");
 
@@ -417,7 +437,7 @@ describe("停用与卸载", () => {
 
   it("停用不是「装不上」⇒ 它不占 failed 那一条（界面不能说用户自己点的东西坏了）", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     service.setDisabled("rhythm", true);
     const mounted = await service.mountAll();
@@ -430,7 +450,7 @@ describe("停用与卸载", () => {
 
   it("重新启用 ⇒ 工具回到表里（停用必须能撤销）", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     service.setDisabled("rhythm", true);
     await service.mountAll();
@@ -441,10 +461,10 @@ describe("停用与卸载", () => {
 
   it("停用清单写在**重启之间**（不是进程内状态）", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const first = createPluginService({ pluginsDir: dir, book: noBook });
+    const first = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     first.setDisabled("rhythm", true);
     // 换一个 service 实例 = 相当于重启。清单若只在内存里，这里就会复活。
-    const second = createPluginService({ pluginsDir: dir, book: noBook });
+    const second = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     expect(second.isDisabled("rhythm")).toBe(true);
     await second.mountAll();
     expect(second.extraSpecs()).toHaveLength(0);
@@ -453,13 +473,13 @@ describe("停用与卸载", () => {
   it("停用清单坏了 ⇒ 当作什么都没停用（宁可全开，不要用户以为停了其实在跑）", () => {
     writeOfficialPlugin("rhythm", GOOD);
     writeFileSync(join(dir, DISABLED_FILE), "{ 这不是 JSON", "utf8");
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     expect(service.disabled()).toEqual([]);
   });
 
   it("全部启用后把停用文件删掉，不留空壳", () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     service.setDisabled("rhythm", true);
     expect(existsSync(join(dir, DISABLED_FILE))).toBe(true);
     service.setDisabled("rhythm", false);
@@ -469,7 +489,7 @@ describe("停用与卸载", () => {
   it("卸载 ⇒ 目录没了，它带的工具也不在表里", async () => {
     writeOfficialPlugin("rhythm", GOOD);
     writeOfficialPlugin("outline", GOOD.replace("rhythm_check", "book_outline"));
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     service.removePlugin("rhythm");
     await service.mountAll();
@@ -482,7 +502,7 @@ describe("停用与卸载", () => {
     // 插件目录**外面**真的放一个目录：这样「删掉了它」才是一次真实的越界。
     const outside = join(dir, "..", `mochen-victim-${Date.now()}`);
     mkdirSync(outside, { recursive: true });
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     // 三种越界形状：往上跳、绝对/混合路径、点开头（那会命中适配层与停用清单）。
     for (const bad of ["../..", "..\\x", ".hidden", "."]) {
       expect(() => service.removePlugin(bad), `不该放行 ${bad}`).toThrow();
@@ -493,7 +513,7 @@ describe("停用与卸载", () => {
 
   it("读源码：逐字回原文，超长截断并如实标", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     const short = await service.readSource("rhythm");
     expect(short.truncated).toBe(false);
@@ -516,7 +536,7 @@ describe("停用与卸载", () => {
 describe("清单：什么才算一个插件", () => {
   it("适配层与停用清单都不进清单（它们是文件，不是插件目录）", async () => {
     writeOfficialPlugin("rhythm", GOOD);
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     // 这两个文件 mountAll 之后就在盘上了——正是它们被误列进清单的那两条。
     expect(existsSync(join(dir, ".mochen-cordis-shim.mjs"))).toBe(true);
@@ -530,7 +550,7 @@ describe("清单：什么才算一个插件", () => {
   it("停用的那个仍在清单里，且标着 disabled（用户要看得见自己停用了什么）", async () => {
     writeOfficialPlugin("rhythm", GOOD);
     writeOfficialPlugin("outline", GOOD.replace("rhythm_check", "book_outline"));
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     service.setDisabled("outline", true);
     await service.mountAll();
@@ -549,7 +569,7 @@ describe("清单：什么才算一个插件", () => {
   it("用户随手丢的一个空目录不进清单（给了也是一颗按了没反应的钮）", async () => {
     writeOfficialPlugin("rhythm", GOOD);
     mkdirSync(join(dir, "随手放的"), { recursive: true });
-    const service = createPluginService({ pluginsDir: dir, book: noBook });
+    const service = createPluginService({ pluginsDir: dir, requireConsent: false, book: noBook });
     await service.mountAll();
     expect(pluginListRows(service).entries.map((r) => r.dirName)).toEqual(["rhythm"]);
   });

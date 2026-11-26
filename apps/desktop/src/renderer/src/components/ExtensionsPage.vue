@@ -404,6 +404,7 @@ onMounted(() => {
                 <strong :title="one.dirName">{{ one.title }}</strong>
               </div>
               <span v-if="one.disabled" class="extension-badge is-stopped">已停用</span>
+              <span v-else-if="one.needsConsent" class="extension-badge is-pending">待允许</span>
               <span v-else-if="!one.ok" class="extension-badge is-broken">装不上</span>
             </div>
             <p class="extension-card-desc">
@@ -418,7 +419,19 @@ onMounted(() => {
                 {{ one.builtin ? `内置 · 第 ${one.version} 版` : "本地目录" }}
               </span>
               <span class="extension-card-actions">
+                <!-- 待允许的插件还没 import 进主进程，没有「停用」可谈；这一格只给「允许运行」。
+                     按钮刻意用 warning 色（见 extensions.css）：它放行的是一段与主进程同权的代码（2026-11-26）。 -->
                 <button
+                  v-if="one.needsConsent"
+                  class="extension-btn is-consent"
+                  type="button"
+                  :disabled="plugins.isBusyOn(one.dirName)"
+                  @click="plugins.approve(one.dirName)"
+                >
+                  允许运行
+                </button>
+                <button
+                  v-else
                   class="extension-btn is-toggle"
                   type="button"
                   :disabled="plugins.isBusyOn(one.dirName)"

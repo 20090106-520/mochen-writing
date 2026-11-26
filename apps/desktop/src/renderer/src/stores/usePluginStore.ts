@@ -74,6 +74,15 @@ export const usePluginStore = defineStore("plugins", {
       await this.runAction(dirName, () => window.mochen.uninstallPlugin(dirName));
       delete this.sources[dirName];
     },
+    /**
+     * 允许这一个插件运行（2026-11-26）。
+     *
+     * 【为什么也要重列】允许的是「主进程现算指纹 + 立刻重挂」的整套动作，
+     * 界面不能自己把那颗「待允许」翻成「已装」——挂没挂上只有主进程知道。
+     */
+    async approve(dirName: string): Promise<void> {
+      await this.runAction(dirName, () => window.mochen.approvePluginConsent(dirName));
+    },
     /** 读一份源码来看一眼。截断的话如实说，不把半截当全部。 */
     async openSource(dirName: string): Promise<void> {
       this.readingDirName = dirName;

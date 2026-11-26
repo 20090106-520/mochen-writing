@@ -12,6 +12,7 @@
  * ③ **重启要重挂**：插件是进程内状态，应用重启后必须自己把目录扫回来——
  *    这条最容易被漏，漏了的表现是「昨天还好好的」。
  */
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -76,6 +77,25 @@ export interface PluginServiceOptions {
    * 插件挂载在启动时，那时通常还没开书；用户随时会换书。
    */
   book(): { root: string; docs: readonly DocRef[]; title: string } | null;
+  /**
+   * 要不要走「安装前授权」（2026-11-26）。
+   *
+   * 默认 **true**：生产装配点一个都不传，所有用户插件都得先允许一次。
+   * 传 false 只给两类地方用：**测试夹具**（它们的插件全是临时目录里现写的，
+   * 逐个点允许会把每条用例变成测授权本身），以及将来若有一天要做「受控脚本/企业托管」。
+   * 这不是一条运行时开关，没有 IPC 能改到它。
+   */
+  requireConsent?: boolean;
+}
+
+/** 授权状态。`required` 为 false 的只有内置且未被改动的那几份。 */
+export interface PluginConsent {
+  /** 这份代码需不需要用户点头（内置原样 = 不需要）。 */
+  required: boolean;
+  /** 这一刻的指纹在不在已允许清单里。 */
+  approved: boolean;
+  /** 目录内全部非点文件的内容指纹（sha256）。 */
+  fingerprint: string;
 }
 
 export interface PluginService {
@@ -99,6 +119,13 @@ export interface PluginService {
   /** 读一个插件的 `client.js` 源码（给界面上的预览）。只读、限长、截断时如实标。 */
   readSource(dirName: string): Promise<{ content: string; truncated: boolean }>;
   /**
+   * 这份插件此刻要不要允许、允不允许过（2026-11-26）。
+   * 指纹现算——盘上文件刚被改过，这里立刻就能看出来。
+   */
+  consentOf(dirName: string): PluginConsent;
+  /** 记下「这一刻的这一份代码」被允许了，返回当时的指纹。要重挂由调用方自己再调 `mountAll`。 */
+  approveConsent(dirName: string): { fingerprint: string };
+  /**
    * 插件目录本身（只读）。列清单要在主进程扫盘，而目录不是构造参数以外的东西——
    * 所以由 service 自己交出来，而不是 IPC 层去猜路径。
    */
@@ -108,14 +135,39 @@ export interface PluginService {
 /** 停用清单的文件名（落在插件目录里，与那些插件目录平级，所以扫目录时会跳过它）。 */
 export const DISABLED_FILE = ".mochen-plugins-disabled.json";
 
+/**
+ * 授权清单的文件名（2026-11-26）。与停用清单同放插件目录、同为点开头，
+ * 于是 `pluginListRows` 的三条排除判据（点开头/非目录/无入口）一条都不用改就把它挡住了。
+ *
+ * 内容是 `{ [dirName]: { fingerprint, at } }`；**只记指纹，不记路径**——
+ * 允许的是「这一份内容」，不是「这个人」。
+ */
+export const CONSENT_FILE = ".mochen-plugins-consent.json";
+
 /** 插件源码的预览上限（字符）。超出截断并如实标 truncated。 */
 export const SOURCE_MAX_CHARS = 8000;
+
+/**
+ * 没允许过的插件在清单里的那句理由（2026-11-26）。
+ *
+ * 【为什么把「它能干什么」写进理由，而不是只说「需要授权」】
+ * 用户点的不是「允许一个功能」，是「允许一段能读写本机文件的代码」。说清楚代价，
+ * 那个点头才有意义；只说「需要授权」等于逼人闭眼按同意。
+ */
+export const CONSENT_REASON =
+  "还没允许它运行：插件是与应用同权的真代码，能读写本机文件、发网络请求。点「允许运行」之后才会装上。";
+
+/**
+ * 授权盯的代码后缀：能被 Node 直接执行/装载的那几种。
+ * 数据/缓存/日志不算——插件跑起来写出来的东西，不该让它每次启动都被问一次。
+ */
+const CODE_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".node", ".wasm"]);
 
 export function createPluginService(options: PluginServiceOptions): PluginService {
   const app = createPluginApp({ services: { docs: createDocsService(options.book) } });
   // 适配层从这里取实现：一个 kernel，两个入口。
   (globalThis as Record<string, unknown>).__mochen_plugin_kernel = { defineTool, Service };
-
+  const requireConsent = options.requireConsent !== false;
   function ensureShim(dir: string): string {
     mkdirSync(dir, { recursive: true });
     const shim = join(dir, SHIM_NAME);
@@ -151,6 +203,13 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
       // 而用户自己刚点的停用。这是一句彻头彻尾的谎：东西好好的，是用户不要它跑。
       // 「在册但没挂」这件事由 describe() 那一层如实告诉界面。
       if (disabled.has(name)) continue;
+      // 2026-11-26：没允许过的**不 import**。import 那一刻代码就跑了，先问后跑才是这道闸的意义；
+      // 记成 markFailed 而不是静默跳过——清单里要看得见「有一份在等你点头」。
+      const consent = consentOf(name);
+      if (consent.required && !consent.approved) {
+        results.push(app.markFailed(name, CONSENT_REASON));
+        continue;
+      }
       try {
         const module = await loadPluginFrom(dir, shim);
         results.push(app.mount(name, module));
@@ -205,8 +264,137 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
     isDisabled,
     setDisabled,
     removePlugin,
-    readSource
+    readSource,
+    consentOf,
+    approveConsent
   };
+
+  /** 授权清单落在插件目录里的那一份（点开头，所以列清单时天然被排除）。 */
+  function consentPath(): string {
+    return join(options.pluginsDir, CONSENT_FILE);
+  }
+  function readConsents(): Record<string, { fingerprint: string; at: string }> {
+    try {
+      const parsed = JSON.parse(readFileSync(consentPath(), "utf8")) as unknown;
+      if (parsed === null || typeof parsed !== "object") return {};
+      const out: Record<string, { fingerprint: string; at: string }> = {};
+      for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+        if (value === null || typeof value !== "object") continue;
+        const fingerprint = (value as { fingerprint?: unknown }).fingerprint;
+        if (typeof fingerprint !== "string") continue;
+        const at = (value as { at?: unknown }).at;
+        out[key] = { fingerprint, at: typeof at === "string" ? at : "" };
+      }
+      return out;
+    } catch {
+      // 读不到/坏了 = 一份都没允许过。**保守方向**：宁可多问一次，不要默认放行。
+      return {};
+    }
+  }
+  function writeConsents(map: Record<string, { fingerprint: string; at: string }>): void {
+    if (Object.keys(map).length === 0) {
+      rmSync(consentPath(), { force: true });
+      return;
+    }
+    writeFileSync(consentPath(), JSON.stringify(map, null, 2), "utf8");
+  }
+
+  /**
+   * 目录里所有**可执行**的文件，相对路径（正斜杠），排序后返回。
+   *
+   * 【为什么只算这些后缀】授权盯的是「会跑起来的代码」：`.js/.mjs/.cjs/.ts/.node/.wasm`。
+   * 插件在自己目录里写一个缓存、日志、数据 `.json`，那是它跑起来的**结果**，不是被换掉的代码；
+   * 把它们一起算进指纹，插件一写缓存就「看起来被改过」——2026-11-26 真机用一份顶层写
+   * `marker.txt` 的插件验收时撞上了：刚点「允许运行」，回执说挂上了，下一行清单又变回「待允许」，
+   * 工具名也空了。同一份代码被问第二次，用户只会学会闭眼点同意。
+   * 【为什么不干脆连子目录一起算】插件可以 `import "./helper.js"`；只算入口文件的话，
+   * 改 helper 就绕过了「允许的是这一份代码」。
+   * 【为什么新增一个 `.js` 也算改】新文件同样会被 import 到，不能让它悄悄溜进来。
+   * 【后缀表为什么放在模块顶层】下面这些写法都在 `return` 之后：函数声明会提升，
+   * `const` 不会——写在这里就轮不到执行，第一次调用当场 TDZ（2026-11-26 测试红过）。
+   */
+  function isCodeFile(rel: string): boolean {
+    const dot = rel.lastIndexOf(".");
+    return dot >= 0 && CODE_EXTENSIONS.has(rel.slice(dot).toLowerCase());
+  }
+  function codeFilesOf(dir: string): string[] {
+    const out: string[] = [];
+    const walk = (current: string, prefix: string, depth: number): void => {
+      if (depth > 4 || out.length > 300) return;
+      for (const entry of readdirSync(current, { withFileTypes: true })) {
+        if (entry.name.startsWith(".")) continue;
+        const next = join(current, entry.name);
+        if (entry.isDirectory()) walk(next, `${prefix}${entry.name}/`, depth + 1);
+        else if (entry.isFile() && isCodeFile(entry.name)) out.push(`${prefix}${entry.name}`);
+      }
+    };
+    walk(dir, "", 0);
+    return out.sort();
+  }
+
+  function fingerprintOf(dirName: string): string {
+    const dir = join(options.pluginsDir, dirName);
+    const hash = createHash("sha256");
+    for (const rel of codeFilesOf(dir)) {
+      hash.update(rel);
+      hash.update("\u0000");
+      hash.update(readFileSync(join(dir, ...rel.split("/"))));
+      hash.update("\u0000");
+    }
+    return hash.digest("hex");
+  }
+
+  /**
+   * 内置且**逐字未被改动**的那一份：只有 `client.js` 一个文件、且与出厂源码完全相同。
+   *
+   * 【为什么不按目录名直接信任】目录名是用户可写的：把 `rhythm/` 换成自己的代码，
+   * 按名字信任就等于留了一条「伪装成内置」的后门。多了 helper.js 也不算——
+   * 那说明跑的已经不是出厂那一份了。（只看代码文件：目录里多一个运行时缓存不影响判定。）
+   */
+  function isUntouchedBuiltin(dirName: string): boolean {
+    const shipped = BUILTIN_PLUGINS.find((one) => one.dir === dirName);
+    if (shipped === undefined) return false;
+    const dir = join(options.pluginsDir, dirName);
+    const files = codeFilesOf(dir);
+    if (files.length !== 1 || files[0] !== "client.js") return false;
+    try {
+      return readFileSync(join(dir, "client.js"), "utf8") === shipped.source;
+    } catch {
+      return false;
+    }
+  }
+
+  function consentOf(dirName: string): PluginConsent {
+    assertPluginDirName(dirName);
+    const dir = join(options.pluginsDir, dirName);
+    if (!existsSync(dir)) throw new Error("这个插件已经不在了。");
+    const fingerprint = fingerprintOf(dirName);
+    // requireConsent=false 是测试/受控装配的显式例外（没有 IPC 能改到它）。
+    if (!requireConsent) return { required: false, approved: true, fingerprint };
+    if (isUntouchedBuiltin(dirName)) return { required: false, approved: true, fingerprint };
+    return {
+      required: true,
+      approved: readConsents()[dirName]?.fingerprint === fingerprint,
+      fingerprint
+    };
+  }
+
+  function approveConsent(dirName: string): { fingerprint: string } {
+    assertPluginDirName(dirName);
+    if (!existsSync(join(options.pluginsDir, dirName))) throw new Error("这个插件已经不在了。");
+    const fingerprint = fingerprintOf(dirName);
+    const map = readConsents();
+    map[dirName] = { fingerprint, at: new Date().toISOString() };
+    writeConsents(map);
+    return { fingerprint };
+  }
+
+  /** 只许「插件目录的直接子目录名」：名字里带分隔符或点开头的一律拒。 */
+  function assertPluginDirName(dirName: string): void {
+    if (dirName.includes("/") || dirName.includes("\\") || dirName.startsWith(".")) {
+      throw new Error("这不是一个插件目录名。");
+    }
+  }
 
   /** 停用清单落在插件目录**外面**的那一个文件里。 */
   function disabledPath(): string {
@@ -244,11 +432,16 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
     const dir = join(options.pluginsDir, dirName);
     // 只许删插件目录的**直接子目录**，且必须真的存在。
     // 名字里带路径分隔符的一律拒：否则 "../" 能把删的动作递到插件目录外面去。
-    if (dirName.includes("/") || dirName.includes("\\") || dirName.startsWith(".")) {
-      throw new Error("这不是一个插件目录名。");
-    }
+    assertPluginDirName(dirName);
     if (!existsSync(dir)) throw new Error("这个插件已经不在了。");
     rmSync(dir, { recursive: true, force: true });
+    // 授权记录跟着目录一起走：目录没了、清单里还留着一条指纹，将来同名插件会被
+    // 悄悄当成「允许过」——这正是「允许的是这一份代码」最容易被绕过的地方。
+    const consents = readConsents();
+    if (consents[dirName] !== undefined) {
+      delete consents[dirName];
+      writeConsents(consents);
+    }
   }
   /**
    * 读一个插件的源码。只读、只读插件目录内，且限长。
@@ -257,9 +450,7 @@ export function createPluginService(options: PluginServiceOptions): PluginServic
    * 截断时如实标 truncated——摆一半而不说，用户会以为那就是全部。
    */
   async function readSource(dirName: string): Promise<{ content: string; truncated: boolean }> {
-    if (dirName.includes("/") || dirName.includes("\\") || dirName.startsWith(".")) {
-      throw new Error("这不是一个插件目录名。");
-    }
+    assertPluginDirName(dirName);
     const file = join(options.pluginsDir, dirName, "client.js");
     const full = readFileSync(file, "utf8");
     return full.length > SOURCE_MAX_CHARS
@@ -342,6 +533,17 @@ export function registerPluginIpc(handle: Handler, plugins: PluginService): void
   handleTrusted(handle, IPC_CHANNELS.pluginsSource, (_event, dirName) =>
     plugins.readSource(String(dirName))
   );
+  // 2026-11-26：允许之后**立刻重挂**，并把「挂上没有」如实回给界面——
+  // 只回「已记录」等于让用户以为能力来了，而它可能因为别的原因仍然装不上。
+  handleTrusted(handle, IPC_CHANNELS.pluginsConsent, async (_event, dirName) => {
+    const name = String(dirName);
+    plugins.approveConsent(name);
+    await plugins.mountAll();
+    const one = plugins.list().find((mounted) => mounted.name === name);
+    return one?.ok === true
+      ? `已允许「${name}」运行，它的工具已经挂上。`
+      : `已允许「${name}」，但它没装上：${one?.reason ?? "挂载没有返回结果。"}`;
+  });
 }
 
 /**
@@ -373,22 +575,35 @@ export function pluginListRows(plugins: PluginService): PluginListResult {
       if (entryOf(join(plugins.pluginsDir(), dirName)) === null) return [];
       const one = mounted.get(dirName);
       const isOff = disabled.has(dirName);
+      // 授权状态现算：盘上刚被改过的插件，这一列立刻就能看出「指纹变了、要重新允许」。
+      // 算不出来（权限/竞态）按「需要允许」处理——保守方向永远是多问一次，不是默认放行。
+      let consent: PluginConsent;
+      try {
+        consent = plugins.consentOf(dirName);
+      } catch {
+        consent = { required: true, approved: false, fingerprint: "" };
+      }
+      const needsConsent = consent.required && !consent.approved;
       return [
         {
           dirName,
           title: one?.name ?? dirName,
           toolNames: one?.ok === true ? [...one.toolNames] : [],
-          // 停用的与装不上的**是两回事**，界面上要分开摆（面板的分组），
-          // 所以这里给的理由也不同：停用说「你停的」，装不上说「它自己没装上」。
-          ok: one?.ok ?? false,
+          // 停用的、等授权的、装不上的**是三回事**，界面上要分开摆（面板的分组），
+          // 所以这里给的理由也不同：停用说「你停的」，等授权说「还没点头」，装不上说「它自己没装上」。
+          ok: needsConsent ? false : (one?.ok ?? false),
           reason: isOff
             ? "你停用了它，这一轮没挂。"
-            : one?.ok === true
-              ? ""
-              : (one?.reason ?? "这一轮没挂它。"),
+            : needsConsent
+              ? CONSENT_REASON
+              : one?.ok === true
+                ? ""
+                : (one?.reason ?? "这一轮没挂它。"),
           builtin: builtin.has(dirName),
           version: builtin.get(dirName)?.version ?? 0,
-          disabled: isOff
+          disabled: isOff,
+          needsConsent,
+          fingerprint: consent.fingerprint
         }
       ];
     }

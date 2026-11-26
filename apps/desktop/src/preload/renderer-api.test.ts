@@ -268,6 +268,9 @@ describe("createRendererApi", () => {
     await api.togglePlugin("rhythm", false);
     await api.uninstallPlugin("rhythm");
     await api.readPluginSource("rhythm");
+    // 允许运行（2026-11-26）：同样只递安装名——指纹必须由主进程现算，
+    // 渲染层递哈希等于让不可信的那一层自己说「这份没被改过」。
+    await api.approvePluginConsent("rhythm");
     // 退出握手两枚（2026-10-09 P0-6）：回话只递 { ok, blocked }，路径与内容都不带——
     // 渲染层能决定「哪一篇落不下去」，但决定不了主进程往哪儿写。
     await api.quitFlushDone({
@@ -298,7 +301,8 @@ describe("createRendererApi", () => {
     await api.webdavList();
     await api.webdavPull("book-2026-10-15-12-00-00");
 
-    expect(calls.length).toBe(77);
+    // 2026-11-26：78 条（插件第五条「允许运行」进册）。
+    expect(calls.length).toBe(78);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
     expect(calls.map((call) => call.channel)).toEqual([
@@ -379,6 +383,8 @@ describe("createRendererApi", () => {
       "plugins:toggle",
       "plugins:uninstall",
       "plugins:source",
+      // 允许运行（2026-11-26）：插件第五条，仍然只递安装名。
+      "plugins:consent",
       // 退出握手的回程（2026-10-09 P0-6）：渲染层→主进程的一条 invoke。
       "app:flush-quit-done",
       "agent:event",
@@ -491,6 +497,7 @@ describe("createRendererApi", () => {
       ["rhythm", false],
       ["rhythm"],
       ["rhythm"],
+      ["rhythm"],
       // 回程那一枚的实参：整个 { ok, blocked } 对象原样出网，preload 一个字都不许拆。
       [{ ok: false, blocked: [{ relPath: "chapters/01-开局.md", message: "盘满" }] }],
       ["subscribe"],
@@ -520,6 +527,9 @@ describe("createRendererApi", () => {
     expect(Object.keys(api).sort()).toEqual([
       "appearanceGet",
       "appearanceSave",
+      // 允许插件运行（2026-11-26）：进点名册与其它插件通道同一规矩——少一枚面板点不到，
+      // 多一枚就是多开的口子。
+      "approvePluginConsent",
       // 读另一本书的设定（2026-11-24）：只读通道也进点名册——名单与通道表一起对账。
       // 点名册按 Object.keys().sort() 的字母序断言，b 在 t 前面。
       "biblePeek",

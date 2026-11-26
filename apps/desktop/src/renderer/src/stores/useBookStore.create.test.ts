@@ -162,6 +162,10 @@ const api = {
   readPluginSource: async () => {
     throw new Error("不该读插件源码");
   },
+  // 允许插件运行（2026-11-26）：建书这条路与插件授权无关，真被调到就是越界。
+  approvePluginConsent: async () => {
+    throw new Error("不该允许插件运行");
+  },
   // 设定落盘两枚（2026-10-09 扫描总单 P0-7）：建书这条路不碰书里的设定文件，
   // 给的是「越权即抛」的假身——静默返回空表会让误用变得看不见。
   readBookData: async () => {

@@ -596,6 +596,13 @@ export interface RendererApi {
   /** 读一个插件的源码，给卡片上的「看一眼它写了什么」用。只读，且只读插件目录内。 */
   readPluginSource(dirName: string): Promise<{ content: string; truncated: boolean }>;
   /**
+   * 允许一个插件运行（2026-11-26）。插件是与主进程同权的真代码，没允许过的一律不 import。
+   *
+   * 【只收安装名】指纹由主进程现算现比；渲染层递哈希等于让不可信的那一层自报「没被改过」。
+   * 【允许的是这一份文件】改过 `client.js`（或加了 helper）指纹就变，下次开机会重新问。
+   */
+  approvePluginConsent(dirName: string): Promise<string>;
+  /**
    * 列出这本书的改稿历史，最新在前。每条都带 `backupRelPath`——那是从盘上读回来的句柄。
    * 没打开作品目录时是空表，不抛。
    */

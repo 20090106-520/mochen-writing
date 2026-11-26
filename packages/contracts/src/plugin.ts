@@ -35,7 +35,22 @@ export const pluginRefSchema = z.object({
   /** 内置版本（仅内置有意义；用户自己装的是 0）。 */
   version: z.number().int().nonnegative(),
   /** 被停用了（文件还在，这一轮不挂）。 */
-  disabled: z.boolean()
+  disabled: z.boolean(),
+  /**
+   * 还没被允许运行（2026-11-26 的「安装前授权」）。
+   *
+   * 【为什么单独一格，而不是塞进 reason 让界面猜】插件是一段**会以本机完整权限跑起来的代码**
+   * （能 `import "node:fs"`）。没允许过的一律不 import；界面要给它一颗「允许运行」而不是
+   * 「装不上」——后者会让用户去查兼容性，而真正缺的只是一次点头。
+   */
+  needsConsent: z.boolean(),
+  /**
+   * 这份插件当前的文件指纹（sha256，含目录内所有非点文件）。
+   *
+   * 【为什么要露给界面】允许的是**这一刻的这一份代码**。用户改了 client.js（或加了 helper.js）
+   * 指纹就变，于是需要重新允许；界面上「内容变过」要说得出来，不能让人以为上次那次允许还作数。
+   */
+  fingerprint: z.string()
 });
 export type PluginRef = z.infer<typeof pluginRefSchema>;
 

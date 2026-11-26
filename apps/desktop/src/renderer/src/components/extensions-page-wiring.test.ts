@@ -39,7 +39,8 @@ import {
   strippedStyleSource,
   tagAttributes,
   templateSource,
-  typeScriptSource
+  typeScriptSource,
+  vueSource
 } from "../utils/vue-source-reader";
 
 const PAGE = "components/ExtensionsPage.vue";
@@ -350,6 +351,23 @@ describe("插件那一处 · 状态与动作不许渲染层自己拿主意", () 
     expect(markup).toContain(">已停用</span>");
     expect(markup).toContain(">装不上</span>");
     expect(markup).toContain("模型调不到它的工具");
+  });
+
+  it("待允许是第三档，不许落到「装不上」里；它那颗钮是「允许运行」而不是停用（2026-11-26）", () => {
+    const markup = templateSource(PAGE);
+    // 顺序：停用 → 待允许 → 装不上。待允许排在 !ok 前面，否则会被当成故障。
+    expect(markup).toContain(">待允许</span>");
+    expect(markup.indexOf("one.needsConsent")).toBeLessThan(markup.indexOf('v-else-if="!one.ok"'));
+    expect(markup).toContain('@click="plugins.approve(one.dirName)"');
+    expect(markup).toContain("允许运行");
+    // 没 import 过的插件没有「停用」可谈：那颗钮必须挂在 v-else 上
+    expect(markup).toMatch(/v-if="one\.needsConsent"[\s\S]*?v-else[\s\S]*?plugins\.toggle/);
+  });
+
+  it("store 的 approve 只递目录名，指纹由主进程现算", () => {
+    const store = vueSource(PLUGIN_STORE);
+    expect(store).toContain("window.mochen.approvePluginConsent(dirName)");
+    expect(store).not.toContain("fingerprint");
   });
 
   it("渲染层不许自己把 disabled 翻成 false/true——那是第二份判据", () => {

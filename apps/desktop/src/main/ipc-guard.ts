@@ -455,6 +455,7 @@ export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
   [IPC_CHANNELS.pluginsToggle]: [id("插件目录名"), booleanRule("启用还是停用")],
   [IPC_CHANNELS.pluginsUninstall]: [id("要卸载的插件")],
   [IPC_CHANNELS.pluginsSource]: [id("要看源码的插件")],
+  [IPC_CHANNELS.pluginsConsent]: [id("要允许运行的插件")],
   [IPC_CHANNELS.changesRead]: [relPath("那条备份")],
   [IPC_CHANNELS.changesDiff]: [relPath("那条备份"), relPath("要比的那一篇")],
   [IPC_CHANNELS.changesRestore]: [relPath("那条备份"), id("期望指纹")],
