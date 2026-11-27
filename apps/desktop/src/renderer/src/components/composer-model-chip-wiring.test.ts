@@ -111,9 +111,9 @@ describe("modelChip 的提示不许自称配置好了", () => {
 });
 
 describe("模型 chip 的悬停：不把说明书写成一块黑提示", () => {
-  it("DOM 上不给 model 挂 title：当前模型与推理档已经写在 chip 文字里", () => {
+  it("ComposerBox 的 chip 循环里一个 title 都不挂（2026-11-27 用户裁定：悬停黑框一律不出）", () => {
     const composer = templateSource("components/ComposerBox.vue");
-    expect(composer).toContain(":title=\"chip.id === 'model' ? undefined : chip.title\"");
+    expect(composer).not.toContain(":title=");
   });
 });
 

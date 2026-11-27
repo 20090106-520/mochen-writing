@@ -111,7 +111,6 @@ function unbindDoc(): void {
     <button
       class="composer-context-item composer-book-context"
       type="button"
-      title="打开另一部作品目录（与书架空态钮、Ctrl+O 同一个入口）"
       :aria-label="`打开另一部作品目录，当前：${bookTitle}`"
       :disabled="busy"
       @click="void openAnotherBook()"
@@ -124,7 +123,6 @@ function unbindDoc(): void {
       v-if="activeDocRef"
       class="composer-context-item composer-doc-context"
       type="button"
-      :title="`当前绑定文档：${activeDocRef.title}（${activeDocKindLabel} · ${activeDocChars} 字）；点击解除绑定`"
       :aria-label="`当前绑定文档 ${activeDocRef.title}，点击解除绑定`"
       @click="unbindDoc"
     >
@@ -139,7 +137,7 @@ function unbindDoc(): void {
     <details v-if="bibleBrief.count > 0 || excludedBible.length > 0" class="bible-brief">
       <summary
         class="bible-brief-chip"
-        :title="bibleBrief.count > 0 ? bibleBrief.fullText : excludedChipText"
+        :aria-label="bibleBrief.count > 0 ? bibleBrief.fullText : excludedChipText"
       >
         <AppIcon name="ledger" :size="14" />
         <span class="bible-brief-chip-text">
@@ -156,7 +154,6 @@ function unbindDoc(): void {
             <button
               class="bible-brief-drop"
               type="button"
-              :title="`本轮不带「${row.title}」，不影响设定本身`"
               :aria-label="`本轮不带 ${row.title}`"
               @click="excludeBible(row)"
             >
@@ -179,7 +176,6 @@ function unbindDoc(): void {
               <button
                 class="bible-brief-restore"
                 type="button"
-                :title="`把「${row.title}」带回本轮`"
                 :aria-label="`带回 ${row.title}`"
                 @click="restoreBible(row.key)"
               >
@@ -196,7 +192,6 @@ function unbindDoc(): void {
     <button
       class="composer-context-item composer-bible-entry"
       type="button"
-      title="打开设定库（人物 / 地点 / 时间线；快捷键 Ctrl+B）"
       aria-label="打开设定库"
       @click="layout.requestStoryBible()"
     >
@@ -206,7 +201,6 @@ function unbindDoc(): void {
     <button
       class="composer-context-item composer-stage-context"
       type="button"
-      title="选择当前书籍的阶段"
       :aria-label="`选择阶段，当前：${stageLabel}`"
       aria-haspopup="dialog"
       :aria-expanded="menuOpen"

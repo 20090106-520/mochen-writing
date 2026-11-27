@@ -79,7 +79,7 @@ async function choose(id: string): Promise<void> {
     <button
       class="composer-context-item composer-project-trigger"
       type="button"
-      title="选择作品：新建作品、打开作品目录，或从最近作品里挑一本"
+      aria-label="选择作品：新建作品、打开作品目录，或从最近作品里挑一本"
       aria-haspopup="dialog"
       :aria-expanded="menuOpen"
       :disabled="running"

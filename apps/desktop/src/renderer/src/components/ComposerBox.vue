@@ -524,13 +524,9 @@ function submit(): void {
       <div v-if="autoHintVisible" class="composer-auto-skills" role="status">
         <AppIcon name="sparkles" :size="13" />
         <span>已自动挂入</span>
-        <span
-          v-for="one in autoPinned"
-          :key="one.id"
-          class="composer-auto-skill-name"
-          :title="one.id"
-          >{{ one.name }}</span
-        >
+        <span v-for="one in autoPinned" :key="one.id" class="composer-auto-skill-name">{{
+          one.name
+        }}</span>
         <button class="composer-auto-manage" type="button" @click="openAutoSkills()">管理</button>
       </div>
       <div
@@ -587,7 +583,6 @@ function submit(): void {
               class="round-tool-button"
               type="button"
               aria-label="引用素材"
-              title="引用本书里的素材（与直接输入 @ 同一个入口）"
               @click="emit('open-mention')"
             >
               <AppIcon name="plus" :size="16" />
@@ -600,7 +595,6 @@ function submit(): void {
               type="button"
               :data-chip="chip.id"
               :disabled="chip.disabled || running"
-              :title="chip.id === 'model' ? undefined : chip.title"
               :aria-label="chip.text"
               :aria-pressed="chip.active"
               @click="onChipClick(chip.id)"
@@ -621,7 +615,6 @@ function submit(): void {
                 :class="{ 'is-active': moreHasActive }"
                 type="button"
                 aria-label="更多输入选项"
-                title="多稿、工具清单、命令面板与工作模式"
                 aria-haspopup="true"
                 :aria-expanded="moreOpen"
                 :disabled="running"
@@ -648,7 +641,6 @@ function submit(): void {
                     :data-chip="chip.id"
                     :class="{ 'is-unavailable': chip.disabled }"
                     :disabled="running"
-                    :title="chip.title"
                     :aria-label="chip.text"
                     :aria-disabled="chip.disabled"
                     :aria-haspopup="true"
@@ -695,7 +687,6 @@ function submit(): void {
               type="button"
               :data-chip="chip.id"
               :disabled="chip.disabled || running"
-              :title="chip.id === 'model' ? undefined : chip.title"
               :aria-label="chip.text"
               :aria-pressed="chip.active"
               @click="onChipClick(chip.id)"
@@ -717,7 +708,6 @@ function submit(): void {
               :disabled="voice.button.disabled"
               :aria-label="voice.button.label"
               :aria-pressed="voice.button.pressed"
-              :title="voice.button.title"
               @click="voice.toggle()"
             >
               <AppIcon name="mic" :size="16" />
@@ -728,7 +718,6 @@ function submit(): void {
               class="send-button stop-button"
               type="button"
               aria-label="停止生成"
-              title="停止生成"
               @click="emit('stop')"
             >
               <AppIcon name="stop" :size="13" />

@@ -43,11 +43,6 @@ async function choose(id: string): Promise<void> {
     class="composer-context-item composer-profile-context"
     :class="{ 'is-static': !switchable }"
     :type="switchable ? 'button' : undefined"
-    :title="
-      switchable
-        ? `切换智能体档案（当前：${activeProfileOf(book.meta).name}）`
-        : `当前智能体档案：${label}（本阶段只有这一枚可切）`
-    "
     :aria-label="`智能体档案，当前：${label}`"
     :aria-haspopup="switchable ? 'dialog' : undefined"
     :aria-expanded="switchable ? menuOpen : undefined"

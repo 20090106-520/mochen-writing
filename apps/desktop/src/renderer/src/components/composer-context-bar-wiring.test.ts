@@ -63,6 +63,13 @@ describe("挂载点 · 条住在输入面的第一排（不再是一张浮在卡
     expect(scriptSource(COMPOSER)).not.toContain("threadEmpty");
   });
 
+  it("整条绑定条不再挂任何原生 title（2026-11-27 用户裁定：悬停黑框一律不出）", () => {
+    const m = barMarkup();
+    // 说明一律改住 aria-label，视觉层不再弹第二张「黑卡」。
+    expect(m).not.toContain(":title=");
+    expect(m).not.toContain(" title=");
+  });
+
   it("CenterColumn 把六项条件收进 messagesEmpty 一个 computed，两个消费者共用", () => {
     const center = templateSource(CENTER);
     const script = scriptSource(CENTER);
@@ -97,7 +104,9 @@ describe("绑定条两格 · 有真契约的那一格才许挂弹层（裁定 R1
     const book = tagOf("composer-book-context");
     expect(book).toContain('class="composer-context-item composer-book-context"');
     expect(book).toContain('@click="void openAnotherBook()"');
-    expect(book).toContain('title="打开另一部作品目录（与书架空态钮、Ctrl+O 同一个入口）"');
+    // 2026-11-27：书这一格不再挂 title（悬停黑框满屏，用户要求删）；可读名改由 aria-label 承担。
+    expect(book).not.toContain("title=");
+    expect(book).toContain(':aria-label="`打开另一部作品目录，当前：${bookTitle}`"');
     expect(book).toContain('<AppIcon name="book" :size="16" />');
     expect(book).not.toContain("aria-haspopup");
     expect(book).not.toContain("aria-expanded");

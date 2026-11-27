@@ -111,7 +111,7 @@ describe("麦克风按钮 · 接的是哪份判定（不是写死的 disabled）
     const attrs = voiceRoundButton();
     expect(attrs).toContain(':aria-label="voice.button.label"');
     expect(attrs).toContain(':aria-pressed="voice.button.pressed"');
-    expect(attrs).toContain(':title="voice.button.title"');
+    expect(attrs).not.toContain(":title=");
     // 录音态走 class 绑定（样式表里那条 .is-recording），不是内联颜色。
     expect(attrs).toContain("'is-recording': voice.button.recording");
   });
