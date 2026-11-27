@@ -7,7 +7,7 @@
  * - **全 Cast**（没选中条目时）：按关系条数取前十个围成一圈；再多就挤成毛线团，
  *   所以只画最相关的十个，其余用「另有 N 人」收住。
  */
-import type { BibleEntry, BibleRelationKind } from "@mochen/contracts";
+import type { BibleEntry, BibleRelationKind, RelationChapter } from "@mochen/contracts";
 import { BIBLE_RELATION_LABELS } from "@mochen/contracts";
 import { relationRowsOf } from "./relations";
 
@@ -35,6 +35,8 @@ export interface RelationEdge {
   /** 任一条写的是「对方不知情」⇒ 虚线。 */
   known: boolean;
   change?: string;
+  /** 阶段生效时给：「从第 3 章起」；图在标题里说清它不是基础写法。 */
+  fromLabel?: string;
 }
 
 export interface RelationGraph {
@@ -61,8 +63,12 @@ function placeAround(
   return { x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius };
 }
 
-function graphOfCharacter(focus: BibleEntry, all: readonly BibleEntry[]): RelationGraph {
-  const rows = relationRowsOf(focus, all);
+function graphOfCharacter(
+  focus: BibleEntry,
+  all: readonly BibleEntry[],
+  chapter?: RelationChapter
+): RelationGraph {
+  const rows = relationRowsOf(focus, all, chapter);
   const groups = new Map<string, typeof rows>();
   for (const row of rows) {
     const key = row.target?.id ?? `missing:${row.relation.targetId}`;
@@ -96,29 +102,39 @@ function graphOfCharacter(focus: BibleEntry, all: readonly BibleEntry[]): Relati
       missing: first.target === null,
       archived: first.archived
     });
-    const kinds = [...new Set(rowsOfTarget.map((row) => row.relation.kind))];
-    const change = rowsOfTarget.find((row) => row.relation.change !== undefined)?.relation.change;
+    const kinds = [...new Set(rowsOfTarget.map((row) => row.state.kind))];
+    const change = rowsOfTarget.find((row) => row.state.note !== undefined)?.state.note;
+    const fromLabel = rowsOfTarget.find((row) => row.state.fromLabel !== undefined)?.state
+      .fromLabel;
     edges.push({
       from: focus.id,
       to: key,
       kinds,
       label: shortEdgeLabel(kinds),
-      known: rowsOfTarget.every((row) => row.relation.known),
-      ...(change === undefined ? {} : { change })
+      known: rowsOfTarget.every((row) => row.state.known),
+      ...(change === undefined ? {} : { change }),
+      ...(fromLabel === undefined ? {} : { fromLabel })
     });
   });
   return { nodes, edges, hidden: groups.size - targets.length };
 }
 
-function graphOfCast(all: readonly BibleEntry[]): RelationGraph {
+function graphOfCast(all: readonly BibleEntry[], chapter?: RelationChapter): RelationGraph {
   const characters = all.filter((entry) => entry.type === "character" && !entry.archived);
   const degree = new Map<string, number>();
   const pairs = new Map<
     string,
-    { a: string; b: string; kinds: Set<BibleRelationKind>; known: boolean; change?: string }
+    {
+      a: string;
+      b: string;
+      kinds: Set<BibleRelationKind>;
+      known: boolean;
+      change?: string;
+      fromLabel?: string;
+    }
   >();
   for (const entry of characters) {
-    for (const row of relationRowsOf(entry, all)) {
+    for (const row of relationRowsOf(entry, all, chapter)) {
       const target = row.target;
       if (target === null || target.archived) continue;
       degree.set(entry.id, (degree.get(entry.id) ?? 0) + 1);
@@ -131,10 +147,13 @@ function graphOfCast(all: readonly BibleEntry[]): RelationGraph {
         kinds: new Set(),
         known: true
       };
-      pair.kinds.add(row.relation.kind);
-      pair.known = pair.known && row.relation.known;
-      if (pair.change === undefined && row.relation.change !== undefined) {
-        pair.change = row.relation.change;
+      pair.kinds.add(row.state.kind);
+      pair.known = pair.known && row.state.known;
+      if (pair.change === undefined && row.state.note !== undefined) {
+        pair.change = row.state.note;
+      }
+      if (pair.fromLabel === undefined && row.state.fromLabel !== undefined) {
+        pair.fromLabel = row.state.fromLabel;
       }
       pairs.set(key, pair);
     }
@@ -169,7 +188,8 @@ function graphOfCast(all: readonly BibleEntry[]): RelationGraph {
       kinds: [...pair.kinds],
       label: shortEdgeLabel([...pair.kinds]),
       known: pair.known,
-      ...(pair.change === undefined ? {} : { change: pair.change })
+      ...(pair.change === undefined ? {} : { change: pair.change }),
+      ...(pair.fromLabel === undefined ? {} : { fromLabel: pair.fromLabel })
     }));
   return { nodes, edges, hidden: degree.size - count };
 }
@@ -177,12 +197,13 @@ function graphOfCast(all: readonly BibleEntry[]): RelationGraph {
 /** `focusId` 给了且找得到人物 ⇒ 中心图；否则全 Cast 图（开面板、还没选条目时用）。 */
 export function relationGraphOf(
   all: readonly BibleEntry[],
-  focusId?: string | null
+  focusId?: string | null,
+  chapter?: RelationChapter
 ): RelationGraph {
   const focus =
     focusId === undefined || focusId === null
       ? undefined
       : all.find((entry) => entry.id === focusId && entry.type === "character");
-  if (focus !== undefined) return graphOfCharacter(focus, all);
-  return graphOfCast(all);
+  if (focus !== undefined) return graphOfCharacter(focus, all, chapter);
+  return graphOfCast(all, chapter);
 }

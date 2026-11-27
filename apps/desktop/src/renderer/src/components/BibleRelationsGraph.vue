@@ -7,7 +7,9 @@
 import { computed } from "vue";
 import type { BibleEntry } from "@mochen/contracts";
 import { imeOwnsKey } from "../utils/slash-commands";
+import { activeRelationChapter } from "../utils/relation-chapter";
 import { relationGraphOf, RELATION_VIEW_H, RELATION_VIEW_W } from "../utils/relation-graph";
+import { useBookStore } from "../stores/useBookStore";
 
 const props = defineProps<{
   entries: readonly BibleEntry[];
@@ -16,7 +18,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: [string] }>();
 
-const graph = computed(() => relationGraphOf(props.entries, props.focusId));
+const book = useBookStore();
+// 图跟当前打开的章节走；书架/大纲上打开时没有「第几章」，回基础关系。
+const chapter = computed(() =>
+  activeRelationChapter(book.activeDocTab, book.docs, book.meta?.chapterOrder ?? [])
+);
+const graph = computed(() => relationGraphOf(props.entries, props.focusId, chapter.value?.at));
 
 function nodeOf(key: string) {
   return graph.value.nodes.find((node) => node.key === key);
@@ -53,6 +60,7 @@ function keydown(entryId: string | null, event: KeyboardEvent): void {
   <figure class="bible-relations-figure">
     <figcaption class="bible-relations-caption">
       {{ focusId ? "这张卡的关系网" : "人物关系图" }}
+      <span v-if="chapter" class="bible-relations-caption-note">当前章「{{ chapter.title }}」</span>
       <span class="bible-relations-caption-note">点一个人物跳过去</span>
     </figcaption>
 
@@ -71,6 +79,7 @@ function keydown(entryId: string | null, event: KeyboardEvent): void {
         />
         <title>
           {{ edge.label }}{{ edge.known ? "" : "（对方不知情）"
+          }}{{ edge.fromLabel ? `；${edge.fromLabel}` : ""
           }}{{ edge.change ? `；${edge.change}` : "" }}
         </title>
       </g>

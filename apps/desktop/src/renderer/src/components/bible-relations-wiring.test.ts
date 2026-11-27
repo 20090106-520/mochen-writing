@@ -112,9 +112,24 @@ describe("BibleRelationsView / Graph", () => {
   const view = vueSource("components/BibleRelationsView.vue");
 
   it("详情里图、清单、提示三件都读同一份 utils", () => {
-    expect(view).toContain("relationRowsOf(props.entry, props.entries)");
+    expect(view).toContain("relationRowsOf(props.entry, props.entries, chapter.value?.at)");
     expect(view).toContain("relationIssuesOf(props.entry, props.entries)");
     expect(view).toContain('<BibleRelationsGraph :entries="entries" :focus-id="entry.id"');
+  });
+
+  it("清单读的是当前章状态，不再直接拿基础 known/change 冒充", () => {
+    expect(view).toContain("relationLabelOf(row.state.kind)");
+    expect(view).toContain("row.state.fromLabel");
+    expect(view).toContain("row.state.note");
+  });
+
+  it("图自己取当前打开的章节，给了 relationGraphOf 的第三个参数", () => {
+    const graph = vueSource("components/BibleRelationsGraph.vue");
+    expect(graph).toContain(
+      "activeRelationChapter(book.activeDocTab, book.docs, book.meta?.chapterOrder ?? [])"
+    );
+    expect(graph).toContain("relationGraphOf(props.entries, props.focusId, chapter.value?.at)");
+    expect(graph).toContain("当前章「{{ chapter.title }}」");
   });
 
   it("不知情画虚线，图节点可点、可键盘进入", () => {

@@ -396,6 +396,11 @@
   font-size: 0.714286rem;
 }
 
+.bible-relation-from-badge {
+  color: var(--text-muted, #777);
+  font-size: 0.714286rem;
+}
+
 .bible-relation-known-badge.is-secret {
   color: var(--warning, #d68f3c);
 }

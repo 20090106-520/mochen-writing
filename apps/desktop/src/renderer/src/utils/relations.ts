@@ -5,8 +5,14 @@
  * 【为什么 targetId 要在这里解】盘上存 id 是为了改名不指错人；但图上、列表里、提示里
  * 都得说人话。解析只住这一处，编辑器、详情、关系图与上下文装配各读同一份判据。
  */
-import type { BibleEntry, BibleRelation, BibleRelationKind } from "@mochen/contracts";
-import { BIBLE_RELATION_KINDS, BIBLE_RELATION_LABELS } from "@mochen/contracts";
+import type {
+  BibleEntry,
+  BibleRelation,
+  BibleRelationKind,
+  RelationChapter,
+  RelationState
+} from "@mochen/contracts";
+import { BIBLE_RELATION_KINDS, BIBLE_RELATION_LABELS, relationStateAt } from "@mochen/contracts";
 
 export interface RelationKindOption {
   value: BibleRelationKind;
@@ -25,13 +31,20 @@ export interface RelationRow {
   relation: BibleRelation;
   /** 目标人物卡；id 找不到时是 null（卡被删了，关系本身仍留在盘上）。 */
   target: BibleEntry | null;
+  /** 基础写法的标签（不看章）；详情与图要看当前章时用 `state`。 */
   label: string;
+  /** 当前章实际生效的样子；没有章上下文时就是基础关系。 */
+  state: RelationState;
   /** 目标已归档：关系仍成立，但正文装配不会装它，图上要标出来。 */
   archived: boolean;
 }
 
 /** 一张人物卡的关系清单，按「目标名字」排序，不按录入顺序（图上位置才稳定）。 */
-export function relationRowsOf(entry: BibleEntry, all: readonly BibleEntry[]): RelationRow[] {
+export function relationRowsOf(
+  entry: BibleEntry,
+  all: readonly BibleEntry[],
+  chapter?: RelationChapter
+): RelationRow[] {
   if (entry.type !== "character" || entry.relations === undefined) return [];
   const rows = entry.relations.map((relation) => {
     const target =
@@ -40,6 +53,7 @@ export function relationRowsOf(entry: BibleEntry, all: readonly BibleEntry[]): R
       relation,
       target,
       label: relationLabelOf(relation.kind),
+      state: relationStateAt(relation, chapter),
       archived: target?.archived === true
     };
   });

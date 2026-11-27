@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeBibleEntries, type BibleEntry } from "../src/index.js";
+import { normalizeBibleEntries, relationStateAt, type BibleEntry } from "../src/index.js";
 
 function base(extra: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -105,5 +105,53 @@ describe("人物关系（2026-11-26）的形状校验", () => {
       ).toBeNull();
     }
     expect(normalizeBibleEntries([base({ relations: "ally" })])).toBeNull();
+  });
+});
+
+describe("关系在第几章是什么样（2026-11-27 下沉到 contracts）", () => {
+  const relation = {
+    targetId: "c2",
+    kind: "ally" as const,
+    known: true,
+    change: "从同船到分道",
+    stages: [
+      { chapter: "chapters/01.md", kind: "rival" as const, known: false, note: "翻脸" },
+      { chapter: "chapters/03.md", kind: "ally" as const, known: true, note: "和解" }
+    ]
+  };
+
+  it("当前章取章序 ≤ 它的最后一条阶段：第 1 章翻脸、第 3 章和解", () => {
+    const order = ["chapters/01.md", "chapters/02.md", "chapters/03.md"];
+    expect(relationStateAt(relation, { active: "chapters/01.md", order })).toEqual({
+      kind: "rival",
+      known: false,
+      fromLabel: "从第1章起",
+      note: "翻脸"
+    });
+    expect(relationStateAt(relation, { active: "chapters/03.md", order })).toEqual({
+      kind: "ally",
+      known: true,
+      fromLabel: "从第3章起",
+      note: "和解"
+    });
+  });
+
+  it("阶段还在后面的章、或当前文稿不在章序里 ⇒ 回基础关系，不提前剧透", () => {
+    const order = ["chapters/01.md", "chapters/02.md", "chapters/03.md"];
+    expect(relationStateAt(relation, { active: "chapters/00.md", order })).toEqual({
+      kind: "ally",
+      known: true,
+      note: "从同船到分道"
+    });
+    expect(relationStateAt(relation, { active: "outline/卷一.md", order })).toEqual({
+      kind: "ally",
+      known: true,
+      note: "从同船到分道"
+    });
+    expect(relationStateAt(relation, undefined)).toEqual({
+      kind: "ally",
+      known: true,
+      note: "从同船到分道"
+    });
   });
 });

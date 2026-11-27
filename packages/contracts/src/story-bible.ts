@@ -76,6 +76,60 @@ export interface BibleRelation {
   stages?: BibleRelationStage[];
 }
 
+/** 当前文稿所在章与整本章序；渲染层和正文装配用同一份判据。 */
+export interface RelationChapter {
+  active: string;
+  order: readonly string[];
+}
+
+/** 一段关系在某一章实际生效的样子。 */
+export interface RelationState {
+  kind: BibleRelationKind;
+  known: boolean;
+  note?: string;
+  /** 只在阶段生效时给：「从第 N 章起」。 */
+  fromLabel?: string;
+}
+
+function baseRelationState(relation: BibleRelation): RelationState {
+  return {
+    kind: relation.kind,
+    known: relation.known,
+    ...(relation.change === undefined ? {} : { note: relation.change })
+  };
+}
+
+/**
+ * 关系在第几章是什么样（2026-11-27 从 agent-runtime 下沉到 contracts）。
+ *
+ * 正文装配与关系图必须读同一份判据，否则会出现「图上已经翻脸了，上下文还写盟友」。
+ * 规则只有一条：章序 ≤ 当前章的最后一条阶段；同章并列取后写那条（编辑器往后追加）。
+ * 当前文稿不在章序里（书架/大纲/未登记章）就用基础关系，不猜。
+ */
+export function relationStateAt(
+  relation: BibleRelation,
+  chapter: RelationChapter | undefined
+): RelationState {
+  if (chapter === undefined) return baseRelationState(relation);
+  const activeIndex = chapter.order.indexOf(chapter.active);
+  if (activeIndex < 0) return baseRelationState(relation);
+
+  let best: { stage: BibleRelationStage; index: number } | null = null;
+  for (const stage of relation.stages ?? []) {
+    const index = chapter.order.indexOf(stage.chapter);
+    if (index < 0 || index > activeIndex) continue;
+    if (best === null || index >= best.index) best = { stage, index };
+  }
+  if (best === null) return baseRelationState(relation);
+
+  return {
+    kind: best.stage.kind,
+    known: best.stage.known,
+    fromLabel: `从第${best.index + 1}章起`,
+    ...(best.stage.note === undefined ? {} : { note: best.stage.note })
+  };
+}
+
 export interface BibleEntry {
   id: string;
   type: BibleEntryType;

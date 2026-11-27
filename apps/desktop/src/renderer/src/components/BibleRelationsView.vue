@@ -8,6 +8,7 @@ import { computed } from "vue";
 import type { BibleEntry, BibleRelation } from "@mochen/contracts";
 import AppIcon from "./AppIcon.vue";
 import BibleRelationsGraph from "./BibleRelationsGraph.vue";
+import { activeRelationChapter } from "../utils/relation-chapter";
 import { relationIssuesOf, relationLabelOf, relationRowsOf } from "../utils/relations";
 import { useBookStore } from "../stores/useBookStore";
 
@@ -28,7 +29,10 @@ const chapters = computed(() =>
     }))
 );
 
-const rows = computed(() => relationRowsOf(props.entry, props.entries));
+const chapter = computed(() =>
+  activeRelationChapter(book.activeDocTab, book.docs, book.meta?.chapterOrder ?? [])
+);
+const rows = computed(() => relationRowsOf(props.entry, props.entries, chapter.value?.at));
 const issues = computed(() => relationIssuesOf(props.entry, props.entries));
 
 /** 按章变化按书里的章节顺序排，不按当初录入的顺序——不然时间线会看着倒着走。 */
@@ -58,7 +62,9 @@ function jump(target: BibleEntry | null): void {
   <section v-if="entry.type === 'character'" class="bible-relations" aria-label="人物关系">
     <div class="bible-relations-head">
       <span class="bible-relations-title">人物关系</span>
-      <span class="bible-relations-count">{{ rows.length }} 条</span>
+      <span class="bible-relations-count">
+        {{ rows.length }} 条<template v-if="chapter"> · 按「{{ chapter.title }}」</template>
+      </span>
       <button class="bible-relations-edit" type="button" @click="emit('edit')">编辑关系</button>
     </div>
 
@@ -76,12 +82,15 @@ function jump(target: BibleEntry | null): void {
           @click="jump(row.target)"
         >
           <span class="bible-relation-name">{{ row.target?.title ?? "未登记人物" }}</span>
-          <span class="bible-relation-kind-badge">{{ row.label }}</span>
-          <span class="bible-relation-known-badge" :class="{ 'is-secret': !row.relation.known }">
-            {{ row.relation.known ? "对方知情" : "对方不知情" }}
+          <span class="bible-relation-kind-badge">{{ relationLabelOf(row.state.kind) }}</span>
+          <span class="bible-relation-known-badge" :class="{ 'is-secret': !row.state.known }">
+            {{ row.state.known ? "对方知情" : "对方不知情" }}
           </span>
-          <span v-if="row.relation.change" class="bible-relation-change-text">
-            {{ row.relation.change }}
+          <span v-if="row.state.fromLabel" class="bible-relation-from-badge">
+            {{ row.state.fromLabel }}
+          </span>
+          <span v-if="row.state.note" class="bible-relation-change-text">
+            {{ row.state.note }}
           </span>
           <AppIcon v-if="row.target !== null" name="chevron" :size="12" />
         </button>

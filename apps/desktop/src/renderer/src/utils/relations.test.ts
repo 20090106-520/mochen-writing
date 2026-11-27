@@ -62,6 +62,36 @@ describe("人物关系：解名字与挑矛盾（2026-11-26）", () => {
     expect(issues.some((text) => text.includes("指向自己"))).toBe(true);
   });
 
+  it("当前章决定图上那条边：第 1 章起写对手，基础盟友不再抢镜", () => {
+    const staged = entry({
+      id: "c1",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          stages: [{ chapter: "chapters/01.md", kind: "rival", known: false, note: "翻脸" }]
+        }
+      ]
+    });
+    const graph = relationGraphOf([staged, 苏晚], "c1", {
+      active: "chapters/01.md",
+      order: ["chapters/01.md", "chapters/02.md"]
+    });
+    expect(graph.edges[0]).toMatchObject({
+      label: "对手",
+      known: false,
+      change: "翻脸",
+      fromLabel: "从第1章起"
+    });
+    const before = relationGraphOf([staged, 苏晚], "c1", {
+      active: "chapters/00.md",
+      order: ["chapters/00.md", "chapters/01.md"]
+    });
+    expect(before.edges[0]).toMatchObject({ label: "盟友", known: true });
+  });
+
   it("有按章变化就不拿基础值比对：第 1 章起已翻脸，对方写对手不是矛盾", () => {
     const staged = entry({
       id: "c1",
@@ -77,6 +107,38 @@ describe("人物关系：解名字与挑矛盾（2026-11-26）", () => {
     });
     const issues = relationIssuesOf(staged, [staged, 苏晚]).map((issue) => issue.text);
     expect(issues.some((text) => text.includes("那边把这段写成"))).toBe(false);
+  });
+
+  it("关系行带当前章状态：基础仍记盟友，但第 1 章起已是翻脸的对手", () => {
+    const staged = entry({
+      id: "c1",
+      title: "林夜",
+      relations: [
+        {
+          targetId: "c2",
+          kind: "ally",
+          known: true,
+          change: "从同船到分道",
+          stages: [{ chapter: "chapters/01.md", kind: "rival", known: false, note: "翻脸" }]
+        }
+      ]
+    });
+    const rows = relationRowsOf(staged, [staged, 苏晚], {
+      active: "chapters/01.md",
+      order: ["chapters/01.md", "chapters/02.md"]
+    });
+    expect(rows[0]?.label).toBe("盟友");
+    expect(rows[0]?.state).toEqual({
+      kind: "rival",
+      known: false,
+      fromLabel: "从第1章起",
+      note: "翻脸"
+    });
+    expect(relationRowsOf(staged, [staged, 苏晚])[0]?.state).toEqual({
+      kind: "ally",
+      known: true,
+      note: "从同船到分道"
+    });
   });
 
   it("称呼完全相同才算撞车；长名包含短名不算", () => {
