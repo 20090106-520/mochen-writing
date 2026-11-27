@@ -525,14 +525,14 @@ function switchMode(next: RightPaneMode): void {
         <button
           class="icon-button editor-collapse-button"
           type="button"
-          aria-label="收起文本内容栏"
+          aria-label="显示或隐藏右侧栏"
+          title="显示或隐藏右侧栏"
           @click="emit('collapse')"
         >
           <AppIcon name="panel-right" :size="18" />
         </button>
       </div>
     </header>
-
     <ReviewMenu
       v-if="reviewMenuOpen && reviewMenuAnchor"
       :anchor="reviewMenuAnchor"
