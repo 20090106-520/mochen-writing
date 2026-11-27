@@ -11,7 +11,7 @@ import { computed } from "vue";
 import AppIcon from "./AppIcon.vue";
 import ConversationHistoryMenu from "./ConversationHistoryMenu.vue";
 import NotificationCenter from "./NotificationCenter.vue";
-import { CLEAR_VIEW_SENTENCE, threadKeyFor, useAgentStore } from "../stores/useAgentStore";
+import { threadKeyFor, useAgentStore } from "../stores/useAgentStore";
 import { useBookStore } from "../stores/useBookStore";
 
 defineProps<{ rightCollapsed: boolean }>();
@@ -41,12 +41,7 @@ function startNewConversation(): void {
     <!-- #105：权限档 chip 与 PermissionMenu 弹层真身一起搬进输入卡右端（deepwrite 的「更多」那一端）；
          头部再挂一枚就是同一个开关两份真身，故整块退役。
          #113d：同一格里改挂他的「新建对话」（AgentConversation.vue:281-288）。 -->
-    <button
-      class="header-text-button"
-      type="button"
-      :title="CLEAR_VIEW_SENTENCE"
-      @click="startNewConversation"
-    >
+    <button class="header-text-button" type="button" @click="startNewConversation">
       <AppIcon name="plus" :size="16" />
       <!-- 批次 5-㉓：与历史对话那枚同一件事——文案包一层，窄栏只藏文字留图标。 -->
       <span class="header-text-button-label">新建对话</span>

@@ -70,8 +70,7 @@ async function pick(item: SessionListItem): Promise<void> {
       aria-haspopup="dialog"
       :aria-expanded="open"
       :aria-controls="panelId"
-      aria-label="历史对话"
-      :title="triggerReason"
+      :aria-label="book.hasBook ? '历史对话' : triggerReason"
       :disabled="!book.hasBook"
       @click="open = !open"
     >

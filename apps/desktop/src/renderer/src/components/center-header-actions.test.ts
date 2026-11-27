@@ -61,12 +61,12 @@ describe("对齐他的头部钮 · 「新建对话」取代自造的「模型设
     expect(s).toContain("const threadKey = computed(() => threadKeyFor(book.activeDocTab));");
   });
 
-  it("title 说实话：这一格只做渲染层清空（与左栏同一句常量，不手抄第二份文案）", () => {
+  it("不再挂长句 title：可见的「新建对话」就是可访问名，悬停不弹一块黑提示", () => {
     const actions = headerActions();
-    expect(actions).toContain(':title="CLEAR_VIEW_SENTENCE"');
-    expect(scriptSource(ACTIONS)).toContain("CLEAR_VIEW_SENTENCE,");
-    // 2026-10-23：「写作」组（AI 写作 / 章节编辑器）已删，左栏不再消费 CLEAR_VIEW_SENTENCE——
-    // 这句常量现在只有头部动作区那一处（上面 :title）在用。左栏仍挂 childState 的 title 载体。
+    expect(actions).not.toContain(":title=");
+    expect(actions).toContain('<span class="header-text-button-label">新建对话</span>');
+    expect(scriptSource(ACTIONS)).not.toContain("CLEAR_VIEW_SENTENCE");
+    // CLEAR_VIEW_SENTENCE 仍由 store 的清空回执用（那句提示在状态条里，不挂在按钮上）。
     expect(scriptSource(LEFT)).not.toContain("CLEAR_VIEW_SENTENCE");
     expect(templateSource(LEFT)).toContain(':title="childState(child).hint"');
   });

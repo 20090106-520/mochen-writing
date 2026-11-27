@@ -110,6 +110,13 @@ describe("modelChip 的提示不许自称配置好了", () => {
   });
 });
 
+describe("模型 chip 的悬停：不把说明书写成一块黑提示", () => {
+  it("DOM 上不给 model 挂 title：当前模型与推理档已经写在 chip 文字里", () => {
+    const composer = templateSource("components/ComposerBox.vue");
+    expect(composer).toContain(":title=\"chip.id === 'model' ? undefined : chip.title\"");
+  });
+});
+
 /**
  * 供应商预设表本身的形状（模型名那部分要照着它填，接入口径要一致）。
  */

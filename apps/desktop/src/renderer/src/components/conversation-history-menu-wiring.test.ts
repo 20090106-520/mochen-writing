@@ -54,15 +54,16 @@ describe("触发钮 · 弹层契约五件齐（这一格有真通路，才许挂
     expect(trigger).toContain('aria-haspopup="dialog"');
     expect(trigger).toContain(':aria-expanded="open"');
     expect(trigger).toContain(':aria-controls="panelId"');
-    expect(trigger).toContain('aria-label="历史对话"');
+    expect(trigger).toContain(":aria-label=\"book.hasBook ? '历史对话' : triggerReason\"");
     expect(trigger).toContain('<AppIcon name="history" :size="16" />');
     expect(trigger).toContain("历史对话");
   });
 
-  it("没有书就没有历史可看：禁用判定直读 store 的 hasBook，理由写在 title 上", () => {
+  it("没有书就没有历史可看：禁用理由走 aria-label，悬停不再弹重复的 title", () => {
     const s = scriptSource(MENU);
     expect(markup()).toContain(':disabled="!book.hasBook"');
-    expect(markup()).toContain(':title="triggerReason"');
+    expect(markup()).not.toContain(':title="triggerReason"');
+    expect(markup()).toContain(":aria-label=\"book.hasBook ? '历史对话' : triggerReason\"");
     expect(s).toContain("useBookStore()");
     expect(s).toContain("还没有打开作品目录，没有历史对话可看。");
   });
