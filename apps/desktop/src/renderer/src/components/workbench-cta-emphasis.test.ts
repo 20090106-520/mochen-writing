@@ -9,8 +9,10 @@
  *    两枚一起放大等于没放大。
  * ② 恒五张能力卡（真身 `utils/workbench-state.ts`）的收口两条：auto-fit 的列宽下限
  *    148 → 200px（中栏约 520px 内容宽下原排 3 列、每张 167px，提示断成末行只剩「批。」的
- *    孤字行），以及奇数张时末张跨整列。这两条与 ① 一样是纯 CSS 判据，删一行没人会发现，
- *    所以得有闸。原先那条「恰好五张锁两列」的 :has() 判据已被 200px 下限取代（见下面的 not 那条）。
+ *    孤字行），以及奇数张时末张跨整列。2026-11-27 工作台容器放宽到 700px 后，
+ *    下限跟着提到 240px：两列仍是两列（345px/张），加宽不会把第 5 张顶成单独一行。
+ *    这两条与 ① 一样是纯 CSS 判据，删一行没人会发现，所以得有闸。原先那条
+ *    「恰好五张锁两列」的 :has() 判据已被下限取代（见下面的 not 那条）。
  */
 import { describe, expect, it } from "vitest";
 import { ruleBlock, strippedStyleSource } from "../utils/vue-source-reader";
@@ -38,12 +40,12 @@ describe("无书空态：主 CTA 提一档尺寸，次要那枚保持原样", ()
   });
 });
 
-describe("工作台恒五张卡：列宽下限 200px + 奇数张末张通栏", () => {
+describe("工作台恒五张卡：列宽下限 240px + 奇数张末张通栏", () => {
   const cards = ruleBlock(PANE, ".workbench-cards");
   const lastOdd = ruleBlock(PANE, ".workbench-cards > :last-child:nth-child(odd)");
 
-  it("列宽下限提到 200px：520px 内容宽下保持 2 列（255px/张），提示不再断成孤字行", () => {
-    expect(cards).toContain("repeat(auto-fit, minmax(200px, 1fr))");
+  it("列宽下限 240px：700px 工作台保持 2 列（345px/张），加宽不会跳成 3 列", () => {
+    expect(cards).toContain("repeat(auto-fit, minmax(240px, 1fr))");
   });
 
   it("奇数张时末张跨整列，收掉右侧空半屏；判的是奇偶不是「第 5 张」这个位置", () => {

@@ -264,6 +264,8 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
         primary: true
       },
       { needle: ".nav-subrow:hover", primary: true, shadow: ["--text-tertiary"] },
+      // 扩展组里的二级项也能是当前页（2026-11-27 加）：同一档 `--selected` 底，字色走正文级。
+      { needle: ".nav-subrow.is-active", primary: true },
       { needle: ".nav-row:hover", primary: true, shadow: ["--text-secondary"] },
       {
         needle: ".section-toggle:hover",

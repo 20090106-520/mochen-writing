@@ -218,6 +218,13 @@ html[data-platform="darwin"] .sidebar-brand-row {
   cursor: pointer;
 }
 
+/* 扩展组（2026-11-27）：三个二级入口原来各占一条一级行，左栏一级入口到九条，
+   章节树被压到折叠线以下。收成一条可折叠一级行后，组头仍读作「扩展」，
+   展开才露出技能库 / 插件 / 皮肤广场；组头的 chevron 与素材组同一套开合姿态。 */
+.extensions-nav .nav-group-body {
+  margin-top: 2px;
+}
+
 .nav-subrow > span:nth-child(2) {
   overflow: hidden;
   min-width: 0;
@@ -234,6 +241,17 @@ html[data-platform="darwin"] .sidebar-brand-row {
   color: var(--text-primary);
   /* 状态档底：箭头（`.nav-subrow-chevron`）是三级灰。判据见 appearance-surface-ladder.test.ts。 */
   --text-tertiary: var(--text-on-state);
+}
+
+/* 组内子项也可能「就是当前那一页」（扩展组里的技能库/插件/皮肤广场）：
+   与一级行同一档选中底、图标同一支 accent，否则组展开后看不出自己停在哪一格。 */
+.nav-subrow.is-active {
+  background: var(--selected);
+  color: var(--text-primary);
+}
+
+.nav-subrow.is-active svg {
+  color: var(--accent);
 }
 
 /* planned 子项仍带徽标（诚实标记没做完），但可点——点击打开占位说明（不再做死按钮）。 */

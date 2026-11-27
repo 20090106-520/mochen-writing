@@ -87,8 +87,9 @@ async function openBook(): Promise<void> {
       />
       <img v-else class="workbench-hero-art" :src="brandMark" alt="墨宸 AI 品牌图" width="118" />
       <div class="workbench-hero-text">
-        <h1>{{ agentLabel }}</h1>
-        <p class="workbench-lead">
+        <span v-if="hasBook" class="workbench-hero-eyebrow">{{ agentLabel }}</span>
+        <h1>{{ hasBook ? (book.meta?.title ?? agentLabel) : agentLabel }}</h1>
+        <p v-if="!hasBook" class="workbench-lead">
           说人话就行——它会自己读文档、给出逐条待审的改稿提案；你不点批准，它一个字也写不进作品目录。
         </p>
         <p class="workbench-quote">「{{ WORKBENCH_HERO_QUOTE }}」</p>
@@ -113,7 +114,7 @@ async function openBook(): Promise<void> {
         v-for="card in cards"
         :key="card.id"
         class="workbench-card"
-        :class="{ 'is-empty': card.target === null }"
+        :class="{ 'is-empty': card.target === null, 'is-primary': card.id === 'chief-write' }"
         type="button"
         :title="workbenchCardTitle(card)"
         @click="emit('pick', card.id)"
@@ -141,8 +142,14 @@ async function openBook(): Promise<void> {
     </div>
 
     <!-- 最近的作品（2026-10-21）：工作台不再只有「打开 / 新建」两个按钮——
-         写过哪几本、上一本叫什么，都摆在这里，点一本就切过去（同一份组件，左栏那份是 is-list）。 -->
-    <section v-if="book.recentBooks.length" class="workbench-recent" aria-label="最近的作品">
+         写过哪几本、上一本叫什么，都摆在这里，点一本就切过去（同一份组件，左栏那份是 is-list）。
+         2026-11-27：只在**没开书**时摆。开着书时左栏「我的作品」已经列出同一批书，
+         工作台再摆一遍会占掉最后一张卡下面那一屏，点过去也还是同一本书。 -->
+    <section
+      v-if="!hasBook && book.recentBooks.length"
+      class="workbench-recent"
+      aria-label="最近的作品"
+    >
       <header class="workbench-recent-head">
         <strong>最近的作品</strong>
         <span>点一本就换过去</span>
@@ -150,20 +157,23 @@ async function openBook(): Promise<void> {
       <BookLibraryList variant="cards" />
     </section>
 
-    <!-- 能力清单：静态说明，不是对话项——本版没有「它先开口」这件事，所以不写时间戳。 -->
-    <section v-if="hasBook" class="workbench-intro">
-      <header class="workbench-intro-head">
+    <!-- 能力清单：静态说明，不是对话项——本版没有「它先开口」这件事，所以不写时间戳。
+         2026-11-27：改成默认收起的一句「墨宸 AI 能做什么」——
+         五张卡已经把入口摆全了，六条能力再摊开一遍只是把正文区往下推。 -->
+    <details v-if="hasBook" class="workbench-intro">
+      <summary class="workbench-intro-head">
         <span class="workbench-intro-mark">
           <img :src="brandMark" alt="" width="34" height="34" />
         </span>
-        <strong>墨宸 AI</strong>
-      </header>
+        <strong>墨宸 AI 能做什么</strong>
+        <AppIcon class="workbench-intro-chevron" name="chevron" :size="12" />
+      </summary>
       <p>我可以帮你做这些：</p>
       <ul class="workbench-capabilities">
         <li v-for="line in WORKBENCH_CAPABILITIES" :key="line">{{ line }}</li>
       </ul>
       <p>也可以直接在下面的输入区说一句。发出去之前，稿子一个字也不会动。</p>
-    </section>
+    </details>
 
     <div v-if="suggestions.length" class="workbench-suggestions" role="group" aria-label="建议指令">
       <button

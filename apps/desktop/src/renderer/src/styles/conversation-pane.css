@@ -267,6 +267,14 @@ html[data-platform="darwin"] .conversation-header {
   text-align: center;
 }
 
+/* 工作台是「这本书的仪表盘」，不是一行对话：520px 的对话阅读宽在 800px 中栏里
+   两侧各空 140px，五张卡只能排两列、书稿状态像被塞进一条竖缝。
+   只给工作台放宽到 700px（对话正文仍守 520 的阅读宽），卡片随之从 255 宽到 345；
+   窄窗时仍按 `calc(100% - 48px)` 让位，不会把中栏撑破。 */
+.conversation-empty:has(.book-workbench) {
+  width: min(700px, calc(100% - 48px));
+}
+
 .conversation-empty h1 {
   color: var(--text-primary);
   font-size: 1.571429rem;
@@ -292,6 +300,9 @@ html[data-platform="darwin"] .conversation-header {
   align-items: center;
   flex-direction: column;
   width: 100%;
+  /* 卡片在宽工作台上换三列（见文件下方 @container）：`.book-workbench` 是宽度容器，
+     断点只看工作台自己的 700px，不看整窗——右栏开合时中栏变宽变窄都不会误判。 */
+  container-type: inline-size;
 }
 
 .workbench-hero {
@@ -337,11 +348,22 @@ html[data-platform="darwin"] .conversation-header {
   flex: 1 1 auto;
 }
 
+.workbench-hero-eyebrow {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text-tertiary);
+  font-size: 0.714286rem;
+  letter-spacing: 0.04em;
+}
+
 /* 有书时正文栏的换行基准（见 .workbench-hero flex-wrap 那条）：160px 是标题
    「墨宸·主笔」一行放得下的最小宽；放不下时整段落到品牌图下面。
-   无书时 hero 是 column 布局，flex-basis 会变成高度，所以只对带书那种生效。 */
+   无书时 hero 是 column 布局，flex-basis 会变成高度，所以只对带书那种生效。
+   2026-11-27：同一块也是「书的首屏」，标题换成书名、正文本地左对齐——
+   原先 h1 读 agentLabel 且整块居中，顶栏已经报过同一个名字，书本身反倒没有位置。 */
 .workbench-hero:not(.is-no-book) .workbench-hero-text {
   flex: 1 1 160px;
+  text-align: left;
 }
 
 /* 2026-10-23 窄窗走查（1000 CSS、三栏全开，中栏 ~300px）：这段 54 字的提示会落成
@@ -453,6 +475,25 @@ html[data-platform="darwin"] .conversation-header {
   gap: 8px;
   color: var(--text-primary);
   font-size: 0.857143rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+/* summary 的默认三角在 Chromium 是 ::-webkit-details-marker；不摘掉的话
+   它和右端那枚 chevron 会并排出现两枚箭头。 */
+.workbench-intro-head::-webkit-details-marker {
+  display: none;
+}
+
+.workbench-intro-chevron {
+  margin-left: auto;
+  color: var(--text-tertiary);
+  transform: rotate(0);
+  transition: transform var(--dur-control) ease;
+}
+
+.workbench-intro[open] .workbench-intro-chevron {
+  transform: rotate(90deg);
 }
 
 .workbench-intro-mark {
@@ -502,27 +543,40 @@ html[data-platform="darwin"] .conversation-header {
 
 .workbench-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 10px;
   width: 100%;
-  margin-top: 22px;
+  margin-top: 20px;
 }
 
 /* 恒五张卡（真身 utils/workbench-state.ts 的 WORKBENCH_CARD_LABELS）的收口，
-   2026-10-15 按设计稿优化稿落地，守卫 workbench-cta-emphasis.test.ts：
-   ① 上面那条 auto-fit 的列宽下限 148 → 200px。容器是 .conversation-empty 的
-      min(520px, calc(100% - 48px))（同文件 204 行），520px 宽时 148px 下限让 auto-fit 排 3 列、
-      每张 167px，「打开当前章，预填一句改稿指令，再交给你逐条审批。」被断成三行、末行只剩
-      「批。」——孤字行。200px 让这一档排 2 列（255px/张）。**别写「窗口变宽就加列」**：
-      520 那个上限先到，实测 1440/1600/1920 三档视口都是 255px 255px，永远两列。
-   ② 奇数张时末张跨整列，收掉「最后一行只剩一张、右侧空半屏」。在两列档它正好补满 520px。
+   2026-10-15 按设计稿优化稿落地，2026-11-27 随工作台加宽再校一次；守卫
+   workbench-cta-emphasis.test.ts：
+   ① auto-fit 的列宽下限 200 → 240px。工作台容器从 520 放宽到 700px
+      （见 `.conversation-empty:has(.book-workbench)`），240px 下限让这一档仍排 2 列
+      （345px/张），不会因为加宽就跳成 3 列、第 5 张再单独跨行。
+      520px 档（窄窗或以后收窄）也仍是 2 列（255px/张）——两档都不出孤字行。
+   ② 奇数张时末张跨整列，收掉「最后一行只剩一张、右侧空半屏」。在两列档它正好补满整行。
       判的是奇偶不是位置：卡片数变偶数时规则自动失效，将来加到七张也一样收口。
       窄到 auto-fit 退成单列时（窗口最小档 1000×680，容器收到 260px）1/-1 是空操作，不会拉变形。
    这两条取代了原先「:has(> :nth-child(5)):not(:has(> :nth-child(6))) 锁两列」——
-   列数改由 ① 的下限决定，不必再按张数钉一次；两套并存时窄栏那档会互相打架
-   （200px 下限让 auto-fit 自己决定列数，:has() 会在同一批元素上再强按一次）。 */
+   列数改由 ① 的下限决定，不必再按张数钉一次；两套并存时窄栏那档会互相打架。 */
 .workbench-cards > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
+}
+
+/* 700px 工作台：五张卡从 2×3 行改成 3+2 两行，书稿状态不再被第五张卡挤到输入卡底下。
+   604px（1440 窗口、右栏开着时的实际内容宽）也走三列：每张 194px 仍大于旧下限，
+   而两列在那里会排成三行、第五张正好落进输入卡。末张仍收口，但不再通栏，
+   改成占后两列补满第二行。520px 及以下走上面的两列规则，行为不变。 */
+@container (min-width: 600px) {
+  .workbench-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .workbench-cards > :last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
 }
 
 .workbench-card {
@@ -542,6 +596,17 @@ html[data-platform="darwin"] .conversation-header {
     background-color var(--dur-fast) var(--ease-out-soft),
     box-shadow var(--dur-fast) var(--ease-out-soft),
     transform var(--dur-fast) var(--ease-out-soft);
+}
+
+/* 五张卡不是五件并列的事：主笔创作是这本书的主路径，其余是资料维护。
+   给它一档浅 accent 边与底，扫一眼就知道先点哪张；hover/disabled 仍走原来的状态档。 */
+.workbench-card.is-primary {
+  border-color: color-mix(in srgb, var(--focus) 34%, var(--theme-line));
+  background: color-mix(in srgb, var(--focus) 6%, var(--surface-card));
+}
+
+.workbench-card.is-primary .workbench-card-icon {
+  background: color-mix(in srgb, var(--focus) 22%, transparent);
 }
 
 .workbench-card-icon {

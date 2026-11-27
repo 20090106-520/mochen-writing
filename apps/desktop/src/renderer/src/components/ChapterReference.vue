@@ -40,7 +40,12 @@ const book = useBookStore();
 const bible = useStoryBibleStore();
 const checklist = useSubmissionChecklistStore();
 const checkAnchor = ref<HTMLElement>();
-const collapsed = ref(false);
+/**
+ * 默认收起（2026-11-27 整体 UI 收口）：这一条原先一进来就摊开四块正文，
+ * 右栏 530px 里正文要等它让出 ~170px 才露头；写作时它是「随手可查」的参考，
+ * 不是必须先读的正文。收起后只留一行「本章参考 / 体检」，点开仍看到同一份数据。
+ */
+const collapsed = ref(true);
 const lookup = ref<OutlineLookup>({ kind: "none" });
 const searching = ref(false);
 /** 换章 / 换书时的竞态闸门：只有最后一次发起的读取能落地。 */
