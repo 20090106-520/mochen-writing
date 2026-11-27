@@ -530,6 +530,7 @@ function switchMode(next: RightPaneMode): void {
           @click="emit('collapse')"
         >
           <AppIcon name="panel-right" :size="18" />
+          <span class="chat-reopen-label">对话</span>
         </button>
       </div>
     </header>
@@ -539,7 +540,6 @@ function switchMode(next: RightPaneMode): void {
       @pick="pickReview"
       @close="reviewMenuOpen = false"
     />
-
     <ChangeHistoryPanel
       v-if="changeHistoryOpen && changeHistoryAnchor"
       :anchor="changeHistoryAnchor"

@@ -558,7 +558,10 @@ function onTemplateApply(text: string): void {
            编辑器已经不在右栏了，再拿 rightCollapsed 判它就会整片消失。 -->
       <DocumentPane
         v-if="(!rightCollapsed || writingInCenter) && centerView === 'chat'"
-        :class="{ 'is-center-pane': writingInCenter }"
+        :class="{
+          'is-center-pane': writingInCenter,
+          'is-chat-collapsed': writingInCenter && rightCollapsed
+        }"
         @collapse="layout.togglePane('right')"
       />
 

@@ -64,6 +64,8 @@ describe("5-㉝ · 左栏恒定，右栏不跟，这一处占中栏+右栏一整
     expect(app).toContain(
       "<DocumentPane\n        v-if=\"(!rightCollapsed || writingInCenter) && centerView === 'chat'\""
     );
+    // 右栏收起时编辑器栏头那枚钮才露出「对话」两个字；这个 class 是开关。
+    expect(app).toContain("'is-chat-collapsed': writingInCenter && rightCollapsed");
     expect(app).toContain(
       "<CenterColumn\n        v-if=\"centerView === 'chat' && (!writingInCenter || !rightCollapsed)\""
     );

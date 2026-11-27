@@ -317,6 +317,12 @@ describe("DocumentPane · 文案与计数口径都下沉 utils/（修复轮 F1/F
       ".editor-pane.is-center-pane .editor-collapse-button"
     );
     expect(paneTemplate).toContain('aria-label="显示或隐藏右侧栏"');
+    // 光一个图标不够：右栏收起时这枚钮要露出「对话」两个字，否则就是
+    // 「对话的地方没有了」——按钮在，人却认不出它是入口。
+    expect(paneTemplate).toContain('class="chat-reopen-label"');
+    expect(strippedStyleSource("editor-pane.css")).toContain(
+      ".editor-pane.is-chat-collapsed .editor-collapse-button .chat-reopen-label"
+    );
   });
 });
 
