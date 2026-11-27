@@ -268,15 +268,16 @@ describe("5-㉓ ③ 上下文条：副文缩，不许溢出画到下一枚身上
     }
   });
 
-  it("中等宽度那一档只退「屏上已有第二份」的两段字，整枚控件一枚不藏", () => {
+  it("中等宽度那一档只退「屏上已有第二份」的副文，档案名与整枚控件都留着", () => {
     const step = containerStep(
       CARD,
       "@container composer (max-width: 800px)",
-      ".composer-profile-context > strong"
+      ".composer-doc-context .doc-context-kind"
     );
-    // 档案名在对话栏顶上、文档的「章节 · N 字」在页脚，两处都是第二份。
+    // 2026-11-27：书/稿两枚已从绑定条删除，档案是唯一可切控件——
+    // 档案名在窄档也必须看得见（此前它被一起藏掉，只剩一枚 bot 图标，认不出）。
     expect(step).toMatch(/\.composer-doc-context \.doc-context-kind\s*\{[^}]*display:\s*none/s);
-    expect(step).toMatch(/\.composer-profile-context > strong\s*\{[^}]*display:\s*none/s);
+    expect(step).not.toMatch(/\.composer-profile-context > strong\s*\{[^}]*display:\s*none/s);
     // 整枚胶囊（控件）仍然不许藏：`.composer-context-item { display: none }` 必须不出现。
     expect(step).not.toMatch(/\.composer-context-item\s*\{[^}]*display:\s*none/s);
   });

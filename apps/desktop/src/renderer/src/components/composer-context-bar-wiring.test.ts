@@ -70,6 +70,15 @@ describe("挂载点 · 条住在输入面的第一排（不再是一张浮在卡
     expect(m).not.toContain(" title=");
   });
 
+  it("书 / 稿两枚无字图标不再显形，档案名在绑定条里始终可读", () => {
+    const css = styleSource("agent-pane.css");
+    expect(css).toMatch(
+      /\.composer-book-context,\s*\.composer-doc-context\s*\{[^}]*display:\s*none/s
+    );
+    // 档案名不许再被窄档藏掉——只剩一枚 bot 图标就是「认不出是什么」。
+    expect(css).not.toMatch(/\.composer-profile-context > strong\s*\{[^}]*display:\s*none/s);
+  });
+
   it("CenterColumn 把六项条件收进 messagesEmpty 一个 computed，两个消费者共用", () => {
     const center = templateSource(CENTER);
     const script = scriptSource(CENTER);

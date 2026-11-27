@@ -2570,14 +2570,15 @@ html[data-platform="darwin"] .conversation-pane {
    阈值 800 是量出来的：1600 CSS 那屏逐段量到自然宽合计 724（书 89 / 文档 266 / 档案 119 /
    计量 132 / 阶段 85 + 间隙 32 + 内边距 20）；可用宽 = 容器 - 28（bar 外边距）- 20（内边距），
    所以临界容器 = 772，取 800 留 28px 余量。改之前先按这组数复量，别直接调数值。 */
-/* 2026-11-27 用户裁定「绑定条太大、不像对话框里的东西」：
-   书名 / 文档名 / 档案名在顶栏「主上下文」、页脚字数里都已有第二份，
-   绑定条不再重复第二遍——只留图标 + 可点热区，完整名字仍在 title / aria-label。
-   窄档下面的 800px 规则保留为兜底（真到 600 以下时连「章节 · N 字」也退场）。 */
-.composer-book-context > strong,
-.composer-doc-context > strong,
-.composer-doc-context .doc-context-kind,
-.composer-profile-context > strong {
+/* 2026-11-27 用户裁定：绑定条上那三枚无字图标（书 / 稿 / 档案）挤成一排、
+   认不出是什么。书与稿在顶栏「主上下文」已有第二份，文档解绑在右栏标签的 × 上，
+   所以这两枚不再出现在绑定条；档案是唯一可切的控件，保留文字「墨宸 · 主笔」。 */
+.composer-book-context,
+.composer-doc-context {
+  display: none;
+}
+
+.composer-doc-context .doc-context-kind {
   display: none;
 }
 
@@ -2589,10 +2590,6 @@ html[data-platform="darwin"] .conversation-pane {
   }
 
   .composer-doc-context .doc-context-kind {
-    display: none;
-  }
-
-  .composer-profile-context > strong {
     display: none;
   }
 
