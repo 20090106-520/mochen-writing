@@ -286,14 +286,18 @@ html[data-platform="darwin"] .conversation-header {
 }
 
 .chapter-chat-eyebrow {
-  color: var(--text-tertiary);
+  color: color-mix(in srgb, var(--accent) 58%, var(--text-secondary));
   font-size: 0.785714rem;
   letter-spacing: 0.04em;
 }
 
 .chapter-chat-empty h1 {
   margin: 0;
+  color: var(--text-primary);
+  font-family: var(--editor-font);
   font-size: 1.714286rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1.2;
 }
 
