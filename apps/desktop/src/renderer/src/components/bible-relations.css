@@ -243,6 +243,54 @@
   stroke-dasharray: 4 4;
 }
 
+/* 箭头只画单向关系；双向合并边不画，免得指错人。 */
+.bible-relations-arrow-head {
+  fill: var(--accent, #4a76c4);
+}
+
+.bible-relations-edge-tag {
+  pointer-events: none;
+}
+
+.bible-relations-edge-tag-bg {
+  fill: var(--dropdown-bg, #1e1e2a);
+  stroke: color-mix(in srgb, var(--accent, #4a76c4) 28%, transparent);
+  stroke-width: 1;
+}
+
+.bible-relations-edge-tag-text {
+  fill: var(--text-secondary, #999);
+  font-size: 0.642857rem;
+  font-weight: 500;
+}
+
+.bible-relations-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  align-items: center;
+  color: var(--text-muted, #777);
+  font-size: 0.714286rem;
+  line-height: 1.5;
+}
+
+.bible-relations-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bible-relations-legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent, #4a76c4);
+}
+
+.bible-relations-legend-secret {
+  color: var(--text-muted, #777);
+}
+
 .bible-relations-node circle {
   fill: var(--dropdown-bg, #1e1e2a);
   stroke: var(--border, rgba(255, 255, 255, 0.1));

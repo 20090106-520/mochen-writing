@@ -351,16 +351,16 @@ describe("关系组 · 故事圣经体检里还欠着的冲突", () => {
     text: "「林夜」与「夜莺」共用称呼「夜哥」，正文里分不清。"
   };
 
-  it("体检冲突进组：主行是主人卡，副行说冲突，右格是冲突类型", () => {
+  it("体检冲突进组：主行是主人卡 + 冲突类型，副行说冲突，右格是动作", () => {
     const groups = workItemGroups(
       inputOf({ relationAudit: relationReportOf({ issues: [issue] }) })
     );
     const group = groups.find((g) => g.id === "relations");
     expect(group).toBeDefined();
     expect(group!.rows[0]).toMatchObject({
-      title: "林夜",
+      title: "林夜 · 称呼撞车",
       detail: issue.text,
-      meta: "称呼撞车",
+      meta: "去改",
       hint: issue.text,
       disabled: false,
       current: false,
@@ -377,9 +377,9 @@ describe("关系组 · 故事圣经体检里还欠着的冲突", () => {
       })
     );
     const row = groups.find((g) => g.id === "relations")!.rows[0]!;
-    expect(row.title).toBe("夜莺");
+    expect(row.title).toBe("夜莺 · 孤立人物");
     expect(row.detail).toBe(RELATION_ISOLATED_LABEL);
-    expect(row.meta).toBe("孤立人物");
+    expect(row.meta).toBe("去补");
     expect(row.target).toEqual({ kind: "bible", entryId: "c3" });
   });
 

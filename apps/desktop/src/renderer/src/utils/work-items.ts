@@ -208,10 +208,12 @@ function relationRows(input: WorkItemInput): WorkItemRow[] {
   const issueRows = report.issues.map((issue) => ({
     id: `relation:${issue.key}`,
     group: "relations" as const,
-    icon: "info" as const,
-    title: issue.ownerTitle,
+    icon: "user" as const,
+    // 主行先说「哪张卡 + 哪种冲突」，副行才是完整冲突句。
+    // 体检里同一个人可能占两三行；只把主人名当标题，扫过去三行都一样。
+    title: `${issue.ownerTitle} · ${RELATION_AUDIT_LABELS[issue.kind]}`,
     detail: issue.text,
-    meta: RELATION_AUDIT_LABELS[issue.kind],
+    meta: "去改",
     hint: issue.text,
     disabled: false,
     current: false,
@@ -220,10 +222,10 @@ function relationRows(input: WorkItemInput): WorkItemRow[] {
   const isolatedRows = report.isolated.map((entry) => ({
     id: `relation:isolated:${entry.id}`,
     group: "relations" as const,
-    icon: "info" as const,
-    title: entry.title,
+    icon: "user" as const,
+    title: `${entry.title} · 孤立人物`,
     detail: RELATION_ISOLATED_LABEL,
-    meta: "孤立人物",
+    meta: "去补",
     hint: "这张人物卡还没有写任何关系，也没有别的人物指向他。",
     disabled: false,
     current: false,

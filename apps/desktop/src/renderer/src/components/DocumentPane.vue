@@ -747,13 +747,14 @@ function switchMode(next: RightPaneMode): void {
         v-html="previewHtml"
       />
       <!-- eslint-enable vue/no-v-html -->
-
       <!-- 空态：没打开文稿时这一格是空的，但要说清「去哪点」，
            而不是摆一个空输入框让人以为是自己写空了。 -->
       <p v-if="mode === 'manuscript' && bodyState === 'empty'" class="editor-empty">
-        {{ EDITOR_EMPTY_HINT }}
+        {{ EDITOR_EMPTY_HINT
+        }}<button class="editor-empty-collapse" type="button" @click="emit('collapse')">
+          收起这一栏
+        </button>
       </p>
-
       <!-- 浏览态（只做文本展示，无编辑/预览切换） -->
       <article v-if="mode === 'browse'" class="document-preview transient-scrollbar">
         <p v-if="!browseDoc" class="document-preview-empty">

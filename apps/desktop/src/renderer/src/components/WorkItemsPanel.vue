@@ -161,7 +161,7 @@ async function open(row: WorkItemRow): Promise<void> {
           <li v-for="row in group.rows" :key="row.id">
             <button
               class="work-items-row"
-              :class="{ 'is-current': row.current }"
+              :class="{ 'is-current': row.current, 'is-relation': row.group === 'relations' }"
               type="button"
               :disabled="row.disabled"
               :title="row.hint"

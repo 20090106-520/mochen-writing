@@ -984,6 +984,25 @@ html[data-theme="dark"] .document-editor:focus-visible {
   text-align: center;
 }
 
+/* 空态也给人一条退路：这一栏本来就没内容时，点一下就能把宽度还给中栏。 */
+.editor-empty-collapse {
+  display: block;
+  margin: 10px auto 0;
+  padding: 4px 10px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary, #999);
+  font: inherit;
+  font-size: 0.785714rem;
+  cursor: pointer;
+}
+
+.editor-empty-collapse:hover {
+  border-color: var(--accent, #4a76c4);
+  color: var(--text-primary, #e8e8e8);
+}
+
 /* ── Markdown 预览区样式（dark 主题） ─────────────────────────── */
 /* 批次 5-㉓：`overflow-wrap: break-word` 与 textarea 的 Chromium UA 默认值同名同值。
    不写这一条时两面不是一回事：textarea 由 UA 断长词，预览面断不了——

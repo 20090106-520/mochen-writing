@@ -169,7 +169,8 @@ describe("关系图摆位：中心图与全 Cast 图（2026-11-26）", () => {
     expect(graph.edges).toHaveLength(2);
     expect(graph.edges.find((edge) => edge.to === "c3")).toMatchObject({
       label: "对手",
-      known: false
+      known: false,
+      arrow: true
     });
     expect(graph.nodes.find((node) => node.key === "c3")?.archived).toBe(true);
   });
@@ -206,7 +207,23 @@ describe("关系图摆位：中心图与全 Cast 图（2026-11-26）", () => {
     const graph = relationGraphOf([a, b], null);
     expect(graph.nodes).toHaveLength(2);
     expect(graph.edges).toHaveLength(1);
-    expect(graph.edges[0]).toMatchObject({ label: "盟友", known: false });
+    expect(graph.edges[0]).toMatchObject({ label: "盟友", known: false, arrow: false });
+  });
+
+  it("全 Cast 图里只写一边的关系保留方向：箭头从写字的人指向对象", () => {
+    const a = entry({
+      id: "a",
+      title: "甲",
+      relations: [{ targetId: "b", kind: "mentor", known: true }]
+    });
+    const b = entry({ id: "b", title: "乙" });
+    const graph = relationGraphOf([a, b], null);
+    expect(graph.edges[0]).toMatchObject({
+      from: "a",
+      to: "b",
+      label: "师承",
+      arrow: true
+    });
   });
 
   it("一个人物都没有关系 ⇒ 空图，不造节点", () => {

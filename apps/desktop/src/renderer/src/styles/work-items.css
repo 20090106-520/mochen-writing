@@ -169,6 +169,30 @@
   font-size: 0.785714rem;
 }
 
+/* 关系行：冲突句才是要读的东西，允许两行再省略；
+   主行已带冲突类型，右格只留「去改/去补」，不再和主行重复。 */
+.work-items-row.is-relation {
+  align-items: start;
+  min-height: 44px;
+}
+
+.work-items-row.is-relation .work-items-copy {
+  gap: 1px;
+}
+
+.work-items-row.is-relation .work-items-detail {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
+}
+
+.work-items-row.is-relation .work-items-meta {
+  padding-top: 1px;
+}
+
 .work-items-meta {
   flex: 0 0 auto;
   color: var(--text-tertiary);

@@ -162,7 +162,9 @@ describe("R3 · 会话行的可点性走现成那一份", () => {
 
   it("正在看的那一条亮着（照参照面板那份「当前项亮着」），点了是原地不动", () => {
     const m = markup();
-    expect(m).toContain(":class=\"{ 'is-current': row.current }\"");
+    expect(m).toContain(
+      ":class=\"{ 'is-current': row.current, 'is-relation': row.group === 'relations' }\""
+    );
     expect(scriptSource(PANEL)).toContain("if (row.current) return;");
     // 当前项亮着用的底色是**选中档**，不是 hover 档（两者深浅不同，别混）。
     expect(ruleBlock(styleSource(CSS), ".work-items-row.is-current")).toContain(

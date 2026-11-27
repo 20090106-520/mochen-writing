@@ -34,6 +34,8 @@ export interface RelationEdge {
   label: string;
   /** 任一条写的是「对方不知情」⇒ 虚线。 */
   known: boolean;
+  /** 单向关系画箭头；两边都写了的合并边不画，免得箭头自相矛盾。 */
+  arrow?: boolean;
   change?: string;
   /** 阶段生效时给：「从第 3 章起」；图在标题里说清它不是基础写法。 */
   fromLabel?: string;
@@ -112,6 +114,7 @@ function graphOfCharacter(
       kinds,
       label: shortEdgeLabel(kinds),
       known: rowsOfTarget.every((row) => row.state.known),
+      arrow: true,
       ...(change === undefined ? {} : { change }),
       ...(fromLabel === undefined ? {} : { fromLabel })
     });
@@ -129,6 +132,11 @@ function graphOfCast(all: readonly BibleEntry[], chapter?: RelationChapter): Rel
       b: string;
       kinds: Set<BibleRelationKind>;
       known: boolean;
+      /** 第一次看到这条关系是谁写的、写给谁：全 Cast 图的箭头要按这个方向画。 */
+      fromId: string;
+      toId: string;
+      /** 两边都写了（A→B 与 B→A 都在盘上）：合并成无向边，不再挑一边当箭头。 */
+      bothWays: boolean;
       change?: string;
       fromLabel?: string;
     }
@@ -145,8 +153,12 @@ function graphOfCast(all: readonly BibleEntry[], chapter?: RelationChapter): Rel
         a: ordered[0]!,
         b: ordered[1]!,
         kinds: new Set(),
-        known: true
+        known: true,
+        fromId: entry.id,
+        toId: target.id,
+        bothWays: false
       };
+      if (pair.fromId === target.id && pair.toId === entry.id) pair.bothWays = true;
       pair.kinds.add(row.state.kind);
       pair.known = pair.known && row.state.known;
       if (pair.change === undefined && row.state.note !== undefined) {
@@ -183,11 +195,13 @@ function graphOfCast(all: readonly BibleEntry[], chapter?: RelationChapter): Rel
   const edges: RelationEdge[] = [...pairs.values()]
     .filter((pair) => keys.has(pair.a) && keys.has(pair.b))
     .map((pair) => ({
-      from: pair.a,
-      to: pair.b,
+      // 单向关系按「谁写的」画箭头；两边都写了就回到无向边。
+      from: pair.bothWays ? pair.a : pair.fromId,
+      to: pair.bothWays ? pair.b : pair.toId,
       kinds: [...pair.kinds],
       label: shortEdgeLabel([...pair.kinds]),
       known: pair.known,
+      arrow: !pair.bothWays,
       ...(pair.change === undefined ? {} : { change: pair.change }),
       ...(pair.fromLabel === undefined ? {} : { fromLabel: pair.fromLabel })
     }));
