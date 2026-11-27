@@ -242,11 +242,11 @@ html[data-theme] .composer-wrap {
   );
 }
 
-/* #113c 绑定条显形了（三件套自 Task 14 起零消费者，今天接上 ComposerContextBar）。几何与透明度照 deepwrite styles.css:2497-2498 原值，只把他的 rgba(25,28,31,.04) 换成主题前景色的
-    color-mix——卡片分段有「零色值字面量」硬门禁，本仓所有浅阴影都是这么落的。 */
+/* 2026-11-27 绑定条住进输入卡第一排：不再是一块浮在卡上的底，
+   卡面由 .composer-input-surface 统一给；这里只留一条发丝分隔线。 */
 html[data-theme] .composer-context-bar {
-  background: var(--surface-muted);
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--theme-foreground) 4%, transparent);
+  background: transparent;
+  box-shadow: none;
 }
 
 html[data-theme] .composer-context-item > svg {

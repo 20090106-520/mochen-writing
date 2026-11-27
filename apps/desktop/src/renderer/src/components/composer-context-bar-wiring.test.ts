@@ -49,13 +49,14 @@ function tagOf(classNeedle: string): string {
   return new RegExp(`<button[\\s\\S]*?${classNeedle}[\\s\\S]*?</button>`).exec(m)?.[0] ?? "";
 }
 
-describe("挂载点 · 条住在 .composer 的第一个子节点（照他的 v-if=messagesEmpty 位置）", () => {
+describe("挂载点 · 条住在输入面的第一排（不再是一张浮在卡上的独立小条）", () => {
   it("ComposerBox 只交出可见性与忙态，不自行判定线程空不空", () => {
     const m = templateSource(COMPOSER);
     const bar = m.indexOf("<ComposerContextBar");
     const surface = m.indexOf('class="composer-input-surface"');
     expect(bar).toBeGreaterThan(-1);
-    expect(surface).toBeGreaterThan(bar);
+    expect(surface).toBeGreaterThan(-1);
+    expect(bar, "绑定条必须住进输入卡内部，不能又浮在卡上方").toBeGreaterThan(surface);
     expect(m).toContain('<ComposerContextBar v-if="contextBarVisible" :running="running" />');
     expect(scriptSource(COMPOSER)).toContain("contextBarVisible: boolean");
     // 可见性只能是 prop：组件里没有第二份「线程空」判据。
@@ -259,17 +260,18 @@ describe("裁定 R2 · 阶段查表全仓只留 composer-context.ts 一份", () 
 });
 
 describe("样式硬门禁 · 几何与色值都走同一份真身", () => {
-  it("绑定条不再向下叠：自在宽、44 高、与输入卡留 8px", () => {
+  it("绑定条住进卡内第一排：整卡宽、40 高、与输入行共用一圈描边", () => {
     const pane = cardSection("agent-pane.css");
     const bar = ruleBlock(pane, ".composer-context-bar");
     for (const value of [
       "gap: 8px",
-      "width: fit-content",
-      "max-width: min(calc(100% - 28px), 760px)",
-      "min-height: 44px",
-      "margin: 0 auto 8px",
-      "padding: 4px 10px",
-      "border-radius: 20px"
+      "width: 100%",
+      "max-width: none",
+      "min-height: 40px",
+      "margin: 0",
+      "padding: 4px 12px",
+      "border-bottom: 1px solid var(--line-soft)",
+      "border-radius: 16px 16px 0 0"
     ]) {
       expect(bar, `.composer-context-bar 缺 ${value}`).toContain(value);
     }
@@ -311,11 +313,11 @@ describe("样式硬门禁 · 几何与色值都走同一份真身", () => {
     }
   });
 
-  it("底色与阴影住在 theme-runtime.css（卡片分段零色值字面量的门禁因此照样绿）", () => {
+  it("底色透明、阴影收掉：卡面只有一层，不再多一块浮起来的底", () => {
     const theme = styleSource("theme-runtime.css");
     const bar = ruleBlock(theme, "html[data-theme] .composer-context-bar");
-    expect(bar).toContain("background: var(--surface-muted)");
-    expect(bar).toContain("box-shadow:");
+    expect(bar).toContain("background: transparent");
+    expect(bar).toContain("box-shadow: none");
     expect(bar).not.toMatch(/rgba?\(/);
     expect(bar).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(countNeedle("html[data-theme] .composer-context-item >", theme)).toBe(2);

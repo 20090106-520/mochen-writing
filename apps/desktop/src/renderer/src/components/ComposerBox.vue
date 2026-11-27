@@ -520,9 +520,6 @@ function submit(): void {
       </div>
     </div>
     <div class="composer" :class="{ 'is-disabled': running }">
-      <!-- #113c 对齐 deepwrite 的挂载点：绑定条是 .composer 的第一个孩子，住在输入面之上、卡片圆角之内，
-           且只在空线程时显形（他的 v-if="messagesEmpty"）。它自己读 store，这里只交出可见性与忙态。 -->
-      <ComposerContextBar v-if="contextBarVisible" :running="running" />
       <!-- 自动技能是这一轮真会发出去的东西，所以挂了哪几枚必须上屏、可一键管理（不是黑箱）。 -->
       <div v-if="autoHintVisible" class="composer-auto-skills" role="status">
         <AppIcon name="sparkles" :size="13" />
@@ -541,6 +538,9 @@ function submit(): void {
         @pointermove="onSurfacePointerMove"
         @pointerleave="onSurfacePointerLeave"
       >
+        <!-- 2026-11-27 用户裁定：绑定条和输入卡不再分成两层浮着的东西——
+             它住进输入面内部，作卡片的第一排；有书且线程空时才显形。 -->
+        <ComposerContextBar v-if="contextBarVisible" :running="running" />
         <!-- #106：行内引用菜单锚在这层 surface（它本就 position:relative），整卡宽、向上开——
              与 deepwrite 的 .composer-stack + .composer-reference-menu 同一形态（裁定 D4）。
              刻意不放进 .composer-toolbar-right：那是权限弹层的定位祖先，抢了它弹层就会跟着菜单跑。 -->
@@ -745,10 +745,10 @@ function submit(): void {
             </button>
           </div>
         </div>
-        <!-- 2026-11-09 参考图③＋用户裁定「要的是这样」：选择作品行收进卡内作**贴合底条**——
-             与输入面共用同一圈描边与圆角、一条发丝线分隔，读起来是一整块卡，
-             不再是「一张卡＋下面散着一行」。不开书时也在，所以没有 v-if。 -->
-        <ComposerProjectBar :running="running" />
+        <!-- 2026-11-27 用户裁定「对话框有点大」：开着书时不再在卡底另起一行
+             「选择作品」——那一行与卡顶的书名/文稿绑定条重复，平白多 45px。
+             没开书时它仍常驻（那正是最需要它的时刻）。 -->
+        <ComposerProjectBar v-if="!book.hasBook" :running="running" />
       </div>
     </div>
     <!-- 参考图里输入卡下方那一行胶囊快捷入口（都接真身，见 script 的 welcomeShortcuts）；

@@ -492,21 +492,22 @@ describe("输入区 · 按内容走，不留空带（2026-10-25）", () => {
  * 参考图那一层是「选择文件夹 / 本地 + 场景预设」；本仓只落**有真通路**的一半：
  * 新建作品 / 打开作品目录 / 最近作品。远程项目、不需要项目、场景预设都没有契约，
  * 一条都不编（编出来就是点了没反应的假控件）。
- * 两条反向钉：① 这一行常驻——不许挂 v-if，尤其不许借卡上方绑定条的显隐；
+ * 两条反向钉：① 有书时不再单起一行（那一行与卡顶绑定条重复，平白多 45px）；
+ *    只有没开书时才挂出来——那才是它最该出现的时刻；
  * ② 三个动作只许走既有入口，渲染层不许新开 IPC 或新数据字段。
  */
 describe("输入卡下方 · 选择作品一行（2026-11-09 参考图③）", () => {
   const BAR = "components/ComposerProjectBar.vue";
   const OPTIONS = "utils/composer-project.ts";
 
-  it("常驻在输入面之后：不挂 v-if，也不依赖卡上方绑定条", () => {
+  it("只有没开书时才挂在输入面里：有书时不再多占一行", () => {
     const m = markup();
     const surface = m.indexOf('class="composer-input-surface"');
     const row = m.indexOf("<ComposerProjectBar");
     expect(surface, "读不到 .composer-input-surface").toBeGreaterThan(-1);
     expect(row, "参考图③那一行没有挂进卡里").toBeGreaterThan(surface);
-    // 常驻 = 不开书时也在（那正是最需要它的时候）；挂 v-if 就会退回「只有开书后才看得见」。
-    expect(m).not.toContain("<ComposerProjectBar v-if");
+    // 有书时书/文稿已经由卡顶绑定条承担同一件事；再挂这一行就是两层重复。
+    expect(m).toContain('<ComposerProjectBar v-if="!book.hasBook" :running="running" />');
   });
 
   it("三个动作只走既有入口：新建作品 / 打开目录 / 最近作品", () => {

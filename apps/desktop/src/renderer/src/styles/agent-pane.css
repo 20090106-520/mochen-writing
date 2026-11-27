@@ -2369,16 +2369,16 @@ html[data-platform="darwin"] .conversation-pane {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* 2026-11-27 用户裁定「一移上去就有东西叠在一块」：
-     -15px 的下沿让绑定条压进了下面那行，20px 的下内边距又把那条深色底
-     铺到输入卡顶上——看上去就是“两层东西卡在一起”。
-     改成内容宽的自在条：不再拉满整栏，也不再向下伸手；上沿和输入卡留 8px。 */
-  width: fit-content;
-  max-width: min(calc(100% - 28px), 760px);
-  min-height: 44px;
-  margin: 0 auto 8px;
-  padding: 4px 10px;
-  border-radius: 20px;
+  /* 2026-11-27 用户裁定「两层东西卡在一起」：绑定条从「卡上方一阵
+     独立的小条」改为**输入卡的第一排**。宽度跟随卡面、不再自撑宽度，
+     与下面的输入行共用同一圈描边；不再自带 margin / 阴影 / 浮起。 */
+  width: 100%;
+  max-width: none;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 16px 16px 0 0;
 }
 
 .composer-context-item {
@@ -2609,6 +2609,15 @@ html[data-platform="darwin"] .conversation-pane {
      210px 的旧上限是在六枚全带文字时定的，这里只在中栏常用宽度放宽。 */
   .bible-brief-chip {
     max-width: 260px;
+  }
+}
+
+/* 输入卡回到 760 宽后，260 的旧上限仍会把「林夜、夜莺、苏晚（3 条）」
+   掐成「苏晚…」。701–800 这一档书/文稿已经只留图标，给本章带入 340，
+   六格合计仍落在卡内。 */
+@container composer (min-width: 701px) {
+  .bible-brief-chip {
+    max-width: 340px;
   }
 }
 
