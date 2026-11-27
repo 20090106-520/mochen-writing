@@ -108,18 +108,12 @@ describe("皮肤广场页 · 接线（.vue 零类型检查，只能读源码）"
     expect(app).toContain(
       `<ExtensionsPage v-else-if="centerView === 'skills' || centerView === 'plugins'" />`
     );
-    // 2026-11-27 换主区：有文稿时编辑器去中栏、对话退右栏；两栏的挂载条件因此带上
-    // writingInCenter，但“只在对话那条路上”这一条不变（皮肤广场不配分栏）。
-    expect(app).toContain(
-      `<DocumentPane\n        v-if="(!rightCollapsed || writingInCenter) && centerView === 'chat'"`
-    );
+    expect(app).toContain(`<DocumentPane\n        v-if="!rightCollapsed && centerView === 'chat'"`);
     expect(app).toMatch(
       /v-if="!rightCollapsed && centerView === 'chat'"\s*\n\s*class="pane-resizer pane-resizer-right"/
     );
-    // 皮肤广场换的是中栏那一格，对话栏仍只在 centerView 是 chat 时在。
-    expect(app).toContain(
-      `<CenterColumn\n        v-if="centerView === 'chat' && (!writingInCenter || !rightCollapsed)"`
-    );
+    // 皮肤广场换的是中栏那一格，CenterColumn 仍只在中栏是 chat 时在。
+    expect(app).toContain(`<CenterColumn\n        v-if="centerView === 'chat'"`);
   });
 
   /**
@@ -138,9 +132,8 @@ describe("皮肤广场页 · 接线（.vue 零类型检查，只能读源码）"
    */
   it("对话那条路上插件页与皮肤广场都不在 DOM 里（排除法写反过一次）", () => {
     const app = templateSource("App.vue");
-    // 正向：三页各自指名，且互斥。对话那格现在可能是 CenterColumn（无文稿）或 DocumentPane（写稿中），
-    // 两条条件都只读同一个 centerView==='chat'，技能库/皮肤广场不会跟过来。
-    expect(app).toContain(`v-if="centerView === 'chat' &&`);
+    // 正向：三页各自指名，且互斥。
+    expect(app).toContain(`v-if="centerView === 'chat'"`);
     expect(app).toContain(`v-else-if="centerView === 'skills' || centerView === 'plugins'"`);
     expect(app).toContain(`v-else-if="centerView === 'skins'"`);
     // 反向：任何「排除 skins 之外」式的写法都不许回来。
@@ -730,15 +723,20 @@ describe("第二刀 · 广场那句「外观页会说明是哪一套」说的是
     // 页面上不许出现 markdown 星号（`.vue` 的文本不是 markdown，星号会原样画出来）。
     expect(markup, "正文里出现 markdown 星号：页面会连星号一起显示").not.toContain("**");
   });
+
   it("多段说明之间的间距规则真的写了（六行贴排的短句读起来像表格）", () => {
     const css = strippedStyleSource("skin-gallery.css");
     expect(ruleBlock(css, ".skin-gallery-note + .skin-gallery-note")).toContain("margin-top:");
   });
 
   it("每句说明在源码里各占一行（prettier 一折行，屏幕上就多出一个半角空格）", () => {
-    /* 【为什么钉「不折行」】2026-10-08 真机量过：prettier 折行，折点被当真空格画出，
-       于是「搬的都是参数， 换上去」——源码没毛病，读起来像打错字。
-       逐句 `toContain` 抓不到，所以直接钉结构：任何一句说明源码里都不许句中断行。 */
+    /* 【为什么钉「不折行」这件事本身】
+       2026-10-08 真机量过一次：prettier 把 `<p>` 里的长中文按 printWidth 折行，
+       折点那个换行被浏览器当**真空格**画出来，于是屏幕上出现「搬的都是参数， 换上去」
+       「老用户盘上存着 那些四层取值」——源码看着没毛病，读起来像打错字。
+       逐句 `toContain` 抓不到它（它读的是拼起来的原文），所以这里直接钉结构：
+       **任何一句说明的源码里都不许出现「句中换行」**。哪天有人把两句合回一段长文，
+       这条会红在断句之前，而不是等下次真机才发现。 */
     const markup = templateSource("components/SkinGalleryPage.vue");
     const paragraphs = [...markup.matchAll(/<p class="skin-gallery-note">([\s\S]*?)<\/p>/g)];
     expect(paragraphs.length, "广场说明一句都没读到 —— 类名改了，这条守卫已经空转").toBeGreaterThan(

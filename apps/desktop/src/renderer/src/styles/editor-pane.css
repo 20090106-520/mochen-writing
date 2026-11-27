@@ -35,42 +35,6 @@
   background: var(--editor);
 }
 
-/* 写稿占中栏（2026-11-27）：编辑器换到第 2 格，边框跟着换到右侧——
-   它右边现在是对话栏，左侧则是固定的导航栏，左边框会把「导航 / 正文」切出一道不该有的线。
-   这一条只改落格与边框，不改编辑器自己的任何一行排版判断。 */
-.editor-pane.is-center-pane {
-  grid-column: 2;
-  border-right: 1px solid var(--line);
-  border-left: 0;
-}
-
-/* 写稿时右栏收起，栏头那枚钮把「对话」两个字露出来（2026-11-27 真机反馈：
-   只画一个面板图标，没人看得出它是把对话叫回来的入口——「对话的地方没有了」）。
-   右栏开着时仍只留图标，免得九个动作的宽度账被一个常驻长按钮打破。 */
-.editor-pane.is-chat-collapsed .editor-collapse-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  padding: 0 9px;
-  gap: 5px;
-}
-
-.chat-reopen-label {
-  display: none;
-  font-size: 0.857143rem;
-  white-space: nowrap;
-}
-
-.editor-pane.is-chat-collapsed .editor-collapse-button .chat-reopen-label {
-  display: inline;
-}
-
-/* 编辑器在中栏时，它右边是对话栏——这枚钮不再叫「收起文本内容栏」，
-   而是「显示或隐藏右侧栏」：收起来给正文让宽，点一下把对话栏叫回来。
-   2026-11-27 真机发现右栏收起后没有任何入口能重新展开（中栏那格整格卸掉），
-   所以这里不再隐藏它，只把它的话说对。 */
-
 /* 本章参考（W-03）：视图切换条之后、正文之前的那一行。 */
 .editor-pane > .chapter-brief {
   grid-row: 6;

@@ -456,7 +456,7 @@ onBeforeUnmount(() => chapterDrag.dispose());
           @click="layout.showWorkspace()"
         >
           <AppIcon name="house" :size="17" />
-          <span>{{ book.activeDocTab ? "写作" : "工作台" }}</span>
+          <span>工作台</span>
         </button>
 
         <!-- 【§174】作品工作项面板：左栏常驻的那一列，形态照 MiniMax Code 的会话列表，

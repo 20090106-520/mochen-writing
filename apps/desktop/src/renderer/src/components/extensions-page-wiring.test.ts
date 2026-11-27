@@ -59,16 +59,10 @@ describe("5-㉝ · 左栏恒定，右栏不跟，这一处占中栏+右栏一整
     // 用户在截图上单独框住右栏那一片：「这一片技能库和插件库，应该是不会有这个的。
     // 其他的地方正常有，那是正常的。这地方有，就不正常」。
     // 那一片（文稿 / 浏览 / 作品资料）是编辑器的配套设施，与技能库/插件无关。
-    // 2026-11-27 换主区：有文稿时编辑器去中栏、对话退右栏，所以条件里多了 writingInCenter；
-    // 但两栏仍只在对话那条路上挂，技能库/插件页依旧一整个页面。
     expect(app).toContain(
-      "<DocumentPane\n        v-if=\"(!rightCollapsed || writingInCenter) && centerView === 'chat'\""
+      "<DocumentPane\n        v-if=\"!rightCollapsed && centerView === 'chat'\""
     );
-    // 右栏收起时编辑器栏头那枚钮才露出「对话」两个字；这个 class 是开关。
-    expect(app).toContain("'is-chat-collapsed': writingInCenter && rightCollapsed");
-    expect(app).toContain(
-      "<CenterColumn\n        v-if=\"centerView === 'chat' && (!writingInCenter || !rightCollapsed)\""
-    );
+    expect(app).toContain("<CenterColumn\n        v-if=\"centerView === 'chat'\"");
     /* 5-㊵ 改钉：这一条从 `<ExtensionsPage v-if="centerView !== 'skins'" />` 改成
        `v-else-if="centerView === 'skills' || centerView === 'plugins'"`。
 

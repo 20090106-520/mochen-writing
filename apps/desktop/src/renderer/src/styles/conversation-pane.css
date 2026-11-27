@@ -44,13 +44,6 @@
   background: var(--surface-main);
 }
 
-/* 对话退到右栏（2026-11-27「写稿占中栏」）：换到第 3 格，左边补一条分隔线。
-   与 `.editor-pane.is-center-pane` 是同一对调的两半，改一处忘一处会同时出现两条边框或一条都没有。 */
-.conversation-pane.is-right-pane {
-  grid-column: 3;
-  border-left: 1px solid var(--line);
-}
-
 html[data-platform="darwin"] .conversation-pane {
   grid-template-rows: 52px minmax(0, 1fr) auto;
 }
@@ -280,23 +273,6 @@ html[data-platform="darwin"] .conversation-header {
    窄窗时仍按 `calc(100% - 48px)` 让位，不会把中栏撑破。 */
 .conversation-empty:has(.book-workbench) {
   width: min(700px, calc(100% - 48px));
-}
-
-/* 对话退到右栏后的空线程（2026-11-27）：不再摆整张工作台，只留一句落点说明。
-   530px 的副栏里这句要能自己站住，不靠标题也不靠卡片。 */
-.aside-empty-hint {
-  max-width: 300px;
-  margin: 0 auto;
-  color: var(--text-secondary);
-  font-size: 0.928571rem;
-  line-height: 1.8;
-  text-align: left;
-}
-
-/* 副栏空线程的追问建议：不铺满整宽，从左端起读；与工作台那排共用同一枚胶囊。 */
-.aside-suggestions {
-  justify-content: flex-start;
-  margin-top: 18px;
 }
 
 .conversation-empty h1 {

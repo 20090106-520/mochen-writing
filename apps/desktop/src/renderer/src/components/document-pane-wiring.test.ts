@@ -309,21 +309,6 @@ describe("DocumentPane · 文案与计数口径都下沉 utils/（修复轮 F1/F
     expect(header).not.toContain("saveStateText");
     expect(header).not.toContain("save-state");
   });
-
-  // 写稿占中栏后，对话栏收起时 CenterColumn 整格卸掉；编辑器栏头这枚钮
-  // 是唯一能把对话叫回来的入口，所以它在中栏不许被 display:none 藏掉。
-  it("中栏编辑器仍留着右栏收放钮：右栏收起后还得有路叫回来", () => {
-    expect(strippedStyleSource("editor-pane.css")).not.toContain(
-      ".editor-pane.is-center-pane .editor-collapse-button"
-    );
-    expect(paneTemplate).toContain('aria-label="显示或隐藏右侧栏"');
-    // 光一个图标不够：右栏收起时这枚钮要露出「对话」两个字，否则就是
-    // 「对话的地方没有了」——按钮在，人却认不出它是入口。
-    expect(paneTemplate).toContain('class="chat-reopen-label"');
-    expect(strippedStyleSource("editor-pane.css")).toContain(
-      ".editor-pane.is-chat-collapsed .editor-collapse-button .chat-reopen-label"
-    );
-  });
 });
 
 describe("DocumentTabBar · 抽出后闸门与文案不许漂移（Ruling T10-3）", () => {

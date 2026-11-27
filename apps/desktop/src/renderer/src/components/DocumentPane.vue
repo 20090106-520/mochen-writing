@@ -523,23 +523,23 @@ function switchMode(next: RightPaneMode): void {
         </div>
 
         <button
-          class="icon-button editor-collapse-button"
+          class="icon-button"
           type="button"
-          aria-label="显示或隐藏右侧栏"
-          title="显示或隐藏右侧栏"
+          aria-label="收起文本内容栏"
           @click="emit('collapse')"
         >
           <AppIcon name="panel-right" :size="18" />
-          <span class="chat-reopen-label">对话</span>
         </button>
       </div>
     </header>
+
     <ReviewMenu
       v-if="reviewMenuOpen && reviewMenuAnchor"
       :anchor="reviewMenuAnchor"
       @pick="pickReview"
       @close="reviewMenuOpen = false"
     />
+
     <ChangeHistoryPanel
       v-if="changeHistoryOpen && changeHistoryAnchor"
       :anchor="changeHistoryAnchor"
