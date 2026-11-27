@@ -39,6 +39,8 @@ export interface ConversationBriefInput {
   docs: DocRef[];
   /** 当前打开的文稿路径（`book.activeDocTab`）。 */
   activeChapter?: string | null;
+  /** 故事圣经里的在场人物卡数；不传就退回「人物文稿」篇数，老调用方行为不变。 */
+  bibleCharacterCount?: number;
 }
 
 /** 状态条上的一格：先值后名（横排读作「3 章」）。 */
@@ -55,8 +57,10 @@ export interface ConversationBrief {
   chapterCount: number;
   /** 正文总字数；**没有任何文稿带回字数时是 null**（不是 0）。 */
   totalChars: number | null;
-  /** 人物卡张数。 */
+  /** 故事圣经里的在场人物卡数（状态条「人物卡」读它）。 */
   characterCount: number;
+  /** 「人物文稿」篇数（`characters/` 分组）；与人物卡分开，两个口径不混。 */
+  characterDocCount: number;
   /** 正打开的那一章的标题；没打开章时是 null。 */
   currentChapter: string | null;
   /** 下一步该动的那一章的标题（没打开时取第一章）；一章都没有时是 null。 */
@@ -133,7 +137,9 @@ export function conversationBrief(input: ConversationBriefInput): ConversationBr
   const docs = input.docs;
   const chapterCount = countChapters(docs);
   const totalChars = sumChars(docs);
-  const characterCount = countCharacters(docs);
+  const characterDocCount = countCharacters(docs);
+  // 状态条说「人物卡」时数故事圣经；老调用方没传就退回人物文稿，行为不变。
+  const characterCount = input.bibleCharacterCount ?? characterDocCount;
 
   const open = openDoc(docs, input.activeChapter ?? null);
   const currentChapter = open?.title ?? null;
@@ -150,7 +156,7 @@ export function conversationBrief(input: ConversationBriefInput): ConversationBr
 
   const stats: BriefStat[] = [{ label: "章", value: `${chapterCount}` }];
   if (totalChars !== null) stats.push({ label: "字", value: briefCharText(totalChars) });
-  stats.push({ label: "人物", value: `${characterCount}` });
+  stats.push({ label: "人物卡", value: `${characterCount}` });
 
   if (!input.hasBook) {
     return {
@@ -159,6 +165,7 @@ export function conversationBrief(input: ConversationBriefInput): ConversationBr
       chapterCount: 0,
       totalChars: null,
       characterCount: 0,
+      characterDocCount: 0,
       currentChapter: null,
       targetChapter: null,
       targetChapterChars: null,
@@ -176,6 +183,7 @@ export function conversationBrief(input: ConversationBriefInput): ConversationBr
       chapterCount: 0,
       totalChars,
       characterCount,
+      characterDocCount,
       currentChapter: null,
       targetChapter: null,
       targetChapterChars: null,
@@ -192,6 +200,7 @@ export function conversationBrief(input: ConversationBriefInput): ConversationBr
     chapterCount,
     totalChars,
     characterCount,
+    characterDocCount,
     currentChapter,
     targetChapter,
     targetChapterChars,

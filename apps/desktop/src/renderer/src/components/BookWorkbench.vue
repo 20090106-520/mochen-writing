@@ -17,6 +17,7 @@ import {
 } from "../utils/workbench-state";
 import { conversationBrief } from "../utils/conversation-brief";
 import { useBookStore } from "../stores/useBookStore";
+import { useStoryBibleStore } from "../stores/useStoryBibleStore";
 import { useLayoutStore } from "../stores/layoutStore";
 import BookLibraryList from "./BookLibraryList.vue";
 
@@ -36,6 +37,12 @@ const emit = defineEmits<{
 
 const book = useBookStore();
 const layout = useLayoutStore();
+const bible = useStoryBibleStore();
+
+/** 状态条里的「人物卡」数故事圣经在场人物；「人物文稿」篇数由 conversationBrief 另算。 */
+const bibleCharacterCount = computed(
+  () => bible.activeEntries.filter((entry) => entry.type === "character").length
+);
 
 /**
  * 这本书现在到哪了（2026-11-20 对话区智能刀）。
@@ -49,7 +56,8 @@ const brief = computed(() =>
     hasBook: book.hasBook,
     title: book.meta?.title ?? "",
     docs: book.docs,
-    activeChapter: book.activeDocTab
+    activeChapter: book.activeDocTab,
+    bibleCharacterCount: bibleCharacterCount.value
   })
 );
 

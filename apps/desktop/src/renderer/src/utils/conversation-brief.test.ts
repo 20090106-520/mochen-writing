@@ -41,10 +41,36 @@ describe("对话区现状 · 三档边界", () => {
     expect(brief.chapterCount).toBe(2);
     expect(brief.totalChars).toBe(8600);
     expect(brief.characterCount).toBe(1);
+    expect(brief.characterDocCount).toBe(1);
     expect(brief.currentChapter).toBe("第一章 雾里的灯");
     expect(brief.targetChapter).toBe("第一章 雾里的灯");
     expect(brief.headline).toBe("《海雾手记》有 2 章");
     expect(brief.nextStep).toBe("接着写《第一章 雾里的灯》。");
+  });
+
+  it("状态条的「人物卡」数故事圣经；人物文稿是另一个口径，二者不混", () => {
+    const brief = conversationBrief({
+      hasBook: true,
+      title: "海雾手记",
+      docs: [doc({ relPath: "chapters/001.md", kind: "chapter", title: "第一章" })],
+      activeChapter: null,
+      bibleCharacterCount: 3
+    });
+    expect(brief.characterCount).toBe(3);
+    expect(brief.characterDocCount).toBe(0);
+    expect(brief.stats).toContainEqual({ label: "人物卡", value: "3" });
+    expect(brief.stats.map((s) => s.label)).not.toContain("人物");
+  });
+
+  it("没传故事圣经人物数时退回人物文稿篇数（老调用方不被改口径）", () => {
+    const brief = conversationBrief({
+      hasBook: true,
+      title: "海雾手记",
+      docs: [doc({ relPath: "characters/林越.md", kind: "character", title: "林越" })],
+      activeChapter: null
+    });
+    expect(brief.characterCount).toBe(1);
+    expect(brief.characterDocCount).toBe(1);
   });
 
   it("不编「上一稿停在第几章」——那份数据根本查不到", () => {

@@ -94,7 +94,7 @@ export const WORKBENCH_CARD_HINTS: Record<WorkbenchCardId, string> = {
 /** 该卡的目标分组在本书里不存在时的实话：不承诺动作，只说明缺什么。 */
 export const WORKBENCH_EMPTY_HINTS: Record<WorkbenchCardId, string> = {
   "chief-write": "这本书还没有章节，先在左栏新建一篇。",
-  character: "这本书还没有人物分组。",
+  character: "这本书还没有人物文稿分组。",
   world: "这本书还没有素材库分组。",
   outline: "这本书还没有大纲分组。",
   inspire: "这本书还没有章节，先在左栏新建一篇。"

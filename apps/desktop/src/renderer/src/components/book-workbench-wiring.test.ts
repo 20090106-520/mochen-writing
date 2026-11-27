@@ -238,7 +238,7 @@ describe("窄档孤字：那段提示用 balance 均分，末行不再只剩一�
  * 这一格原先没有：中栏摆的是一份**静态产品说明书**（五张能力卡 + 六条「我可以帮你做这些」），
  * 每一句都成立，但没有一句在说自己那本书的进度。
  *
- * ⇒ 现在摆一条：章 / 字 / 人物三格 + 一句「接下来干什么」。
+ * ⇒ 现在摆一条：章 / 字 / 人物卡三格 + 一句「接下来干什么」。
  * 判定不在 `.vue` 里（`.vue` 不过 tsc），真身在 `utils/conversation-brief.ts`；
  * 这一份只钉「组件确实接上了它」。
  */
@@ -248,6 +248,12 @@ describe("BookWorkbench · 作品现状条（2026-11-20）", () => {
     expect(script).toContain("conversationBrief({");
     expect(script).toContain("book.docs");
     expect(script).toContain("book.activeDocTab");
+  });
+
+  it("「人物卡」数故事圣经在场人物，不拿人物文稿篇数冒充", () => {
+    expect(script).toContain("useStoryBibleStore");
+    expect(script).toContain('entry.type === "character"');
+    expect(script).toContain("bibleCharacterCount: bibleCharacterCount.value");
   });
 
   it("模板摆出三格与那一句「接下来干什么」", () => {
