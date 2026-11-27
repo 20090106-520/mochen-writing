@@ -35,6 +35,21 @@
   background: var(--editor);
 }
 
+/* 写稿占中栏（2026-11-27）：编辑器换到第 2 格，边框跟着换到右侧——
+   它右边现在是对话栏，左侧则是固定的导航栏，左边框会把「导航 / 正文」切出一道不该有的线。
+   这一条只改落格与边框，不改编辑器自己的任何一行排版判断。 */
+.editor-pane.is-center-pane {
+  grid-column: 2;
+  border-right: 1px solid var(--line);
+  border-left: 0;
+}
+
+/* 编辑器在中栏时它右边是对话栏，不是「可以收掉的右栏」——
+   再摆一枚「收起文本内容栏」会让人以为要把正文收走。 */
+.editor-pane.is-center-pane .editor-collapse-button {
+  display: none;
+}
+
 /* 本章参考（W-03）：视图切换条之后、正文之前的那一行。 */
 .editor-pane > .chapter-brief {
   grid-row: 6;

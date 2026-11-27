@@ -143,6 +143,21 @@ function applyTheme(): void {
 
 const rightPaneMax = computed(() => layout.writingRightPaneViewModel.maxWidth);
 
+/**
+ * 「写稿占中栏」这一刀（2026-11-27 · 整体 UI 第二刀）。
+ * 有文稿时编辑器去中栏、对话退右栏；没文稿时仍是「工作台 / 对话」占中栏。
+ * 判据只认三件事：当前在 workspace、中栏是对话、且真有一篇文稿开着。
+ * 这样技能库 / 插件 / 皮肤广场 / 设置页都不受影响——它们根本不挂这两栏。
+ *
+ * 为什么不是按 `centerView` 造第四个值：`centerView === 'chat'` 仍是「回工作区」的落点，
+ * 左栏「工作台」高亮、Esc 回程、slash 上下文都读它；多造一个值要改一整排互斥。
+ * 写稿只是 chat 这一格**内部**的主次对调，不是另一页。
+ */
+const writingInCenter = computed(
+  () =>
+    currentView.value === "workspace" && centerView.value === "chat" && book.activeDocTab !== null
+);
+
 // 全局 keydown 的唯一监听（裁定 G5）住在这里——设置中心整页化后 CenterColumn 会被卸载，
 // 监听若还挂在那里，设置页里 Ctrl+, 与 Esc 全数失灵。上移到 App = 装配位置变化，不是第二处监听。
 // 两条「有落点才生效」的判定也在这里（装配层），因为落点这个事实的真身全在这份模板与 store 上：
@@ -160,25 +175,32 @@ useGlobalHotkeys({
 });
 
 /**
- * 中栏那一格（CenterColumn）在渲染中吗——`/` 的行内引用菜单就挂在它的输入卡里。
- * 判据与本文件模板里 `<CenterColumn v-if="centerView === 'chat'">` 是同一件事，
- * 外加 `<SettingsPage v-if="currentView === 'settings'">` 那条（它是 `v-else` 的对家，
- * currentView 一变整块换掉）。这里只把上面几处的裁决读成一句话，不复写任何条件。
+ * 对话那一格（CenterColumn）在渲染中吗——`/` 的行内引用菜单就挂在它的输入卡里。
+ * 判据与本文件模板里 `<CenterColumn v-if="...">` 是同一件事，外加
+ * `<SettingsPage v-if="currentView === 'settings'">` 那条（它是 `v-else` 的对家）。
+ * 2026-11-27 换主区后：有文稿时对话退到右栏，右栏被收起时它整格不挂；
+ * 此时编辑器占着中栏，但 `/` 的落点已经没了，不能推一个看不见的引用标记。
  */
 function centerChatIsMounted(): boolean {
-  return currentView.value === "workspace" && centerView.value === "chat";
+  return (
+    currentView.value === "workspace" &&
+    centerView.value === "chat" &&
+    (!writingInCenter.value || !rightCollapsed.value)
+  );
 }
 
 /**
  * `Ctrl+F` 有没有落点（批次 5-㊴）。逐条对应 FindReplacePanel 的 v-if，不多不少：
- *   宿主渲染 —— 本文件模板里的 `v-if="!rightCollapsed && centerView === 'chat'"`，
- *                外加上面那个 centerChatIsMounted（设置整页与中栏那一格）；
- *   面板渲染 —— DocumentPane 里的 `mode === 'manuscript'`（右栏在浏览/资料模式下就没有它）。
+ *   宿主渲染 —— 有文稿时是「中栏编辑器」，没文稿时是「右栏编辑器」；
+ *   面板渲染 —— DocumentPane 里的 `mode === 'manuscript'`（浏览/资料模式没有它）。
  * 【这里只把上面两处的裁决读成一句话，不复写任何条件】把这两条抄进 useHotkeys 就是第二次实现，
  * 而第二次实现正是本缺陷的成因：落点没了，`findReplace.visible` 却还成立，于是吃掉一次 Esc。
  */
 function findReplaceHasLanding(): boolean {
-  return centerChatIsMounted() && !rightCollapsed.value && book.rightPaneMode === "manuscript";
+  return (
+    (writingInCenter.value || (!rightCollapsed.value && centerChatIsMounted())) &&
+    book.rightPaneMode === "manuscript"
+  );
 }
 
 /**
@@ -519,7 +541,9 @@ function onTemplateApply(text: string): void {
       <!-- 「展开左侧栏」那一条已经搬到上面那枚 PaneEdgeToggle（2026-10-17）：
            同一动作只留一份真身，中栏这一支不再接 toggleLeft。 -->
       <CenterColumn
-        v-if="centerView === 'chat'"
+        v-if="centerView === 'chat' && (!writingInCenter || !rightCollapsed)"
+        :class="{ 'is-right-pane': writingInCenter }"
+        :side="writingInCenter"
         :right-collapsed="rightCollapsed"
         @toggle-right="layout.togglePane('right')"
       />
@@ -529,11 +553,12 @@ function onTemplateApply(text: string): void {
 
       <!-- 右栏只在**对话与编辑器**这条路上在（5-㉝ 用户在截图上框住这一片：
            「这一片技能库和插件库，应该是不会有这个的」）。
-           那一片（文稿 / 浏览 / 作品资料）是编辑器的配套设施，技能库与插件跟它没关系；
-           让它在那儿等于给一个不相干的内容页配了一条不相干的分栏，
-           画面上就成了「两个页面」并排 —— 而用户要的是一整个页面。 -->
+           2026-11-27 换主区：有文稿时它去中栏（`is-center-pane`），对话退右栏；
+           没文稿时仍在右栏。`writingInCenter` 为真时即使右栏收起也要挂——
+           编辑器已经不在右栏了，再拿 rightCollapsed 判它就会整片消失。 -->
       <DocumentPane
-        v-if="!rightCollapsed && centerView === 'chat'"
+        v-if="(!rightCollapsed || writingInCenter) && centerView === 'chat'"
+        :class="{ 'is-center-pane': writingInCenter }"
         @collapse="layout.togglePane('right')"
       />
 

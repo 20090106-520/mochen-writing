@@ -70,7 +70,7 @@ import { turnProgressOf } from "../utils/turn-progress";
  * `PaneEdgeToggle`（恒挂 shell，四页都在），中栏这一支不再是它的落点。
  * 撤了按钮还留着 prop 与 emit，就是本仓反复吃过的那种「零消费者的死接线」。
  */
-defineProps<{ rightCollapsed: boolean }>();
+defineProps<{ rightCollapsed: boolean; side?: boolean }>();
 /**
  * 头部动作区（2026-10-07 用户裁定）：原先这里还挂着一枚「写作目标环」——圆圈里写着 0%，
  * 常年 0%（今天一个字没写时它是 0%，点开才是面板）。用户裁定不要它，于是整枚退役。
@@ -565,7 +565,23 @@ onBeforeUnmount(() => {
         @scroll.passive="onConversationScroll"
       >
         <div v-if="messagesEmpty" class="conversation-empty">
+          <!-- 写稿占中栏时对话是副栏：空线程不摆整张工作台，只留落点说明与追问。 -->
+          <p v-if="side" class="aside-empty-hint">
+            这一章开着。跟墨宸说一句，改稿提案会落到中间的正文上。
+          </p>
+          <div v-if="side && suggestions.length" class="workbench-suggestions aside-suggestions">
+            <button
+              v-for="suggestion in suggestions"
+              :key="suggestion.id"
+              class="workbench-suggestion"
+              type="button"
+              @click="onWorkbenchSuggestion(suggestion)"
+            >
+              {{ suggestion.text }}
+            </button>
+          </div>
           <BookWorkbench
+            v-if="!side"
             :has-book="book.hasBook"
             :agent-label="agentLabel"
             :cards="cards"
@@ -751,7 +767,6 @@ onBeforeUnmount(() => {
       @run-command="referenceMenu.runCommand($event)"
       @open-mention="referenceMenu.summon('@')"
     />
-
     <!-- #106 裁定 D1：`/` 的真身只剩输入卡里那份行内菜单（ComposerBox 挂的 ComposerReferenceMenu），
          旧的第二块命令面板连同它的样式段一并退役——留着它就是同一张命令表两份渲染。 -->
     <ToolRoster

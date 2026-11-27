@@ -2373,6 +2373,15 @@ html[data-platform="darwin"] .conversation-pane {
   border-radius: 20px;
 }
 
+/* 写稿占中栏时，对话栏只有 490px 左右（2026-11-27）。上下文条六枚胶囊里
+   「墨宸·主笔」「设定库」在栏头/左栏已经有入口，「本章带入」那段在栏头「上下文」里也有；
+   这里收掉这三枚，把位置留给书 / 章 / 正文——否则最后那枚会被挤出卡沿（真机 501 > 425）。 */
+.conversation-pane.is-right-pane .composer-profile-context,
+.conversation-pane.is-right-pane .composer-bible-entry,
+.conversation-pane.is-right-pane .composer-context-bar .bible-brief {
+  display: none;
+}
+
 .composer-context-item {
   display: flex;
   align-items: center;

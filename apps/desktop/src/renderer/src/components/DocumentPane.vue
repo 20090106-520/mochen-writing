@@ -523,7 +523,7 @@ function switchMode(next: RightPaneMode): void {
         </div>
 
         <button
-          class="icon-button"
+          class="icon-button editor-collapse-button"
           type="button"
           aria-label="收起文本内容栏"
           @click="emit('collapse')"

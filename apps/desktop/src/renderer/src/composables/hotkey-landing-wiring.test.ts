@@ -175,12 +175,14 @@ describe("键位落点 · 判据只有一个真身，且动作端与 Esc 端读�
 });
 
 describe("键位落点 · 判据必须与它所镜像的那两处 v-if 对得上", () => {
-  it("中栏那一格：centerChatIsMounted 与模板里 CenterColumn 的 v-if 同源", () => {
+  it("对话那一格：centerChatIsMounted 与模板里 CenterColumn 的 v-if 同源", () => {
     // 判据在 App.vue（装配层），落点的真身是同一份文件里那个 v-if——这是它唯一能对读的地方。
+    // 2026-11-27 换主区后对话可能退到右栏；右栏收起时它整格不挂，判据必须跟着为假。
     const body = functionBody(scriptSource(APP), "centerChatIsMounted");
     expect(body).toContain('currentView.value === "workspace"');
     expect(body).toContain('centerView.value === "chat"');
-    // 模板那一格：v-if 里出现过的每一个字面量，判据里都得有对应的读法。
+    expect(body).toContain("writingInCenter.value");
+    expect(body).toContain("rightCollapsed.value");
     const vIf = vIfOf(templateSource(APP), "CenterColumn");
     expect(vIf).toContain("centerView === 'chat'");
     // 反向：模板那一格不在时判据必须为假，否则 Ctrl+F 会推一个看不见的标记。
@@ -193,12 +195,13 @@ describe("键位落点 · 判据必须与它所镜像的那两处 v-if 对得上
   it("查找面板：findReplaceHasLanding 与 DocumentPane 那两处 v-if 一一对得上", () => {
     const body = functionBody(scriptSource(APP), "findReplaceHasLanding");
     expect(body).toContain("centerChatIsMounted()");
+    expect(body).toContain("writingInCenter.value");
     expect(body).toContain("!rightCollapsed.value");
     expect(body).toContain('book.rightPaneMode === "manuscript"');
 
-    // 宿主那一格（App.vue 模板）
+    // 宿主那一格（App.vue 模板）：有文稿时编辑器在中栏，没文稿时在右栏。
     const host = vIfOf(templateSource(APP), "DocumentPane");
-    expect(host).toBe("!rightCollapsed && centerView === 'chat'");
+    expect(host).toBe("(!rightCollapsed || writingInCenter) && centerView === 'chat'");
     // 面板自己那一格（DocumentPane 模板）
     const panel = vIfOf(templateSource(PANE), "FindReplacePanel");
     expect(panel).toBe("findVisible && mode === 'manuscript'");
@@ -223,9 +226,11 @@ describe("键位落点 · 判据必须与它所镜像的那两处 v-if 对得上
     // 这条断言存在的意义：上面两条钉的是「判据读了什么」，这条钉的是「落点的真身写了什么」。
     // 只钉前者的话，某天有人给 DocumentPane 的 v-if 加一个条件而忘了判据，守卫照样全绿。
     expect(vIfOf(templateSource(APP), "DocumentPane")).toBe(
-      "!rightCollapsed && centerView === 'chat'"
+      "(!rightCollapsed || writingInCenter) && centerView === 'chat'"
     );
-    expect(vIfOf(templateSource(APP), "CenterColumn")).toBe("centerView === 'chat'");
+    expect(vIfOf(templateSource(APP), "CenterColumn")).toBe(
+      "centerView === 'chat' && (!writingInCenter || !rightCollapsed)"
+    );
     expect(vIfOf(templateSource(PANE), "FindReplacePanel")).toBe(
       "findVisible && mode === 'manuscript'"
     );

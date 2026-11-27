@@ -262,15 +262,18 @@ async function runChecks(cdp) {
     cdp,
     `(() => ({
       ready: document.readyState,
-      hasWorkbench: document.body.innerText.includes("工作台"),
+      hasWorkbench: (() => {
+        const nav = document.querySelector('[data-nav-id="workspace"]');
+        return Boolean(nav) && /工作台|写作/.test(nav.innerText);
+      })(),
       errorToasts: [...document.querySelectorAll(".toast.is-error")].map((one) => one.innerText)
     }))()`
   );
-  if (!dom?.hasWorkbench) fail("页面正文里没有「工作台」——渲染层没真正挂起来。");
+  if (!dom?.hasWorkbench) fail("左栏导航没有挂起来——渲染层没真正挂起。");
   if (dom.errorToasts.length > 0) {
     fail(`界面弹出了错误提示：\n  - ${dom.errorToasts.join("\n  - ")}`);
   }
-  console.log("✓ 界面挂载完成：工作台在、没有错误提示");
+  console.log("✓ 界面挂载完成：左栏导航在（工作台 / 写作）、没有错误提示");
 
   const api = await evaluate(
     cdp,
