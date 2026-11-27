@@ -258,16 +258,17 @@ describe("裁定 R2 · 阶段查表全仓只留 composer-context.ts 一份", () 
   });
 });
 
-describe("样式硬门禁 · 对齐他的原值，色值一律走 token", () => {
-  it("绑定条的几何一字不改（scoped 与全局段撞到的属性落成净效果）", () => {
+describe("样式硬门禁 · 几何与色值都走同一份真身", () => {
+  it("绑定条不再向下叠：自在宽、44 高、与输入卡留 8px", () => {
     const pane = cardSection("agent-pane.css");
     const bar = ruleBlock(pane, ".composer-context-bar");
     for (const value of [
       "gap: 8px",
-      "width: calc(100% - 28px)",
-      "min-height: 58px",
-      "margin: 0 14px -15px",
-      "padding: 5px 10px 20px",
+      "width: fit-content",
+      "max-width: min(calc(100% - 28px), 760px)",
+      "min-height: 44px",
+      "margin: 0 auto 8px",
+      "padding: 4px 10px",
       "border-radius: 20px"
     ]) {
       expect(bar, `.composer-context-bar 缺 ${value}`).toContain(value);

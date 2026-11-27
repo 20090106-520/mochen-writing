@@ -1277,6 +1277,9 @@ html[data-platform="darwin"] .conversation-pane {
    `.message-list` 读同一个变量（两条一起动，卡与正文才继续对齐）。
    注入对照（同一实例、同一次改前改后各量一遍）：1120 那档模型名 77/77 整条显示、
    `/ 命令` 29/29，两两矩形相交数 0，行仍是一行。
+   【2026-11-27 用户新裁定「对话框有点大」】右栏收起时 1120 把输入卡拉得比空态宽一大截，
+   不像对话框；芯片行已在 ≤800 档收成图标、绑定条改成自在宽，760 装得下。
+   token 回到 760，卡与消息列继续读同一个变量。
    【2026-10-17 同日第二处：兜底项 18px → 24px】上面这条 `max(18px, …)` 的 18px 与
    `.message-list` 的 `calc(100% - 48px)`（每侧 24px）**不是同一个兜底**，两者在窄一档上就会
    错开：真机构建量到 1440 窗口（wrap 1154、token 1120）下这条算出 1154 − 2×18 = 1118，
@@ -2366,10 +2369,15 @@ html[data-platform="darwin"] .conversation-pane {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: calc(100% - 28px);
-  min-height: 58px;
-  margin: 0 14px -15px;
-  padding: 5px 10px 20px;
+  /* 2026-11-27 用户裁定「一移上去就有东西叠在一块」：
+     -15px 的下沿让绑定条压进了下面那行，20px 的下内边距又把那条深色底
+     铺到输入卡顶上——看上去就是“两层东西卡在一起”。
+     改成内容宽的自在条：不再拉满整栏，也不再向下伸手；上沿和输入卡留 8px。 */
+  width: fit-content;
+  max-width: min(calc(100% - 28px), 760px);
+  min-height: 44px;
+  margin: 0 auto 8px;
+  padding: 4px 10px;
   border-radius: 20px;
 }
 
@@ -2562,6 +2570,17 @@ html[data-platform="darwin"] .conversation-pane {
    阈值 800 是量出来的：1600 CSS 那屏逐段量到自然宽合计 724（书 89 / 文档 266 / 档案 119 /
    计量 132 / 阶段 85 + 间隙 32 + 内边距 20）；可用宽 = 容器 - 28（bar 外边距）- 20（内边距），
    所以临界容器 = 772，取 800 留 28px 余量。改之前先按这组数复量，别直接调数值。 */
+/* 2026-11-27 用户裁定「绑定条太大、不像对话框里的东西」：
+   书名 / 文档名 / 档案名在顶栏「主上下文」、页脚字数里都已有第二份，
+   绑定条不再重复第二遍——只留图标 + 可点热区，完整名字仍在 title / aria-label。
+   窄档下面的 800px 规则保留为兜底（真到 600 以下时连「章节 · N 字」也退场）。 */
+.composer-book-context > strong,
+.composer-doc-context > strong,
+.composer-doc-context .doc-context-kind,
+.composer-profile-context > strong {
+  display: none;
+}
+
 @container composer (max-width: 800px) {
   /* 600px 绑定条：六枚的实际占位 589 + 五道 8px 间隙 + 内边距 20 = 609，
      差 9px 正好把「设定库」压成「设…」。间隙收 2px，六枚都回到自然宽。 */

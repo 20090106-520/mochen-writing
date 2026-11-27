@@ -273,6 +273,7 @@ html[data-platform="darwin"] .conversation-header {
    中栏先是一个能说话的地方——一句问候 + 四枚这一章的建议，不再把五张入口卡
    和书封一起压在输入框上面。 */
 .conversation-empty:has(.chapter-chat-empty) {
+  width: min(760px, calc(100% - 48px));
   padding-top: clamp(96px, 18vh, 180px);
 }
 
