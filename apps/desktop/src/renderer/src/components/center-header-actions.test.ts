@@ -165,12 +165,13 @@ describe("顶栏标题 · 报当前 AI 的名字而不是功能泛称", () => {
     expect(code).not.toMatch(/\$\{stage\.name\}智能体/);
   });
 
-  it("头部与工作台 hero 共用同一个 agentLabel，不许各自再拼一份标题", () => {
+  it("头部、工作台 hero 与这一章空态共用同一个 agentLabel，不许各自再拼一份标题", () => {
     const tpl = templateSource(CENTER);
     expect(tpl).toContain("<strong>{{ agentLabel }}</strong>");
     expect(tpl).toContain(':agent-label="agentLabel"');
-    // 两处是**同一个真身的两个消费者**（无书时 hero 的 h1 靠 CSS 撤掉，值仍来自这里），
+    expect(templateSource("components/ChapterChatEmpty.vue")).toContain("{{ agentLabel }}");
+    // 三处是**同一个真身的三个消费者**（无书时 hero 的 h1 靠 CSS 撤掉，值仍来自这里），
     // 所以此处钉的是「都读它」，不是「只出现一次」。
-    expect(countNeedle("agentLabel", tpl), "模板里的 agentLabel 只许是这两个消费者").toBe(2);
+    expect(countNeedle("agentLabel", tpl), "模板里的 agentLabel 只许是这三个消费者").toBe(3);
   });
 });

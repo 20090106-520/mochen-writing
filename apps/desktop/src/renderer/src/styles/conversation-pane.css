@@ -252,8 +252,10 @@ html[data-platform="darwin"] .conversation-header {
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  width: min(520px, calc(100% - 48px));
-  /* 用户裁定：不留大空白——上下收窄，内容自然居中即可。
+  width: min(
+    520px,
+    calc(100% - 48px)
+  ); /* 用户裁定：不留大空白——上下收窄，内容自然居中即可。
      【2026-10-11 修的就是这一条自己】原来是 `margin: auto`，而 `auto` 在 flex 列容器里
      是**上下都撑满**的等分：空状态被放在「滚动区减去输入卡」那 800px 的正中，
      于是上方空出约 200px、下方又被输入卡切掉一截，主体挤在中间偏上——
@@ -265,6 +267,47 @@ html[data-platform="darwin"] .conversation-header {
   margin: 0 auto;
   padding: clamp(24px, 7vh, 72px) 0 24px;
   text-align: center;
+}
+
+/* 有文稿时的对话空态（2026-11-27）：工作台是「没开稿」的首页。稿子开着时，
+   中栏先是一个能说话的地方——一句问候 + 四枚这一章的建议，不再把五张入口卡
+   和书封一起压在输入框上面。 */
+.conversation-empty:has(.chapter-chat-empty) {
+  padding-top: clamp(96px, 18vh, 180px);
+}
+
+.chapter-chat-empty {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+.chapter-chat-eyebrow {
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+  letter-spacing: 0.04em;
+}
+
+.chapter-chat-empty h1 {
+  margin: 0;
+  font-size: 1.714286rem;
+  line-height: 1.2;
+}
+
+.chapter-chat-empty p {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.928571rem;
+  line-height: 1.7;
+}
+
+.chapter-chat-suggestions {
+  justify-content: flex-start;
+  margin-top: 6px;
 }
 
 /* 工作台是「这本书的仪表盘」，不是一行对话：520px 的对话阅读宽在 800px 中栏里

@@ -2563,12 +2563,33 @@ html[data-platform="darwin"] .conversation-pane {
    计量 132 / 阶段 85 + 间隙 32 + 内边距 20）；可用宽 = 容器 - 28（bar 外边距）- 20（内边距），
    所以临界容器 = 772，取 800 留 28px 余量。改之前先按这组数复量，别直接调数值。 */
 @container composer (max-width: 800px) {
+  /* 600px 绑定条：六枚的实际占位 589 + 五道 8px 间隙 + 内边距 20 = 609，
+     差 9px 正好把「设定库」压成「设…」。间隙收 2px，六枚都回到自然宽。 */
+  .composer-context-bar {
+    gap: 6px;
+  }
+
   .composer-doc-context .doc-context-kind {
     display: none;
   }
 
   .composer-profile-context > strong {
     display: none;
+  }
+
+  /* 664px 中栏（右栏开着时的常态）里六枚胶囊刚好排满 600：书名和文档名
+     各被压到「听…」「章…」，两个标题都读不出来，反而比图标更难认。
+     书和文稿这两格在顶部「主上下文」已经写着，窄档只留图标 + 可点热区，
+     完整名字仍在 title / aria-label 里；宽档照旧显示书名。 */
+  .composer-book-context > strong,
+  .composer-doc-context > strong {
+    display: none;
+  }
+
+  /* 书名/文档名收成图标后让出约 130px，本章带入那枚终于摆得下三个名字；
+     210px 的旧上限是在六枚全带文字时定的，这里只在中栏常用宽度放宽。 */
+  .bible-brief-chip {
+    max-width: 260px;
   }
 }
 

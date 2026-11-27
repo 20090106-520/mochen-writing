@@ -19,6 +19,7 @@ import ContextMeter from "./ContextMeter.vue";
 import ToolRoster from "./ToolRoster.vue";
 import ModelSelect from "./ModelSelect.vue";
 import BookWorkbench from "./BookWorkbench.vue";
+import ChapterChatEmpty from "./ChapterChatEmpty.vue";
 import CenterHeaderActions from "./CenterHeaderActions.vue";
 import {
   cardTurnLabel,
@@ -566,11 +567,18 @@ onBeforeUnmount(() => {
       >
         <div v-if="messagesEmpty" class="conversation-empty">
           <BookWorkbench
+            v-if="book.activeDocTab === null"
             :has-book="book.hasBook"
             :agent-label="agentLabel"
             :cards="cards"
             :suggestions="suggestions"
             @pick="onWorkbenchPick"
+            @suggestion="onWorkbenchSuggestion"
+          />
+          <ChapterChatEmpty
+            v-else
+            :agent-label="agentLabel"
+            :suggestions="suggestions"
             @suggestion="onWorkbenchSuggestion"
           />
           <p v-if="orphanError" class="error-line">{{ orphanError }}</p>

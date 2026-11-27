@@ -17,6 +17,12 @@ const center = vueSource("components/CenterColumn.vue");
 const css = vueSource("styles/conversation-pane.css");
 
 describe("BookWorkbench · hero 用品牌原图整幅（示意稿 A）", () => {
+  it("有文稿时工作台让位给这一章的对话空态，建议仍回同一条通路", () => {
+    expect(center).toContain('v-if="book.activeDocTab === null"');
+    expect(center).toContain("<ChapterChatEmpty");
+    expect(center).toContain('@suggestion="onWorkbenchSuggestion"');
+  });
+
   it("hero 段落存在，图从 assets/brand 来且带 alt 文字", () => {
     expect(template).toContain('class="workbench-hero"');
     expect(template).toContain('class="workbench-hero-art"');
