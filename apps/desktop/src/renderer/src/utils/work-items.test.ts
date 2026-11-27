@@ -11,9 +11,15 @@
  * ③ **点不了就别点**：禁用的行把理由写进 hint，不给一个点了没反应的假控件。
  */
 import { describe, expect, it } from "vitest";
-import { UNBOUND, type EditProposal, type SessionListItem } from "@mochen/contracts";
+import {
+  UNBOUND,
+  type BibleEntry,
+  type EditProposal,
+  type SessionListItem
+} from "@mochen/contracts";
 import {
   FORESHADOW_NO_PLANT_LABEL,
+  RELATION_ISOLATED_LABEL,
   SESSION_EMPTY_TITLE,
   SESSION_UNBOUND_LABEL,
   WORK_ITEM_GROUP_TABLE,
@@ -91,6 +97,24 @@ function foreshadowOf(patch: Partial<ForeshadowRow> & { relPath: string }): Fore
   };
 }
 
+function bibleOf(patch: Partial<BibleEntry> & { id: string; title: string }): BibleEntry {
+  return {
+    type: "character",
+    content: "",
+    createdAt: 1,
+    updatedAt: 1,
+    tags: [],
+    ...patch
+  };
+}
+
+/** 关系体检报告的最小壳：只有 issues / isolated 会进工作项。 */
+function relationReportOf(
+  patch: Partial<import("./relation-audit").RelationAuditReport> = {}
+): import("./relation-audit").RelationAuditReport {
+  return { characters: 0, relationCount: 0, issues: [], isolated: [], ...patch };
+}
+
 function inputOf(patch: Partial<WorkItemInput> = {}): WorkItemInput {
   return {
     sessions: [],
@@ -104,8 +128,13 @@ function inputOf(patch: Partial<WorkItemInput> = {}): WorkItemInput {
 
 describe("分组表 · 三组、什么顺序、叫什么", () => {
   it("顺序与标签是表里那一份（组件不许自己枚举第二遍）", () => {
-    expect(WORK_ITEM_GROUP_TABLE.map((g) => g.id)).toEqual(["sessions", "pending", "foreshadows"]);
-    expect(WORK_ITEM_GROUP_TABLE.map((g) => g.label)).toEqual(["对话", "待审", "伏笔"]);
+    expect(WORK_ITEM_GROUP_TABLE.map((g) => g.id)).toEqual([
+      "sessions",
+      "pending",
+      "relations",
+      "foreshadows"
+    ]);
+    expect(WORK_ITEM_GROUP_TABLE.map((g) => g.label)).toEqual(["对话", "待审", "关系", "伏笔"]);
     expect(WORK_ITEMS_TITLE).toBe("工作项");
   });
 
@@ -313,6 +342,55 @@ describe("伏笔组 · 只列还欠着的与要人看一眼的", () => {
   });
 });
 
+describe("关系组 · 故事圣经体检里还欠着的冲突", () => {
+  const issue = {
+    key: "name:c1:c3",
+    kind: "name" as const,
+    ownerId: "c1",
+    ownerTitle: "林夜",
+    text: "「林夜」与「夜莺」共用称呼「夜哥」，正文里分不清。"
+  };
+
+  it("体检冲突进组：主行是主人卡，副行说冲突，右格是冲突类型", () => {
+    const groups = workItemGroups(
+      inputOf({ relationAudit: relationReportOf({ issues: [issue] }) })
+    );
+    const group = groups.find((g) => g.id === "relations");
+    expect(group).toBeDefined();
+    expect(group!.rows[0]).toMatchObject({
+      title: "林夜",
+      detail: issue.text,
+      meta: "称呼撞车",
+      hint: issue.text,
+      disabled: false,
+      current: false,
+      target: { kind: "bible", entryId: "c1" }
+    });
+  });
+
+  it("孤立人物也进关系组：没有冲突也要让人看见还有谁没接上", () => {
+    const groups = workItemGroups(
+      inputOf({
+        relationAudit: relationReportOf({
+          isolated: [bibleOf({ id: "c3", title: "夜莺" })]
+        })
+      })
+    );
+    const row = groups.find((g) => g.id === "relations")!.rows[0]!;
+    expect(row.title).toBe("夜莺");
+    expect(row.detail).toBe(RELATION_ISOLATED_LABEL);
+    expect(row.meta).toBe("孤立人物");
+    expect(row.target).toEqual({ kind: "bible", entryId: "c3" });
+  });
+
+  it("没有体检报告、也没有冲突与孤立人物时，不摆关系组", () => {
+    expect(workItemGroups(inputOf()).map((g) => g.id)).not.toContain("relations");
+    expect(
+      workItemGroups(inputOf({ relationAudit: relationReportOf() })).map((g) => g.id)
+    ).not.toContain("relations");
+  });
+});
+
 describe("空组不出现（§168 用户评「空壳没啥用」）", () => {
   it("一件事都没有时，一个组都不摆", () => {
     expect(workItemGroups(inputOf())).toEqual([]);
@@ -328,10 +406,13 @@ describe("空组不出现（§168 用户评「空壳没啥用」）", () => {
       inputOf({
         foreshadows: [foreshadowOf({ relPath: "f1.md" })],
         proposals: [proposalOf("p1", "pending")],
-        sessions: [sessionOf({ sessionId: "s1" })]
+        sessions: [sessionOf({ sessionId: "s1" })],
+        relationAudit: relationReportOf({
+          isolated: [bibleOf({ id: "c3", title: "夜莺" })]
+        })
       })
     );
-    expect(groups.map((g) => g.id)).toEqual(["sessions", "pending", "foreshadows"]);
+    expect(groups.map((g) => g.id)).toEqual(["sessions", "pending", "relations", "foreshadows"]);
   });
 });
 

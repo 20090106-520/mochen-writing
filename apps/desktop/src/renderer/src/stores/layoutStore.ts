@@ -229,7 +229,10 @@ export const useLayoutStore = defineStore("layout", () => {
    * 于是这里放一枚自增请求，App.vue watch 到就开门。
    */
   const bibleOpenRequests = ref(0);
-  function requestStoryBible(): void {
+  /** 这次开门要落到哪张卡（工作项点「关系冲突」用）；普通开门留空，沿用面板上次的选择。 */
+  const bibleFocusEntryId = ref<string | null>(null);
+  function requestStoryBible(entryId?: string): void {
+    bibleFocusEntryId.value = entryId ?? null;
     bibleOpenRequests.value += 1;
   }
   /** 「导入 TXT」对话框的唯一开合真身（2026-10-11）：入口在左栏书务行，与 newBookOpen 同一套开合法。 */
@@ -749,6 +752,7 @@ export const useLayoutStore = defineStore("layout", () => {
     showCenter,
     requestStoryBible,
     bibleOpenRequests,
+    bibleFocusEntryId,
     openNewBook,
     closeNewBook,
     openNotificationCenter,

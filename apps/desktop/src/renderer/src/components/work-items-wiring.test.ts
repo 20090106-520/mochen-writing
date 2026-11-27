@@ -55,14 +55,14 @@ describe("R1 · 判据只有一份：组件只接线", () => {
     expect(s).toContain("WORK_ITEMS_TITLE");
   });
 
-  it("三个组名一句都不在组件里（它们住在表里）", () => {
+  it("四个组名一句都不在组件里（它们住在表里）", () => {
     const code = codeOf(PANEL);
-    for (const label of ["对话", "待审", "伏笔"]) {
+    for (const label of ["对话", "待审", "关系", "伏笔"]) {
       expect(code, `${label} 只能住在 ${ITEMS}`).not.toContain(label);
     }
-    // 表里确实有这三个（反向：不是「组件里没写，表里也没写」那种假绿）。
+    // 表里确实有这四个（反向：不是「组件里没写，表里也没写」那种假绿）。
     const table = typeScriptSource(ITEMS);
-    for (const label of ["对话", "待审", "伏笔"]) {
+    for (const label of ["对话", "待审", "关系", "伏笔"]) {
       expect(table).toContain(label);
     }
   });
@@ -99,6 +99,12 @@ describe("R2 · 跳转落现成真身，面板不自己造通路", () => {
     expect(s).toContain('ref.kind === "chapter"');
   });
 
+  it("关系冲突 → 设定库开门并落到那张人物卡（与体检条目同一扇门）", () => {
+    const s = scriptSource(PANEL);
+    expect(s).toContain('target.kind === "bible"');
+    expect(s).toContain("layout.requestStoryBible(target.entryId)");
+  });
+
   it("右栏折着的时候打开哪一篇就把它摆出来（与左栏树行同一条约定）", () => {
     expect(scriptSource(PANEL)).toContain('layout.setPaneCollapsed("right", false)');
   });
@@ -107,10 +113,12 @@ describe("R2 · 跳转落现成真身，面板不自己造通路", () => {
     expect(codeOf(PANEL)).not.toContain("window.mochen");
   });
 
-  it("三份真数据各走各的通道：会话 / 待审提案 / 伏笔台账", () => {
+  it("四份真数据各走各的通道：会话 / 待审提案 / 关系体检 / 伏笔台账", () => {
     const s = scriptSource(PANEL);
     expect(s).toContain("agent.sessions");
     expect(s).toContain("agent.proposals");
+    expect(s).toContain("bible.entries");
+    expect(s).toContain("relationAuditOf(bible.entries, book.docs)");
     expect(s).toContain("book.foreshadowRows");
   });
 

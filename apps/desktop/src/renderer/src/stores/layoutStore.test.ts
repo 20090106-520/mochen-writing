@@ -693,5 +693,16 @@ describe("开合态跨重启记忆", () => {
     expect(store.bibleOpenRequests).toBe(0);
     store.requestStoryBible();
     expect(store.bibleOpenRequests).toBe(1);
+    expect(store.bibleFocusEntryId).toBeNull();
+  });
+
+  it("从工作项点关系冲突时，开门请求带人要落到的卡；普通开门把旧焦点清掉", () => {
+    const store = useLayoutStore();
+
+    store.requestStoryBible("c1");
+    expect(store.bibleOpenRequests).toBe(1);
+    expect(store.bibleFocusEntryId).toBe("c1");
+    store.requestStoryBible();
+    expect(store.bibleFocusEntryId).toBeNull();
   });
 });

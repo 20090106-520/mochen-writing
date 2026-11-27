@@ -5,6 +5,7 @@ import type { ForeshadowRow } from "./foreshadow";
 import { formatHistoryTime } from "./history-time";
 import { plantToneLabel } from "./foreshadow";
 import type { SessionRowAction } from "./session-row-action";
+import { RELATION_AUDIT_LABELS, type RelationAuditReport } from "./relation-audit";
 
 /**
  * 作品工作项面板（2026-10-25 · §174）：**左栏常驻**的那一列。
@@ -34,8 +35,8 @@ import type { SessionRowAction } from "./session-row-action";
  * 两处各写一遍文案，改一边忘了另一边，两块面板就会对不上。
  */
 
-/** 工作项的三个分组。每一组内行与行**同类**，所以放在一起能横向比较（会话列表的精神）。 */
-export type WorkItemGroupId = "sessions" | "pending" | "foreshadows";
+/** 工作项的四个分组。每一组内行与行**同类**，所以放在一起能横向比较（会话列表的精神）。 */
+export type WorkItemGroupId = "sessions" | "pending" | "relations" | "foreshadows";
 
 /** 一行工作项点开之后要去哪。 */
 export type WorkItemTarget =
@@ -43,6 +44,8 @@ export type WorkItemTarget =
   | { kind: "session"; item: SessionListItem }
   /** 打开一篇文稿（跳到那一章）。 */
   | { kind: "doc"; relPath: string }
+  /** 打开故事圣经里的一张人物卡（工作项里的关系冲突落到具体的人）。 */
+  | { kind: "bible"; entryId: string }
   /** 打开一条伏笔：有埋设章就跳到埋设章，没有就打开伏笔文稿本身。 */
   | { kind: "foreshadow"; relPath: string; plantedIn: string };
 
@@ -83,6 +86,7 @@ export const WORK_ITEM_GROUP_TABLE: {
 }[] = [
   { id: "sessions", label: "对话", icon: "history" },
   { id: "pending", label: "待审", icon: "edit" },
+  { id: "relations", label: "关系", icon: "user" },
   { id: "foreshadows", label: "伏笔", icon: "pin" }
 ];
 
@@ -97,6 +101,9 @@ export const SESSION_UNBOUND_LABEL = "未绑定文稿";
 
 /** 伏笔没写埋设章时，副行摆什么（不拿别的字段顶替）。 */
 export const FORESHADOW_NO_PLANT_LABEL = "没写埋设章";
+
+/** 关系体检报出孤立人物时，副行摆什么（说明不是报错，是还没写关系）。 */
+export const RELATION_ISOLATED_LABEL = "还没有写任何关系，也没有人指向他。";
 
 /**
  * 会话行的副行：这条会话属于哪一篇文稿。
@@ -144,6 +151,8 @@ export interface WorkItemInput {
   sessionActionOf: (item: SessionListItem) => SessionRowAction;
   proposals: ProposalView[];
   foreshadows: ForeshadowRow[];
+  /** 全书关系体检；不传就是“这本书还没体检”，不摆关系组。 */
+  relationAudit?: RelationAuditReport;
   /** 相对路径 → 文稿标题；查不到就回落到路径本身。 */
   docTitleOf: (relPath: string) => string;
 }
@@ -192,6 +201,37 @@ function pendingRows(input: WorkItemInput): WorkItemRow[] {
     });
 }
 
+/** 关系组：体检报出来的冲突，加上一条关系都没写、也没人指向的孤立人物。 */
+function relationRows(input: WorkItemInput): WorkItemRow[] {
+  const report = input.relationAudit;
+  if (report === undefined) return [];
+  const issueRows = report.issues.map((issue) => ({
+    id: `relation:${issue.key}`,
+    group: "relations" as const,
+    icon: "info" as const,
+    title: issue.ownerTitle,
+    detail: issue.text,
+    meta: RELATION_AUDIT_LABELS[issue.kind],
+    hint: issue.text,
+    disabled: false,
+    current: false,
+    target: { kind: "bible" as const, entryId: issue.ownerId }
+  }));
+  const isolatedRows = report.isolated.map((entry) => ({
+    id: `relation:isolated:${entry.id}`,
+    group: "relations" as const,
+    icon: "info" as const,
+    title: entry.title,
+    detail: RELATION_ISOLATED_LABEL,
+    meta: "孤立人物",
+    hint: "这张人物卡还没有写任何关系，也没有别的人物指向他。",
+    disabled: false,
+    current: false,
+    target: { kind: "bible" as const, entryId: entry.id }
+  }));
+  return [...issueRows, ...isolatedRows];
+}
+
 /** 伏笔组：只列**还欠着**的，以及**要人看一眼**的（状态坏了 / 读不到原文）。 */
 function foreshadowRows(input: WorkItemInput): WorkItemRow[] {
   return input.foreshadows
@@ -220,6 +260,7 @@ export function workItemGroups(input: WorkItemInput): WorkItemGroup[] {
   const rowsByGroup: Record<WorkItemGroupId, WorkItemRow[]> = {
     sessions: sessionRows(input),
     pending: pendingRows(input),
+    relations: relationRows(input),
     foreshadows: foreshadowRows(input)
   };
   const out: WorkItemGroup[] = [];

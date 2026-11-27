@@ -18,6 +18,7 @@ import {
 import { parseTags } from "../utils/tag-input";
 import { useModalFocus } from "../composables/useModalFocus";
 import { useBookStore } from "../stores/useBookStore";
+import { useLayoutStore } from "../stores/layoutStore";
 import { BIBLE_DIVISION_NOTE } from "../utils/bible-brief";
 import BibleRelationsEditor from "./BibleRelationsEditor.vue";
 import BibleRelationsView from "./BibleRelationsView.vue";
@@ -50,6 +51,7 @@ const bible = useStoryBibleStore();
  * 落库走 store 的 `importEntries`（同一份 useBookFileData 通路，不开第二扇写盘的门）。
  */
 const recentBooks = useBookStore();
+const layout = useLayoutStore();
 const importOpen = ref(false);
 const importing = ref(false);
 const importReport = ref<string | null>(null);
@@ -134,16 +136,15 @@ const newType = ref<BibleEntryType>("character");
 const newTitle = ref("");
 const newContent = ref("");
 const newTags = ref("");
-
 watch(
-  () => props.visible,
-  (vis) => {
+  () => [props.visible, layout.bibleOpenRequests] as const,
+  ([vis]) => {
     if (!vis) {
       resetImport();
       editingId.value = null;
       showNewForm.value = false;
       newTags.value = "";
-    }
+    } else if (layout.bibleFocusEntryId) selectById(layout.bibleFocusEntryId);
   }
 );
 
@@ -194,6 +195,7 @@ function selectEntry(entry: BibleEntry): void {
 
 /** 关系图只给 id：点图上的节点跳过去，不该为了跳转再去找一份 BibleEntry。 */
 function selectById(id: string): void {
+  layout.bibleFocusEntryId = null;
   auditOpen.value = false;
   selectedId.value = id;
   editingId.value = null;

@@ -33,6 +33,14 @@ describe("StoryBiblePanel · 关系体检", () => {
     expect(template).toContain('<template v-else-if="selectedEntry">');
   });
 
+  it("从工作项带卡进来时，开门请求直接落到那张人物卡，选完就清焦点", () => {
+    expect(script).toContain("layout.bibleOpenRequests");
+    expect(script).toContain(
+      "else if (layout.bibleFocusEntryId) selectById(layout.bibleFocusEntryId)"
+    );
+    expect(script).toContain("layout.bibleFocusEntryId = null;");
+  });
+
   it("体检组件只认 report，不自己再读一次全量", () => {
     const audit = vueSource("components/BibleRelationAudit.vue");
     expect(audit).toContain("defineProps<{ report: RelationAuditReport }>()");

@@ -7,6 +7,8 @@ import AppIcon from "./AppIcon.vue";
 import { useAgentStore } from "../stores/useAgentStore";
 import { useBookStore } from "../stores/useBookStore";
 import { useLayoutStore } from "../stores/layoutStore";
+import { useStoryBibleStore } from "../stores/useStoryBibleStore";
+import { relationAuditOf } from "../utils/relation-audit";
 import { createTransientScrollbarController } from "../utils/transientScrollbar";
 import {
   WORK_ITEMS_TITLE,
@@ -18,6 +20,10 @@ import {
 const agent = useAgentStore();
 const book = useBookStore();
 const layout = useLayoutStore();
+const bible = useStoryBibleStore();
+
+/** 关系体检与故事圣经面板读同一份 `relationAuditOf`，不另写一套冲突判定。 */
+const relationAudit = computed(() => relationAuditOf(bible.entries, book.docs));
 
 /** 组头开合：默认全开（这一族是「一眼看见还欠着什么」，折起来就白做了）。 */
 const collapsed = ref<Record<string, boolean>>({});
@@ -49,6 +55,7 @@ const groups = computed(() =>
     sessionActionOf: (item) => agent.rowActionFor(item),
     proposals: Object.values(agent.proposals),
     foreshadows: book.foreshadowRows,
+    relationAudit: relationAudit.value,
     docTitleOf
   })
 );
@@ -93,9 +100,10 @@ function toggle(groupId: string): void {
 }
 
 /**
- * 点一行 = 走过去接着干。三个落点都是**现成的真身**，面板不自己造通路：
+ * 点一行 = 走过去接着干。四个落点都是**现成的真身**，面板不自己造通路：
  * - 会话 → `agent.showSession`（与中栏「历史对话」浮层同一条路）；
  * - 待审 → 打开那一章（提案卡在中栏那格里）；
+ * - 关系 → 打开故事圣经并落到那张人物卡（体检条目同一扇门）；
  * - 伏笔 → 有埋设章就跳埋设章（那才是作者要重看的一篇），没有就打开伏笔文稿本身。
  */
 async function open(row: WorkItemRow): Promise<void> {
@@ -105,6 +113,10 @@ async function open(row: WorkItemRow): Promise<void> {
   const target = row.target;
   if (target.kind === "session") {
     await agent.showSession(target.item);
+    return;
+  }
+  if (target.kind === "bible") {
+    layout.requestStoryBible(target.entryId);
     return;
   }
   layout.setPaneCollapsed("right", false);
