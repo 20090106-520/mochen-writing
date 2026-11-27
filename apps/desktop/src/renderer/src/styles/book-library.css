@@ -171,6 +171,12 @@
   white-space: nowrap;
 }
 
+/* 2026-11-27：286px 的侧栏里路径只剩 `…lscr…`，读不出是哪一本；
+   书名已在上一行，副行只留「几章 · 多少字」。完整路径仍在 title 上。 */
+.sidebar-library .book-library-path {
+  display: none;
+}
+
 .book-library-progress {
   flex: none;
   color: color-mix(in srgb, var(--focus) 70%, var(--text-faint));

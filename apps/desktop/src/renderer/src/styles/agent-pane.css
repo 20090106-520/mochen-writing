@@ -2381,6 +2381,13 @@ html[data-platform="darwin"] .conversation-pane {
   border-radius: 16px 16px 0 0;
 }
 
+/* 2026-11-27 用户最后一句「不太好看」落在这一条上：书 / 稿缩成图标、档案也只剩
+   一枚头像之后，整条仍然像一排认不出的开关。既然书与稿在顶栏已有、解绑在右栏
+   标签上、阶段在项目设置里，就把整条从输入卡里撤掉——卡里只留输入与工具。 */
+.composer-context-bar {
+  display: none;
+}
+
 .composer-context-item {
   display: flex;
   align-items: center;
