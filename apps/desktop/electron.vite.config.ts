@@ -56,8 +56,23 @@ export default defineConfig({
     // 顺序要紧：`rendererCspPlugin` 在 `configResolved` 里按 command 选策略，
     // 打包产物与开发服务端各自拿到自己那一条（两态共用一条会同时导致「白屏」与「白装」）。
     plugins: [vue(), rendererCspPlugin()],
+    /*
+     * 2026-11-28 性能刀：渲染层产物此前是**未压缩**的（注释和缩进原样留在盘上）。
+     * 压缩后 JS 4,236KB→1,795KB、CSS 748KB→359KB（-58%/-52%），安装包与磁盘占用直接受益。
+     * 实测启动**没有变快**：minified 与未压缩两版在同一台机器上 DCL 429ms vs 427ms、
+     * load 486ms vs 485ms（差异在噪声里）——瓶颈不在读与解析这 5MB，所以别把这条当启动优化，
+     * 它的收益只在体积。真机启动与界面像素都验过（minified 版 `window.mochen` 正常、
+     * 10 个 nav-row、样式表 1 份），CSP 不涉及 eval，压缩不会引入内联脚本。
+     * 代价是打包态栈里的函数名不可读；开发态（`electron-vite dev`）不压缩，调 bug 走开发态。
+     */
+    build: {
+      minify: "esbuild",
+      cssMinify: true
+    },
     define: {
       "import.meta.env.APP_VERSION": JSON.stringify(pkg.version)
     }
   }
 });
+
+
