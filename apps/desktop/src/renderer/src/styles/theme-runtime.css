@@ -30,11 +30,7 @@ html[data-theme] .dialog-content textarea {
 }
 
 html[data-theme] body,
-html[data-theme] #app,
-html[data-theme] .desktop-shell,
-html[data-theme] .conversation-pane,
-html[data-theme] .conversation-header,
-html[data-theme] .conversation-scroll {
+html[data-theme] #app {
   background: var(--surface-main);
   color: var(--text-primary);
 }
@@ -344,6 +340,8 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
    背景层用 `background-image` 而不是 `background`——`--surface-main` 还要给正文区用，
    这里只叠一层图，不替换底色。 */
 html[data-theme] .desktop-shell {
+  background: var(--surface-main);
+  color: var(--text-primary);
   border-radius: var(--skin-radius-sm);
   /* 画面层（2026-10-08）。叠放顺序是 **纱 → 画 → 弥散光**，从上到下。
      多值 background-image 里**第一条画在最上面**，所以：
@@ -418,10 +416,8 @@ html[data-skin-art]:not([data-skin-art="none"]) .skin-gallery {
   background-color: color-mix(in srgb, var(--surface-main) 84%, transparent);
 }
 
-html[data-liquid-glass="on"][data-skin-art="none"]
-  :where(.conversation-pane, .conversation-header, .conversation-scroll) {
-  background-color: color-mix(in srgb, var(--surface-main) 68%, transparent);
-}
+/* 无画 + 玻璃开着时，中栏骨架不再压一层 68% 纸底：正文滚动壳自己负责阅读面，
+   栏头/状态栏/输入卡再以 --lg-* 玻璃面浮在整窗冷光上。 */
 
 html[data-liquid-glass="on"][data-skin-art="none"]
   :where(.extensions-page, .settings-page, .skin-gallery) {

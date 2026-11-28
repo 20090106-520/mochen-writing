@@ -141,25 +141,23 @@ const UPSTREAM_BACKDROPS: Record<AppearanceBackdrop, { dark: string; light: stri
     }),
     /* 【2026-11-20 澄光刀：浅色版整组重调，深色版一字未动】
        浅色版原先那两团光（青绿 #2DD4BF 16% + 天蓝 #38BDF8 10%）压在浅纸底上，
-       真机读作「一团脏色」——用户原话「把屎背景去掉」。
-       ⇒ 改成**同色系、极淡**的冷光：色相收进澄光那套的青蓝族（#7FA8C9 / #9AB8D0），
-         alpha 收到 0.10 / 0.06，底色换成中性冷灰三段。
-       它存在的唯一理由是给液态玻璃一点**可折射的光**——backdrop-filter 背后
-       若是纯平涂，blur 只是把纯色搅匀，玻璃读不出来；有这一层几乎不可见的微光，
-       玻璃边缘才活。背景本体仍是干净纸面，不是「换了一团光」。
+       真机读作「一团脏色」。
+       ⇒ 改成**同色系、轻量**的冷光：色相收进澄光那套的青蓝族（#7FA8C9 / #9AB8D0），
+         alpha 0.36 / 0.24，底色仍是冷白三段。它要给液态玻璃背后留一束可折射的冷光，
+         但不压整窗插画、不把正文区染成彩色。
        （aurora 的其余消费者全是带画皮肤，画是不透明整幅、盖住这一层，所以这次
         重调的可见面只有 xi-day 一套；深色版由 appearance-skin-visual.test.ts 逐字钉着。） */
     light: upstreamGlow({
       keyColor: "#7FA8C9",
-      keyAlpha: 0.1,
+      keyAlpha: 0.36,
       keySize: "1100px 620px",
       keyAt: "84% -8%",
       fillColor: "#9AB8D0",
-      fillAlpha: 0.06,
+      fillAlpha: 0.24,
       fillSize: "780px 500px",
       fillAt: "10% 110%",
       veil: "rgb(255 255 255 / 0.9)",
-      base: "#F8FAFC 0%, #F2F5F8 55%, #F5F8FA 100%",
+      base: "#D7E4EF 0%, #D0DEEA 55%, #D5E3EC 100%",
       baseAngle: "165deg"
     })
   },

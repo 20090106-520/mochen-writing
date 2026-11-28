@@ -71,7 +71,7 @@ html[data-liquid-glass="on"] .agent-statusbar {
   background-repeat: no-repeat;
   background-size: 180% 180%;
   box-shadow: var(--lg-shadow);
-  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(1.04);
   transition:
     background-position 220ms ease,
     background-color 220ms ease,
@@ -101,14 +101,14 @@ html[data-liquid-glass="on"] .workspace-dialog {
    **不给 box-shadow**：侧栏贴着窗口左缘，投影会被窗框裁掉，白付 GPU。 */
 html[data-liquid-glass="on"] .left-sidebar {
   border-color: var(--lg-ring);
-  /* 侧栏是常驻导轨，不是浮层：玻璃底里压入半档 muted 面，让正文画布比左栏亮半阶，
-     栏与内容先靠深浅分开，再靠描边收口；--lg-fill 仍在源内，玻璃族不变。 */
-  background-color: color-mix(in srgb, var(--lg-fill) 42%, var(--surface-muted));
+  /* 侧栏是常驻导轨，不是浮层：用半档玻璃底接住整窗冷光，再靠右侧描边与正文画布分开；
+     --lg-fill 仍在源内，玻璃族不变。 */
+  background-color: color-mix(in srgb, var(--lg-fill) 50%, transparent);
   background-image: var(--lg-sheen);
   background-position: var(--lg-sheen-rest);
   background-repeat: no-repeat;
   background-size: 180% 180%;
-  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(1.04);
 }
 
 /* 标题带：加一层薄薄的玻璃底色与光。
@@ -119,13 +119,13 @@ html[data-liquid-glass="on"] .left-sidebar {
    ⇒ 模糊加上，栏头与它下面的内容读成同一块玻璃面。 */
 html[data-liquid-glass="on"] .conversation-header,
 html[data-liquid-glass="on"] .editor-header {
-  background-color: var(--lg-fill);
+  background-color: color-mix(in srgb, var(--lg-fill) 76%, transparent);
   background-image: var(--lg-sheen);
   background-position: var(--lg-sheen-rest);
   background-repeat: no-repeat;
   background-size: 180% 180%;
   border-bottom-color: var(--lg-ring);
-  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(1.04);
 }
 
 html[data-liquid-glass="on"] .welcome-shortcut,
@@ -137,7 +137,7 @@ html[data-liquid-glass="on"] .view-tabs {
   background-repeat: no-repeat;
   background-size: 180% 180%;
   box-shadow: inset 0 1px 0 var(--lg-specular);
-  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(1.04);
 }
 
 html[data-liquid-glass="on"] .welcome-shortcut:hover {
@@ -215,6 +215,8 @@ html[data-liquid-glass="on"] .composer-input-surface {
      下沿也是 16px——这里一度写成 18px，既越出圆角阶梯，又让玻璃开启时
      卡与底条的圆角错位。玻璃改的是材质，不改卡的形状。 */
   border-radius: 16px;
+  background-color: color-mix(in srgb, var(--lg-fill) 46%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--lg-ring));
 }
 
 html[data-liquid-glass="on"] .nav-row.is-active {

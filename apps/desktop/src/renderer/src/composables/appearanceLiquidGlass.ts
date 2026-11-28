@@ -85,11 +85,11 @@ const GLASS_TIERS: Record<
   subtle: { blur: 12, saturate: 1.2, lightAlpha: 0.68, darkAlpha: 0.78 },
   standard: { blur: 16, saturate: 1.3, lightAlpha: 0.76, darkAlpha: 0.85 },
   strong: { blur: 20, saturate: 1.38, lightAlpha: 0.84, darkAlpha: 0.9 },
-  regions: { blur: 20, saturate: 1.42, lightAlpha: 0.72, darkAlpha: 0.84 }
+  regions: { blur: 20, saturate: 1.42, lightAlpha: 0.62, darkAlpha: 0.84 }
 };
 
-/** 底色里混多少强调色。4% 足够让玻璃带一点这套皮肤的色相，又不会把底色推离背景。 */
-const TINT_RATIO = { light: 0.04, deep: 0.05 } as const;
+/** 底色里混多少强调色。浅色只留 2% 色相，避免玻璃面被 accent 染成彩卡。 */
+const TINT_RATIO = { light: 0.02, deep: 0.05 } as const;
 
 /**
  * 「深色底」按**这套皮肤自己的底色亮度**判，不按当前肤色模式。
@@ -137,7 +137,7 @@ export function liquidGlassMaterial(input: LiquidGlassInput): LiquidGlassMateria
   const vivid = input.intensity === "vivid";
   const blur = vivid ? Math.min(tier.blur + 10, 30) : tier.blur;
   const saturate = vivid ? tier.saturate + 0.15 : tier.saturate;
-  const alphaBoost = vivid ? (deep ? 0.03 : 0.04) : 0;
+  const alphaBoost = vivid ? (deep ? 0.03 : 0.03) : 0;
   const alpha = Math.min(deep ? tier.darkAlpha : tier.lightAlpha, 0.94) + alphaBoost;
   const specular = deep ? "rgb(255 255 255 / 0.16)" : "rgb(255 255 255 / 0.72)";
 
@@ -198,25 +198,19 @@ export function liquidGlassMaterial(input: LiquidGlassInput): LiquidGlassMateria
     ring: vivid
       ? deep
         ? "rgb(255 255 255 / 0.2)"
-        : rgba(input.foreground, 0.14)
+        : "rgb(255 255 255 / 0.58)"
       : deep
         ? "rgb(255 255 255 / 0.14)"
-        : rgba(input.foreground, 0.1),
+        : "rgb(255 255 255 / 0.42)",
     specular,
     blur: `${blur}px`,
     saturate: String(saturate),
     shadow: deep
       ? `0 1px 2px rgb(0 0 0 / 0.45), 0 16px 38px -16px ${rgba(input.accent, 0.34)}, inset 0 1px 0 ${specular}, ${depth}`
-      : `0 1px 2px ${rgba(input.foreground, 0.1)}, 0 14px 34px -16px ${rgba(
-          input.accent,
-          0.42
-        )}, inset 0 1px 0 ${specular}, ${depth}`,
+      : `0 1px 3px rgb(33 39 52 / 0.08), 0 12px 30px rgb(33 39 52 / 0.12), inset 0 1px 0 ${specular}, ${depth}`,
     shadowHover: deep
       ? `0 2px 4px rgb(0 0 0 / 0.5), 0 22px 46px -16px ${rgba(input.accent, 0.46)}, inset 0 1px 0 rgb(255 255 255 / 0.22), ${depth}`
-      : `0 2px 4px ${rgba(input.foreground, 0.12)}, 0 20px 44px -16px ${rgba(
-          input.accent,
-          0.54
-        )}, inset 0 1px 0 rgb(255 255 255 / 0.9), ${depth}`,
+      : `0 2px 6px rgb(33 39 52 / 0.1), 0 16px 38px rgb(33 39 52 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.9), ${depth}`,
     /* 按下：远景那一档收到 8px，卡像被指尖压向桌面。近档与内高光保留——
        全收掉会变成「卡沉进背景里」，那是下沉，不是按压。 */
     shadowPress: `0 1px 2px ${
