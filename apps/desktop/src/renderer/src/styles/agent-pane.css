@@ -602,13 +602,14 @@ html[data-platform="darwin"] .conversation-pane {
   border-radius: 50%;
   overflow: hidden;
   /* 2026-11-28「大厂感」：插画脸重复在每条回复上像聊天 toy；收成一枚细描边字标。
-     字标只做身份标记，深色字 + 极轻内描边，不再抢正文。 */
-  background: transparent;
-  color: var(--text-primary);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 14%, transparent);
+     同轮补充：纯黑字标太冷，给一层很轻的品牌色釉面 + 品牌色字，像一枚烧制的签章，
+     在暖纸底上有温度，又不至于是第二枚「头像」。 */
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-main));
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
   font-family: var(--ui-font);
   font-size: 1.142857rem;
-  font-weight: 500;
+  font-weight: 560;
   line-height: 1;
   letter-spacing: 0.01em;
 }

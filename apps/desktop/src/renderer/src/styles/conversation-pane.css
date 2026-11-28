@@ -107,7 +107,8 @@ html[data-platform="darwin"] .conversation-header {
   gap: 8px;
 }
 
-/* 产品名不许被挤没，也绝不许折成两行——真机那格它就是「墨宸 · 主 / 笔」。 */
+/* 产品名不许被挤没，也绝不许折成两行——真机那格它就是「墨宸 · 主 / 笔」。
+   2026-11-28：有作品时这一格显示作品/章节标题，由 `.context-caption` 再加重一档。 */
 .conversation-heading-start strong {
   flex: 0 1 auto;
   min-width: 0;
@@ -118,12 +119,15 @@ html[data-platform="darwin"] .conversation-header {
   white-space: nowrap;
 }
 
-.context-caption {
+/* 主上下文标题（作品 · 章节）。原先它只是标题旁的一枚灰色面包屑；现在它是标题本身，
+   字号、字重都比助手名要立得住，`/ 作品 · 章节` 那个斜杠前缀也随之拿掉。 */
+.conversation-heading-start strong.context-caption {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
-  color: var(--text-faint);
-  /* 2026-11-28 大厂感：标题旁的上下文不再写成一句「主上下文：…」的系统话，
-     改成 `/ 作品 · 章节` 的面包屑；字号从 11px 提到 12px，读得清才像产品标签。 */
-  font-size: 0.857143rem;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.005em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

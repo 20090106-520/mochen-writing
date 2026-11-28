@@ -548,12 +548,15 @@ onBeforeUnmount(() => {
     <header class="conversation-header">
       <div class="conversation-heading-start">
         <div>
-          <strong>{{ agentLabel }}</strong>
-          <!-- 无书时不渲染这一行：没有书就没有「主上下文」，写个「无」只是把
-               上面那句「未选择作品」再说一遍（恒真的空信息比没有更误导）。 -->
-          <span v-if="book.meta" class="context-caption" :title="`主上下文：${contextTitle}`"
-            >/ {{ contextTitle }}</span
-          >
+          <!-- 2026-11-28：标题的「主语」换成作品/章节。以前第一眼读到的是「墨宸 · 主笔」，
+               作品名只是一句灰色后缀——像在跟一个聊天机器人说话；现在先把「你在写哪一章」
+               立成标题，助手身份交给每条回复旁的 M 字标。顶栏才像写作工作区，不像聊天窗口。 -->
+          <strong v-if="book.meta" class="context-caption" :title="`主上下文：${contextTitle}`">{{
+            contextTitle
+          }}</strong>
+          <template v-else>
+            <strong>{{ agentLabel }}</strong>
+          </template>
         </div>
       </div>
       <CenterHeaderActions :right-collapsed="rightCollapsed" @toggle-right="emit('toggleRight')" />
