@@ -845,6 +845,12 @@ html[data-theme="dark"] .document-editor:focus-visible {
   display: flex;
   align-items: center;
   align-self: stretch;
+  /* 2026-11-28 深色走查：它是 grid 的直接子项，默认 `justify-self: stretch` 把一枚
+     176px 的分段控件拉成**整行 490px 的灰条**。浅色下 muted 只比纸面深 6/255，看不出来；
+     深色下 muted 比编辑器底亮 7/255，整行读成一条横搁在正文上方的灰架子。
+     改成 start：控件回到它自己的宽度，行背景透出 `--editor`，两档都只剩一枚胶囊。
+     （槽底仍是 `--surface-muted`，三枚钮的字色对比度 4.71/4.73 不动。） */
+  justify-self: start;
   padding: 2px;
   margin-left: 4px;
   border-radius: 8px;
