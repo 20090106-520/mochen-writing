@@ -39,10 +39,10 @@ describe("入口与位置", () => {
     expect(documentAt).toBeGreaterThan(briefAt);
   });
 
-  it("新栏占 editor-pane 第 6 行；文档与页脚行号同步后移", () => {
-    expect(ruleBlock(editorCss, ".editor-pane > .chapter-brief")).toContain("grid-row: 6;");
-    expect(ruleBlock(editorCss, ".editor-pane > .editor-document")).toContain("grid-row: 7;");
-    expect(ruleBlock(editorCss, ".editor-pane > .editor-footer")).toContain("grid-row: 8;");
+  it("新栏占 editor-pane 第 5 行；文档与页脚行号同步后移", () => {
+    expect(ruleBlock(editorCss, ".editor-pane > .chapter-brief")).toContain("grid-row: 5;");
+    expect(ruleBlock(editorCss, ".editor-pane > .editor-document")).toContain("grid-row: 6;");
+    expect(ruleBlock(editorCss, ".editor-pane > .editor-footer")).toContain("grid-row: 7;");
   });
 
   it("只在文稿态显示；没书不摆这条带子", () => {

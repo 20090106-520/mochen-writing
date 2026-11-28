@@ -581,16 +581,55 @@ function switchMode(next: RightPaneMode): void {
       :anchor="reviewMenuAnchor"
       @close="book.foreshadowsOpen = false"
     />
-
-    <DocumentTabBar
-      v-if="mode !== 'dossier'"
-      :label="BAND_LABELS[mode]"
-      :close-label="mode === 'manuscript' ? '关闭当前文稿标签' : '关闭当前浏览标签'"
-      :tabs="tabs"
-      :active-id="activeTabId"
-      @select="selectTab"
-      @close="closeActiveTab"
-    />
+    <!-- 页签与视图切换同住一行（2026-11-28 栏头收口）：切换条原独占 27px 空轨道，并轨后正文 +27px；顺序仍在 <ChapterReference /> 前。 -->
+    <div v-if="mode !== 'dossier'" class="editor-tab-row">
+      <DocumentTabBar
+        v-if="mode !== 'dossier'"
+        :label="BAND_LABELS[mode]"
+        :close-label="mode === 'manuscript' ? '关闭当前文稿标签' : '关闭当前浏览标签'"
+        :tabs="tabs"
+        :active-id="activeTabId"
+        @select="selectTab"
+        @close="closeActiveTab"
+      />
+      <!-- 文稿区视图态切换（编辑 / 分栏 / 预览） -->      <div
+        v-if="mode === 'manuscript'"
+        class="editor-view-switch"
+        role="tablist"
+        aria-label="编辑模式"
+      >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="viewMode === 'edit'"
+          :class="{ 'is-active': viewMode === 'edit' }"
+          @click="viewMode = 'edit'"
+        >
+          <AppIcon name="pen" :size="13" />
+          编辑
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="viewMode === 'split'"
+          :class="{ 'is-active': viewMode === 'split' }"
+          @click="viewMode = 'split'"
+        >
+          <AppIcon name="panel-right" :size="13" />
+          分栏
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="viewMode === 'preview'"
+          :class="{ 'is-active': viewMode === 'preview' }"
+          @click="viewMode = 'preview'"
+        >
+          <AppIcon name="eye" :size="13" />
+          预览
+        </button>
+      </div>
+    </div>
 
     <div class="editor-toolbar">
       <div class="view-tabs" role="tablist" aria-label="右栏内容来源">
@@ -618,45 +657,6 @@ function switchMode(next: RightPaneMode): void {
       @replace-all="(text, count) => replaceWithUndo(text, 'replace-all', count)"
       @undo="undoLastEdit()"
     />
-
-    <!-- 文稿区视图态切换（编辑 / 分栏 / 预览） -->
-    <div
-      v-if="mode === 'manuscript'"
-      class="editor-view-switch"
-      role="tablist"
-      aria-label="编辑模式"
-    >
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="viewMode === 'edit'"
-        :class="{ 'is-active': viewMode === 'edit' }"
-        @click="viewMode = 'edit'"
-      >
-        <AppIcon name="pen" :size="13" />
-        编辑
-      </button>
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="viewMode === 'split'"
-        :class="{ 'is-active': viewMode === 'split' }"
-        @click="viewMode = 'split'"
-      >
-        <AppIcon name="panel-right" :size="13" />
-        分栏
-      </button>
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="viewMode === 'preview'"
-        :class="{ 'is-active': viewMode === 'preview' }"
-        @click="viewMode = 'preview'"
-      >
-        <AppIcon name="eye" :size="13" />
-        预览
-      </button>
-    </div>
 
     <ChapterReference />
     <div
