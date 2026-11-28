@@ -1180,11 +1180,44 @@ html[data-platform="darwin"] .conversation-pane {
   color: var(--text-faint);
 }
 
-/* 状态栏里的「查看 / 重试保存」：只在换书落盘失败时出现，尺寸贴着状态栏字号。 */
+/* 状态栏里的「查看 / 重试保存」：只在换书落盘失败时出现，尺寸贴着状态栏字号。
+   2026-11-28：从两枚描边药丸收成「一枚警示点 + 一句提示 + 两处下划线文字」——
+   常驻的失败态不该像一条调试工具条，它只要说清「没存好，可以点这里」。 */
 .status-flush {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
+}
+
+.status-flush::before {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: var(--warning);
+  content: "";
+}
+
+.status-flush > .status-note {
+  color: var(--text-soft);
+}
+
+.status-flush .status-action {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--text-soft) 42%, transparent);
+  text-underline-offset: 3px;
+}
+
+.status-flush .status-action:hover:not(:disabled) {
+  color: var(--text-primary);
+  text-decoration-color: var(--text-primary);
 }
 
 .status-action {
