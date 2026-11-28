@@ -4,6 +4,7 @@ import { nextTick, ref } from "vue";
 import type { BookDataReadResult, BookDataWriteResult } from "@mochen/contracts";
 import { useBookStore } from "../stores/useBookStore";
 import {
+  bookDataFlushFailedKeys,
   flushAllBookData,
   registerBookDataFlusher,
   resetBookDataFlushers
@@ -160,6 +161,19 @@ describe("useBookFileData：读与迁移", () => {
     expect(made.data.value).toEqual([]);
     // 旧键还在——没书的时候清它，等于把唯一一份数据交给了一次不存在的迁移。
     expect(storage.getItem(LEGACY_KEY)).not.toBeNull();
+  });
+
+  it("还没开书时 flush 算成功：没有属于任何一本书的改动可写", async () => {
+    // 2026-11-28 真机：启动时「先 flush 上一本、再开书」那一步，所有已登记的通路
+    // 都因为 `loadedRoot === null` 返回 false，状态栏在第一秒就挂上「设定未存好」
+    // （点名写作目标 / 故事圣经 / 笔记）。没有书就没有该写的改动，这趟闸门该是成功的。
+    useHarness();
+    const made = makeStore();
+    await settle();
+    expect(writeBookData).not.toHaveBeenCalled();
+    expect(await made.flush()).toBe(true);
+    expect(await flushAllBookData()).toBe(true);
+    expect(bookDataFlushFailedKeys.value).toEqual([]);
   });
 
   it("盘上没有、旧键里有：把旧内容写进这本书，成功后才清旧键", async () => {

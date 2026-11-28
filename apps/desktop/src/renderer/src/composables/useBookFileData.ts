@@ -170,6 +170,11 @@ export function useBookFileData<T>(options: BookFileDataOptions<T>): BookFileDat
       clearTimeout(timer);
       timer = null;
     }
+    // 还没开过书：内存里没有「属于某一本」的改动可写，这趟闸门算成功。
+    // 以前这里照样走 writeNow，`loadedRoot === null` 让它返回 false —— 于是启动时
+    // 「先 flush 上一本、再开书」那一步会把已登记的通路全报成「没存好」，
+    // 状态栏在开机第一秒就挂上一条假警报（2026-11-28 真机复现：写作目标 / 故事圣经 / 笔记）。
+    if (loadedRoot === null) return true;
     return await enqueue(() => writeNow("save"));
   }
 
