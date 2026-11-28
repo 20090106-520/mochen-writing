@@ -116,30 +116,18 @@ html[data-platform="darwin"] .conversation-pane {
 }
 
 .user-text {
-  /* 【2026-10-17】气泡本体：底色取强调色的一档浅混（18%），描边取同一色的一档——
-     两档都从 `--focus` 现调，不新造颜色变量（卡片段那条「零色值字面量」的纪律在这里同样成立）。
-     **18% 不是随手写的**：真机（皮肤插画底）量到 12% 那一档算出 rgb(207,227,234)，
-     而对面助手气泡在 2026-11-24 前的 `--surface-card` 在这套皮肤下是 rgb(228,241,246)——
-     两枚气泡几乎同色，链上「谁说的」又糊回一层。18% 之后自己的那一枚明显深一档，
-     同时仍是浅底，正文的 `--text` 压在上面照样够对比。（助手气泡现在换成 `--surface-muted`
-     那一档，比 card 深、比这枚浅，两侧的深浅次序没变。）
-     【2026-11-24 精修】描边从 30% 收到 22%、阴影换成 `--shadow-sm` 高程 token（比原先
-     手调的 34% 更轻）：气泡的「框感」交给底色与圆角承担，描边只做发丝线——
-     LobeChat / ChatGPT 档的气泡没有硬描边，靠面与面之间的深浅差立形状。
-     圆角 20/20/4/20：右下那一角收紧 4px 对着头像，是聊天链上「这句话出自这一侧」的
-     那道口；其余三角放大到 20px（原 16px，阶梯「大卡片」档），与助手那一枚同一口径，更柔和。
-     `max-width: min(78%, 60ch)` 是把长问句收成气泡（不写就是通栏）；78% 那档是「不要拉满整栏」，
-     60ch 那档是行宽上限——中文一句读到头不用来回扫。余下的 22% 不是留白，
-     是气泡与左侧助手那一列之间的气口，没了它两侧的气泡会撞上。 */
+  /* 2026-11-28「大厂感」：自己的那一句不再用强调色染粉，改中性浅面。
+     强调色只留给「正在写」「选中」这类状态，不再当气泡底色；深浅仍从 foreground 混，
+     暗色皮肤自动翻成深灰面。 */
   max-width: min(78%, 60ch);
   margin: 0;
-  padding: 11px 16px;
-  border: 1px solid color-mix(in srgb, var(--focus) 22%, var(--line-soft));
-  border-radius: 20px 20px 4px 20px;
-  background: color-mix(in srgb, var(--focus) 18%, var(--editor));
-  box-shadow: var(--shadow-sm);
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 16px 16px 4px 16px;
+  background: color-mix(in srgb, var(--text-primary) 6%, var(--surface-main));
+  box-shadow: none;
   color: var(--text);
-  font-weight: 500;
+  font-weight: 400;
   white-space: pre-wrap;
   /* 【机制必需，不是风格选择】.user-line 是 flex，.user-text 是 flex item，
      它的地板是**内容的 min-content 尺寸**。而 `overflow-wrap: break-word` 按规范
@@ -663,20 +651,21 @@ html[data-platform="darwin"] .conversation-pane {
 .message-line .message-body {
   width: auto;
   max-width: min(100%, var(--transcript-measure));
-  padding: 13px 18px;
-  border: 1px solid color-mix(in srgb, var(--line-soft) 55%, transparent);
-  border-radius: 4px 20px 20px 20px;
-  background: var(--surface-muted);
-  box-shadow: var(--shadow-sm);
+  /* 2026-11-28「大厂感」：助手回复不再套气泡。ChatGPT / Claude 的助手正文都是
+     直接落在页面上，只有用户那一句裹面——一屏里少一层框、一层阴影，读起来才像产品
+     而不是「聊天气泡玩具」。 */
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .message-text {
   color: var(--text);
-  /* 2026-11-08：1.85 → 1.8。行宽收到 72ch 后不需要再靠超大行距撑开，1.8 更接近参考图的段落呼吸。
-     2026-11-24：1.8 → 1.75。气泡内边距加到 13/18 后，行距也回到大厂对话正文那一档
-     （ChatGPT / LobeChat 约 1.6–1.75）：1.8 配新内边距会整块偏松，段落高度虚胖。
-     头像那枚 `margin-top: 3px` 是按首行视觉中线对齐的，行距微调 0.05 不必跟着挪。 */
-  line-height: 1.75;
+  /* 2026-11-28：助手正文去掉气泡后不再需要 1.75 的「气泡呼吸」。
+     1.65 是 Claude / Linear 那一档正文行距，长回复一屏能多读两行。 */
+  line-height: 1.65;
   /* 2026-10-10：正文改走 markdown 渲染后**去掉 `white-space: pre-wrap`**。
      渲染器的输出是块级标签之间夹换行（`<p>a</p>\n<p>b</p>`），pre-wrap 会把那些夹缝
      也变成真换行，于是每两段之间凭空多出一行空白。
@@ -848,11 +837,11 @@ html[data-platform="darwin"] .conversation-pane {
      现在每枚自己带 4/6 的内边距（24px 高）与悬停底，间距交给内边距，gap 收成 0；
      `margin-left: -6px` 把第一枚的文字左缘对回气泡的内边距线——视觉位置不动，命中区变大。 */
   gap: 0;
-  margin-top: 2px;
-  /* 助手那一侧的动作条现在挂在气泡外；44px 是头像 34 + 间隙 10，
-     再减掉按钮自己 6px 的左内边距、加上气泡 18px 的文字缩进 = 56px，
-     让「复制」两个字与气泡正文左缘对齐。自己那一侧靠右，见下面 --right。 */
-  margin-left: 56px;
+  margin-top: 4px;
+  /* 助手气泡去掉内边距后，正文左缘就是头像列 34 + 间隙 10 = 44px；
+     动作条减掉按钮自己的 6px 左内边距，用 38px 让「复制」与正文左缘对齐。
+     自己那一侧靠右，见下面 --right。 */
+  margin-left: 38px;
   opacity: 0;
   pointer-events: none;
 }
