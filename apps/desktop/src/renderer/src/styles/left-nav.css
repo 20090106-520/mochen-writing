@@ -146,6 +146,12 @@ html[data-platform="darwin"] .sidebar-brand-row {
   padding: 2px 7px 6px;
 }
 
+/* 工作项、我的作品、扩展这类大分组之间留一道气口；首枚一级导航行不抬距。 */
+.side-nav > .work-items,
+.side-nav > .nav-group {
+  margin-top: 8px;
+}
+
 /* 【2026-11-08 分区】功能导航与「我的作品」文稿树是两类东西：中间用一条发丝线断开，
    而不是让两组行直接接在一起、只靠 11px 底边距分开。
    `+` 只在两者都在场时画线（工作台空态没有文稿树，不会留一条悬空的分隔线）。 */

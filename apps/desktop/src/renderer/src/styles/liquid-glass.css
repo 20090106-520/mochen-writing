@@ -63,7 +63,8 @@ html[data-liquid-glass="on"] .notification-center,
    收进族里之后，栏头 / 状态栏 / 输入卡读成同一种材质。 */
 html[data-liquid-glass="on"] .agent-statusbar {
   border-color: var(--lg-ring);
-  background-color: var(--lg-fill);
+  /* 状态栏只挂一行读数，不另立一块大面：玻璃底压半透，避免它和输入卡叠成两条重表面。 */
+  background-color: color-mix(in srgb, var(--lg-fill) 64%, transparent);
   /* 两层渐变：一条斜向光带 + 左上角镜面反光。位置与尺寸让位移只挪光、不挪盒子。 */
   background-image: var(--lg-sheen);
   background-position: var(--lg-sheen-rest);
@@ -100,7 +101,9 @@ html[data-liquid-glass="on"] .workspace-dialog {
    **不给 box-shadow**：侧栏贴着窗口左缘，投影会被窗框裁掉，白付 GPU。 */
 html[data-liquid-glass="on"] .left-sidebar {
   border-color: var(--lg-ring);
-  background-color: var(--lg-fill);
+  /* 侧栏是常驻导轨，不是浮层：玻璃底里压入半档 muted 面，让正文画布比左栏亮半阶，
+     栏与内容先靠深浅分开，再靠描边收口；--lg-fill 仍在源内，玻璃族不变。 */
+  background-color: color-mix(in srgb, var(--lg-fill) 42%, var(--surface-muted));
   background-image: var(--lg-sheen);
   background-position: var(--lg-sheen-rest);
   background-repeat: no-repeat;

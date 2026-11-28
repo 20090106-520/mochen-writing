@@ -812,7 +812,7 @@ html[data-density="compact"] .conversation-empty:has(.chapter-chat-empty) {
   display: flex;
   align-items: flex-start;
   width: 100%;
-  margin-bottom: 32px;
+  margin-bottom: 26px;
 }
 
 .message-body {

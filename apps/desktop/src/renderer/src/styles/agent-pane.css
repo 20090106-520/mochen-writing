@@ -1133,7 +1133,7 @@ html[data-platform="darwin"] .conversation-pane {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 24px;
+  padding: 4px 24px;
   border-top: 1px solid var(--line-soft);
   /* 2026-11-20 材质刀：原先是 `color-mix(in srgb, var(--sidebar) 70%, transparent)`
      配一份**写死的** `backdrop-filter: blur(8px)`。
@@ -1342,7 +1342,7 @@ html[data-platform="darwin"] .conversation-pane {
      右边不让这一条，卡就比上面的正文宽 12px（真机读数 1106 / 1094）。
      水平留白不再写在内边距上——它交给 `.composer` 的 auto 外边距，
      那边用的是与 `.message-list` 一字不差的公式。 */
-  padding: 10px var(--scrollbar-gutter) 12px 0;
+  padding: 8px var(--scrollbar-gutter) 12px 0;
 }
 
 .composer {
