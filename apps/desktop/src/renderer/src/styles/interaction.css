@@ -188,13 +188,18 @@
   padding: 0 7px;
   border: 0;
   border-radius: 8px;
-  background: transparent;
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
   color: var(--text-soft);
   /* 2026-11-08 UI 走查：0.75rem 在 14px 根字号下只有 10.5px，输入区一排小字
      读起来像脚注。抬到 0.875rem（约 12.25px）——参照图里工具行的字号也是这个量级。 */
   font-size: 0.857143rem;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color var(--dur-control) ease,
+    color var(--dur-control) ease,
+    border-color var(--dur-control) ease,
+    box-shadow var(--dur-control) ease;
 }
 
 .composer-chip:hover:not(:disabled) {
@@ -272,7 +277,7 @@
   border: 1px solid color-mix(in srgb, var(--accent) 80%, transparent);
   background: var(--selected);
   box-shadow:
-    0 0 14px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 0 10px color-mix(in srgb, var(--accent) 30%, transparent),
     inset 0 1px 0 var(--glass-highlight);
   color: var(--text);
   font-weight: 500;
@@ -283,7 +288,7 @@
 .composer-chip[data-chip="web-search"][aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--glow-net) 90%, transparent);
   box-shadow:
-    0 0 14px color-mix(in srgb, var(--glow-net) 45%, transparent),
+    0 0 10px color-mix(in srgb, var(--glow-net) 32%, transparent),
     inset 0 1px 0 var(--glass-highlight);
 }
 

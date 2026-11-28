@@ -1972,7 +1972,7 @@ html[data-platform="darwin"] .conversation-pane {
      它们不是「按钮面」，而是输入区左侧的两个操作点。保留 38×38 的命中区（尺寸另有设计稿与测试），
      只把玻璃圆面撤掉：透明底 + 无描边，悬停时才浮出一层淡底。
      （旧版这里是 `--text` 8% 的静态玻璃面 + 描边 + 顶沿高光。） */
-  background: transparent;
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
   border: 0;
   box-shadow: none;
   color: var(--text-soft);

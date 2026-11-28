@@ -6,10 +6,21 @@
   width: 32px;
   height: 32px;
   flex: 0 0 auto;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: transparent;
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
   color: var(--text-secondary);
   cursor: pointer;
+  transition:
+    background-color var(--dur-control) ease,
+    color var(--dur-control) ease,
+    border-color var(--dur-control) ease;
+}
+
+.icon-button svg,
+.header-text-button svg {
+  width: 16px;
+  height: 16px;
 }
 
 .icon-button:hover {
@@ -141,10 +152,16 @@ html[data-platform="darwin"] .conversation-header {
      矮 2px 时两枚按钮的上沿差一行像素——截图上读作「三个图标不齐」。 */
   min-height: 32px;
   padding: 0 9px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: transparent;
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
   color: var(--text-secondary);
   font-size: 0.857143rem;
+  font-weight: 500;
+  transition:
+    background-color var(--dur-control) ease,
+    color var(--dur-control) ease,
+    border-color var(--dur-control) ease;
   /* 5-㉓：没有这一行时，按钮被挤到比文字还窄就按字断行（真机量到三行、五行）。
      断行的是中文，实测一行「历史对话」要 46px + 图标 16 + 间隙 6 + 内边距 18 + 边框 2 = 88px。 */
   white-space: nowrap;
@@ -179,17 +196,26 @@ html[data-platform="darwin"] .conversation-header {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  /* 2026-11-28：纯纸底在 1440 宽的空白区读成一块死色。改用一道从栏头往下
-     渐隐的暖光，纸面像被上方灯照到；不画圆斑，免得在空态后面留一团脏影。
-     颜色从当前皮肤 accent 混出，换肤自动跟着走。 */
+  /* 2026-11-28：纯纸底在 1440 宽的空白区读成一块死色。上方留一道很淡的同色暖光，
+     下方再压半档 muted 洗出纸边；不画可见圆斑，颜色全部从当前皮肤 token 混出。 */
   background:
+    radial-gradient(
+      760px 340px at 50% -12%,
+      color-mix(in srgb, var(--accent) 7%, transparent),
+      transparent 72%
+    ),
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--accent) 5%, var(--surface-main)) 0,
-      var(--surface-main) 300px
+      color-mix(in srgb, var(--surface-card) 24%, var(--surface-main)) 0,
+      var(--surface-main) 320px
+    ),
+    linear-gradient(
+      180deg,
+      transparent 58%,
+      color-mix(in srgb, var(--surface-muted) 14%, transparent) 100%
     ),
     var(--surface-main);
-  background-repeat: no-repeat;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
 }
 
 /* 首屏空态让这层光透出来；有正文时滚动容器仍是实底，不给阅读添底色。 */
