@@ -274,6 +274,28 @@ html[data-platform="darwin"] .editor-header {
   display: none;
 }
 
+/* 页签多开（2026-11-28）：490px 里 4 个开始挤、5 个就要横滚，但滚动条是藏起来的，
+   用户看不出右边还有。两端各做 18px 渐隐：左边只在已滚过起点时出现，右边在没滚到底时出现。
+   状态由 DocumentTabBar 的本地 ref 算（读 scrollWidth/clientWidth/scrollLeft），
+   这里只按类名切 mask；底色是 `.editor-tab-row` 的 `--editor`，明暗与皮肤都自动跟。 */
+.section-tabs-scroll.is-fade-start {
+  mask-image: linear-gradient(to right, transparent 0, #000 18px);
+}
+
+.section-tabs-scroll.is-fade-end {
+  mask-image: linear-gradient(to left, transparent 0, #000 18px);
+}
+
+.section-tabs-scroll.is-fade-start.is-fade-end {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+}
+
 /* 2026-11-08 标签页换语言：原来是一条「浏览器式」的下划线页签（灰字 + accent 2px 底线），
    与中栏的过程卡/输入区那套「浅底圆角块」不是同一族。
    现在收起底部着色条，改成 8px 圆角的软胶囊：当前页一枚浅侧栏底，未选只有字色，

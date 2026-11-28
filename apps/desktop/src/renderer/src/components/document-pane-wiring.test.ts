@@ -333,6 +333,18 @@ describe("DocumentTabBar · 抽出后闸门与文案不许漂移（Ruling T10-3�
     expect(markup).toContain('class="section-tabs-bar"');
     expect(markup).toContain('class="section-tabs-remove"');
   });
+
+  // 2026-11-28：页签多开时滚动条是藏起来的，右边还有内容却看不出来。渐隐状态必须本地算
+  // （读 scrollWidth/clientWidth/scrollLeft），不许回头从 store 拿——store 不知道容器宽度。
+  it("多开渐隐：状态在子组件本地算，两端各有 mask 档", () => {
+    expect(scriptSource(bar)).toContain("scrollWidth - el.clientWidth");
+    expect(scriptSource(bar)).toContain("fadeEnd.value = max > 2");
+    expect(templateSource(bar)).toContain("'is-fade-start': fadeStart");
+    expect(templateSource(bar)).toContain("'is-fade-end': fadeEnd");
+    expect(styleSource("editor-pane.css")).toContain(
+      ".section-tabs-scroll.is-fade-start.is-fade-end"
+    );
+  });
 });
 
 describe("BookDossier · 书卡那句「正文 M 字」的载体（#103a）", () => {
