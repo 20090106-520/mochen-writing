@@ -172,6 +172,17 @@ describe("右栏行模板必须容得下实际子元素", () => {
     expect(ruleBlock(css, ".editor-pane.is-dossier > .editor-document")).toContain("grid-row: 3;");
     expect(ruleBlock(css, ".editor-pane.is-dossier > .editor-footer")).toContain("grid-row: 4;");
   });
+
+  // 浏览态没有页签时，第 2 根 42px 轨道只剩一条空带。2026-11-28 第六刀把它按「行里没有
+  // .section-tab、也没有视图切换」判空，轨道归零；**子元素一个不删**，所以 7 根行模板与
+  // 5/6/7 的写死行号原样成立（这是这条断言存在的意义：别为了省 42px 又去动行号契约）。
+  it("浏览态无页签：第 2 根轨道归零，且不从 0 高行里露出 29px 页签", () => {
+    const collapsed = ".editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch))";
+    const rows = rowsOf(collapsed);
+    expect(rows).toHaveLength(7);
+    expect(rows[1]).toBe("0");
+    expect(css).toMatch(/\.editor-tab-row \{\s*min-height: 0;\s*overflow: hidden;/);
+  });
 });
 
 describe("样式在 styles/ 下，且不是空壳", () => {

@@ -57,6 +57,23 @@
   border-bottom: 0;
 }
 
+/* 浏览态无页签：第 2 根轨道收成 0，正文直接上移 42px。
+   只在「行里既没有页签、也没有视图切换」时命中——文稿态哪怕页签为空也有切换条，不收。
+   刻意**不动模板子元素个数**：行还在，只是高度 0 + 裁掉溢出，第 3 根之后的自动落格
+   与写死行号（本章参考 5 / 正文 6 / 页脚 7）全部不变，行号契约无需再改一次。
+   选择器必须**摊平**写：实测本仓 Electron 的 Chromium 拒绝 `:has()` 里再套
+   `:not(:has(...))`（整条规则被解析器丢掉，selectorText 都读不到），
+   所以用两个并列的 `:not(:has())` 挂在 `.editor-pane` 上。 */
+.editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) {
+  grid-template-rows: 50px 0 40px auto auto minmax(0, 1fr) 36px;
+}
+
+.editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) > .editor-tab-row {
+  min-height: 0;
+  overflow: hidden;
+  border-bottom: 0;
+}
+
 /* 本章参考（W-03）：视图切换条之后、正文之前的那一行。 */
 .editor-pane > .chapter-brief {
   grid-row: 5;
@@ -89,6 +106,12 @@ html[data-platform="darwin"] .editor-pane {
 
 html[data-platform="darwin"] .editor-pane.has-section-tabs {
   grid-template-rows: 52px 42px 40px auto auto minmax(0, 1fr) 36px;
+}
+
+/* 浏览态无页签的 macOS 版：页头 52，第 2 根同样归零。 */
+html[data-platform="darwin"]
+  .editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) {
+  grid-template-rows: 52px 0 40px auto auto minmax(0, 1fr) 36px;
 }
 
 /* 作品资料态整条标签带不渲染（评审 T6-4）：五行轨收成四行，剩余四格各归位，不留 42px 空带。

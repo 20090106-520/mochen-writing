@@ -592,7 +592,7 @@ function switchMode(next: RightPaneMode): void {
         @select="selectTab"
         @close="closeActiveTab"
       />
-      <!-- 文稿区视图态切换（编辑 / 分栏 / 预览） -->      <div
+      <div
         v-if="mode === 'manuscript'"
         class="editor-view-switch"
         role="tablist"
