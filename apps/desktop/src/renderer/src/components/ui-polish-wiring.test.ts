@@ -60,9 +60,10 @@ describe("状态栏 · 落盘失败可操作", () => {
 });
 
 describe("输入卡 · 占位文案", () => {
-  it("不再连写三个「输入」", () => {
+  it("占位文案说人话，不再把 / 与 @ 两套语法堆在输入框里（2026-11-28 大厂感）", () => {
     const script = scriptSource("components/ComposerBox.vue");
-    expect(script).toContain('"输入正文，/ 唤出命令，@ 引用素材……"');
+    expect(script).toContain('"有什么想写的？"');
+    expect(script).not.toContain("输入正文，/ 唤出命令，@ 引用素材……");
     expect(script).not.toContain("随心输入，输入 / 唤出命令");
   });
 });

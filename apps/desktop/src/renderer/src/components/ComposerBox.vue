@@ -175,9 +175,9 @@ const autoHintVisible = computed(() => autoSkill.enabled && autoPinned.value.len
 /** 首页那张窄卡的占位文案照参考图的「输入 @ 引用…」；非首页仍走原来那两档真身。 */
 const placeholder = computed(() => {
   if (props.welcome) return "输入 @ 引用素材、文稿和设定，或者直接说想写什么";
-  return props.ready
-    ? "输入正文，/ 唤出命令，@ 引用素材……"
-    : "先在左栏打开作品；模型在左下角齿轮（设置）里配。";
+  /* 2026-11-28 大厂感：占位文案先说人话，不再把 `/`、`@` 两套语法当说明书塞在输入框里。
+     两套入口仍在：左端 `＋` 就是引用素材，技能与命令在工具行。 */
+  return props.ready ? "有什么想写的？" : "先在左栏打开作品；模型在左下角齿轮（设置）里配。";
 });
 
 const emit = defineEmits<{
