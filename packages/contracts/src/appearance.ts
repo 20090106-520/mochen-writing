@@ -515,7 +515,7 @@ export const DEFAULT_APPEARANCE_SKIN_ID = "xi-day";
 
 /** 出厂三色的两版取值，同样必须与 `appearanceSkins[0]` 的 light / dark 逐字相同。 */
 export const DEFAULT_APPEARANCE_TONES = {
-  light: { accent: "#2A6F97", background: "#F2F5F7", foreground: "#1D2B36" },
+  light: { accent: "#2A6F97", background: "#FBFCFE", foreground: "#1F242B" },
   dark: { accent: "#76BDD9", background: "#101922", foreground: "#DCE8EF" }
 } as const;
 

@@ -262,7 +262,7 @@ export const appearanceSkins: AppearanceSkin[] = [
     tagline: "干净冷调纸面与极淡同色系微光，让导航、对话和输入卡浮在统一的液态玻璃上。",
     origin: NATIVE_SKIN_ORIGIN,
     license: NATIVE_SKIN_LICENSE,
-    light: { accent: "#2A6F97", background: "#F2F5F7", foreground: "#1D2B36" },
+    light: { accent: "#2A6F97", background: "#FBFCFE", foreground: "#1F242B" },
     dark: { accent: "#76BDD9", background: "#101922", foreground: "#DCE8EF" },
     backdrop: "aurora",
     glass: "regions",
