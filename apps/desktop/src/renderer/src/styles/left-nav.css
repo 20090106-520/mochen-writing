@@ -453,9 +453,11 @@ html[data-platform="darwin"] .sidebar-brand-row {
   border-radius: 8px;
   background: transparent;
   color: var(--text-primary);
-  font-size: 0.928571rem;
-  font-weight: 650;
-  letter-spacing: -0.005em;
+  /* 2026-11-28 大厂感：分区头退半档——12px/600。它是目录标签，不该和下面的页面标题
+     一样抢眼；子项（`.nav-subrow` / `.tree-row`）仍是 13px 正文级，层级才立得起来。 */
+  font-size: 0.857143rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   text-align: left;
   cursor: pointer;
 }
