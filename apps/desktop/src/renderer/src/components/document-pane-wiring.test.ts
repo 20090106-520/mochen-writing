@@ -344,6 +344,10 @@ describe("DocumentTabBar · 抽出后闸门与文案不许漂移（Ruling T10-3�
     expect(styleSource("editor-pane.css")).toContain(
       ".section-tabs-scroll.is-fade-start.is-fade-end"
     );
+    // 活动页签回视野的判定在 utils；组件必须真的调它，且传的是**内容坐标**。
+    // 少了 `+ el.scrollLeft`，真机上滚到哪一枚都判「已可见」，永远不滚（2026-11-28 撞到过一次）。
+    expect(scriptSource(bar)).toContain("nextTabScrollLeft({");
+    expect(scriptSource(bar)).toContain("tabRect.left - box.left + el.scrollLeft");
   });
 });
 

@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
+import { nextTabScrollLeft } from "../utils/tab-scroll";
 
 const props = defineProps<{
   /** 带名（「文稿标签」/「浏览标签」）：文案由父侧的 BAND_LABELS[mode] 传进来，这里不复制判定。 */
@@ -30,15 +31,38 @@ function syncFades(): void {
   fadeEnd.value = max > 2 && el.scrollLeft < max - 2;
 }
 
+/* 活动页签回视野：新开一枚、或关掉当前页签后接任的那一枚，可能整枚都在视野外。
+   判定在 utils/tab-scroll（纯函数可单测），这里只负责量矩形并落滚动位置；
+   瞬时对齐而不是平滑滚动——页签切换要立刻看到，不要等一段动画。 */
+function revealActive(): void {
+  const el = scrollEl.value;
+  if (el === null) return;
+  const tab = el.querySelector<HTMLElement>(".section-tab.is-active");
+  if (tab !== null) {
+    const box = el.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    const next = nextTabScrollLeft({
+      current: el.scrollLeft,
+      // tabLeft 必须是**内容坐标**：rect 是视口坐标，已含滚动位移，要加回 scrollLeft。
+      // 少了这一步，滚到哪一枚都算「已在视野里」，判定永远返回原地（真机撞到过一次）。
+      tabLeft: tabRect.left - box.left + el.scrollLeft,
+      tabWidth: tabRect.width,
+      viewWidth: el.clientWidth
+    });
+    if (Math.abs(next - el.scrollLeft) >= 1) el.scrollLeft = next;
+  }
+  syncFades();
+}
+
 watch(
-  () => props.tabs.length,
+  [() => props.activeId, () => props.tabs.length],
   () => {
-    void nextTick(syncFades);
+    void nextTick(revealActive);
   }
 );
 
 onMounted(() => {
-  syncFades();
+  revealActive();
   if (scrollEl.value !== null) {
     resizeObserver = new ResizeObserver(syncFades);
     resizeObserver.observe(scrollEl.value);
