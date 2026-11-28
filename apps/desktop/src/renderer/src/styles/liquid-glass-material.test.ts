@@ -99,6 +99,9 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
     const joined = blocks.join("\n");
     expect(joined).toMatch(/backdrop-filter:\s*blur\(var\(--lg-blur\)\)/);
     expect(joined).toContain("var(--lg-fill)");
+    /* 2026-11-28 第九刀：左栏是常驻导轨，不是浮层。原先 50% 稀释的 fill 在亮底插画上
+       只剩 0.36–0.41，浅字压浅玻璃；这里钉住「改吃 --sidebar 纸色 86%」这条退路。 */
+    expect(joined).toContain("color-mix(in srgb, var(--sidebar) 86%, transparent)");
   });
 
   it("对话栏头也加模糊：底下是半透明的插画层，不是本栏不透明底", () => {

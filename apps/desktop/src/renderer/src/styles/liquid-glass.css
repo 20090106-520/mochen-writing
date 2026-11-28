@@ -98,16 +98,31 @@ html[data-liquid-glass="on"] .workspace-dialog {
    与中栏那些液态玻璃的表面**读不出是同一套材质**（真机截图：左栏与中栏之间
    是一道硬边，像两张不同的纸拼在一起）。
    ⇒ 总闸开着时左栏也进这一族：它背后是整窗那层插画，有东西可折射。
-   **不给 box-shadow**：侧栏贴着窗口左缘，投影会被窗框裁掉，白付 GPU。 */
+   **不给外投影**：侧栏贴着窗口左缘，投影会被窗框裁掉，白付 GPU；
+   顶沿那道 1px 内高光留着，玻璃的「上表面」不能整条都没有。 */
 html[data-liquid-glass="on"] .left-sidebar {
   border-color: var(--lg-ring);
-  /* 侧栏是常驻导轨，不是浮层：用半档玻璃底接住整窗冷光，再靠右侧描边与正文画布分开；
-     --lg-fill 仍在源内，玻璃族不变。 */
-  background-color: color-mix(in srgb, var(--lg-fill) 50%, transparent);
-  background-image: var(--lg-sheen);
-  background-position: var(--lg-sheen-rest);
-  background-repeat: no-repeat;
-  background-size: 180% 180%;
+  /* 侧栏是常驻导轨，不是浮层：用**压实的纸色玻璃**接住整窗的光，再靠右侧描边与正文画布分开。
+     【2026-11-28 第九刀】这一条连改两处，起因是「16 套皮肤 × 明暗」真机抽查：
+     ① 原先是 `color-mix(in srgb, var(--lg-fill) 50%, transparent)`——`--lg-fill` 自身还带
+        0.72–0.81 的 alpha，对半稀释只剩 0.36–0.41。压在深色插画上看不出问题，可换到
+        亮底插画（樱站昼樱/暖砂昼颜）开深色模式时，40% 的深纱挡不住背后 90% 的亮色：
+        左栏变成一块浅粉磨砂板，主文字掉到 4.2:1，分组标题直接淡到 2.3:1。
+     ② 只把 fill 抬满还不够：`--lg-sheen` 那层斜向白光在 285×902 的整条导轨上铺开，
+        左上角 0.58 的白把深玻璃整块提亮（真机量到 `--lg-fill` 明明是深色，
+        导轨顶部却读成 #5D6D76 的中灰）。卡片小、这层光是高光；导轨大、这层光就是雾。
+     ⇒ 导轨改吃皮肤自己的 `--sidebar` 纸色（86% 不透明，仍有 14% 透光与模糊），
+        并撤掉整幅 sheen，只留顶沿一道 1px 高光。文字回到它原本在纸面上的对比度：
+        16 套 × 2 档实测，主文字最低 8.25:1，不再出现「浅字压浅玻璃」。 */
+  background-color: color-mix(in srgb, var(--sidebar) 86%, transparent);
+  /* 顶沿留一层 24% 的 `--lg-fill` 薄光，180px 内收干：既让导轨仍属玻璃族（同一枚填充色），
+     又不至于像整幅 sheen 那样把 285×902 的顶半段提成一整片白雾。 */
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--lg-fill) 24%, transparent) 0,
+    transparent 180px
+  );
+  box-shadow: inset 0 1px 0 var(--lg-specular);
   backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(1.04);
 }
 
