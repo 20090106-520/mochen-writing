@@ -1,0 +1,216 @@
+/* 整页 chrome 的统一（2026-11-28 · 液态玻璃第二刀）
+
+   【这一层解决什么】
+   工作台、对话、编辑器早已收在同一套材质与控件里，但三张整页——
+   技能/插件（extensions）、皮肤广场（skin-gallery）、设置中心（settings）——
+   还是三套各写各的控件语言：两个页面用 `--neutral-solid`（近黑）的「搜索」实心钮，
+   设置页那枚是灰底无钮；关闭钮一个带描边、一个带描边加不同底色；
+   筛选胶囊一个 26px、一个 25px、一个 34px 的折条。
+   单看每一页都不难看，**连着翻三页**就看得出这是三个应用。
+
+   【做法：只改控件，不动版式】
+   这里每一条都挂在既有类名上，且本文件排在 extensions.css / skin-gallery.css /
+   settings-page.css 之后（styles.css 的 @import 顺序即裁决顺序），
+   于是同特异性时后写的这一条赢。**不改任何 DOM**：结构、交互、判据都不动，
+   只把「同一种控件在不同页上长得不一样」这件事收掉。
+   圆角、字重、焦点态一律读既有 token，不在这里另立新档。
+
+   【为什么不用液态玻璃】
+   搜索框与筛选条是**页内常驻 chrome**，不是浮在内容之上的表面；
+   `liquid-glass.css` 的族只收浮层，硬塞进来会把「哪些面该糊」这条边界弄糊。
+   这里只用皮肤那层 `--surface-raised`，与三页的卡片同源。 */
+
+/* ── 1. 页头：技能/插件与皮肤广场 ───────────────────────────────────────────
+   两页的标题原先 1.071429rem（15px）——比页里的卡片标题还小，
+   而同一壳里的设置页大标题是 2.57rem（36px）。同一个「整页」，
+   一页的标题比卡片标题还弱，读起来像面包屑而不是页名。
+   收到 1.5rem（21px）：仍低于设置页那颗「当前分类」的大标题（那是另一档语义），
+   但足以与卡面标题（1rem）拉开一级。 */
+.extensions-title,
+.skin-gallery-title {
+  margin: 0;
+  /* 1.571429rem = 22px（字号阶梯上那档；原稿写 1.5rem 会落在 22.5px，半像素在 1.5 倍屏发虚）。 */
+  font-size: 1.571429rem;
+  font-weight: 620;
+  letter-spacing: -0.018em;
+  line-height: var(--leading-tight);
+}
+
+.extensions-head,
+.skin-gallery-head {
+  min-height: 40px;
+  gap: 16px;
+}
+
+/* ── 2. 关闭钮：两页同一枚 ──────────────────────────────────────────────────
+   原先两页各自写着「1px 描边 + surface-raised 底」，而它隔壁的标题是裸的——
+   屏上读成「一枚真正的按钮」与「一个标题」并排，权重倒挂。
+   关闭是这一页唯一的退出动作，该在 hover 时才显形（Linear / Raycast 的做法），
+   常驻时只是一枚图标。 */
+.extensions-close,
+.skin-gallery-close {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.extensions-close:hover,
+.skin-gallery-close:hover {
+  border-color: var(--line-soft);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+/* ── 3. 搜索框：两页同一只 ──────────────────────────────────────────────────
+   高度 38（内边距 4 + 钮 30 + 4）与输入卡里那条单行控件同档；
+   圆角 10 与卡片（12）差一级，读成「卡里的控件」而不是「第二张卡」。 */
+.extensions-search,
+.skin-gallery-search {
+  height: 38px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+
+.extensions-search:hover,
+.skin-gallery-search:hover {
+  border-color: var(--theme-line);
+}
+
+/* 聚焦：一圈 2px 的 accent 柔光，与设置页那颗搜索框同一形。
+   两页原先各写一条 focus-within，值还不一样（一个 accent 边 + 柔光，一个只有柔光）。 */
+.extensions-search:focus-within,
+.skin-gallery-search:focus-within,
+.settings-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line-soft));
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* ── 4. 「搜索」那颗钮：从近黑实心退回 accent 柔面 ─────────────────────────
+   原先 `--neutral-solid` 是页里唯一一块近黑——它的本意是「对话里发送」那种主操作，
+   而「搜索」是筛选动作，不是提交一句话。换成 accent 12% 的柔面 + 24% 的边，
+   与输入卡里那些 chip 同一族；字色仍走正文级（强调色不当文字用）。 */
+.extensions-search-go,
+.skin-gallery-search-go {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 0.928571rem;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+}
+
+.extensions-search-go:hover,
+.skin-gallery-search-go:hover {
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* ── 5. 筛选胶囊：三页同一档高度 ───────────────────────────────────────────
+   技能页的档是 25px（3px 上下内边距 + 一行 15px 字），
+   广场的折条是 25px、里面每一枚筛选是另一套高度；设置页没有这一族。
+   统一成 26px 的等高胶囊：读成一排可并排的选择，而不是「一排大小不一的标签」。 */
+.extensions-filter,
+.skin-filter,
+.skin-filter-fold-summary {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+  line-height: 1;
+}
+
+.extensions-filter:hover,
+.skin-filter:hover,
+.skin-filter-fold-summary:hover {
+  border-color: var(--theme-line);
+  color: var(--text-primary);
+}
+
+.extensions-filter.is-active,
+.skin-filter.is-active,
+.skin-filter-fold-summary.is-active {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line-soft));
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+/* 「清空条件」是撤条件的字钮，不是第三枚筛选项——保持无框。 */
+.extensions-filter.is-clear {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-tertiary);
+}
+
+/* ── 6. 推荐条：从一块灰底升成一张有边的「现场卡」 ─────────────────────────
+   技能页顶上那条「这一轮也许用得上」原先铺的是 `--theme-line` 8% 的灰底——
+   与下面那些卡片同色，却比它们大一圈，屏上读成「一块没画完的占位」。
+   换成 accent 4% 的极淡染 + 一道 inset 顶光：它仍是「这一轮的现场」，
+   但读得出是被单独拎出来的一条。 */
+.extensions-recommend {
+  margin: 0 0 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface-raised));
+  box-shadow: var(--shadow-sm);
+}
+
+.extensions-recommend-head {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 0.928571rem;
+}
+
+.extensions-recommend-item {
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 24%, transparent);
+}
+
+.extensions-recommend-item:hover {
+  border-color: var(--theme-line);
+}
+
+/* ── 7. 卡面：同一档高程 ───────────────────────────────────────────────────
+   技能卡与皮肤卡原先只有描边、没有阴影；设置卡有 `--shadow-sm`。
+   同一套壳里两种「卡片浮起没有」的答案。这里补上同一档，
+   并只给**真正可点**的这两族加 hover 抬档（设置卡是纯展示，仍不许抬）。 */
+.extension-card,
+.skin-card {
+  box-shadow: var(--shadow-sm);
+}
+
+.extension-card:hover,
+.skin-card:hover {
+  border-color: var(--theme-line);
+  box-shadow: var(--shadow-md);
+}
+
+/* ── 8. 设置中心：收紧大标题与内容列的节奏 ─────────────────────────────────
+   大标题到第一组之间原本空 60px，在 902px 高的窗口里首屏只装得下一组半；
+   收到 42px 之后，「模型配置 / 智能体 / 外观」这一组目录页能露出第二组标题。
+   标题字号不动（36px 是这一页的语义档：它是分类名，不是页名）。 */
+.settings-title {
+  margin-bottom: 42px;
+}
+
+.settings-content {
+  padding-top: 44px;
+}
+
+/* 设置页的搜索框与技能页那颗同形：圆角 10、聚焦同一圈柔光。
+   高度留在 32——它住在 256px 的窄栏里，抬到 38 会把「返回工作台」挤下一行。 */
+.settings-search {
+  border-radius: 10px;
+}

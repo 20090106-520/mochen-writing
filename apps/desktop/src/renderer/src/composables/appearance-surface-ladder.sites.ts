@@ -200,6 +200,12 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
     sites: [{ needle: ".extensions-filter.is-active", primary: true }]
   },
   {
+    /* 整页 chrome 的关闭钮（2026-11-28）：常驻无底，hover 才铺 `--surface-hover`，
+       同一条里写明正文级字色。针串取联合选择器里第一枚，`blocksFor` 按子串唯一命中。 */
+    file: "styles/page-chrome.css",
+    sites: [{ needle: ".extensions-close:hover", primary: true }]
+  },
+  {
     file: "styles/foreshadow.css",
     sites: [{ needle: ".foreshadow-row:hover", shadow: ["--text-dim"] }]
   },

@@ -82,14 +82,22 @@ const GLASS_TIERS: Record<
   { blur: number; saturate: number; lightAlpha: number; darkAlpha: number }
 > = {
   none: { blur: 0, saturate: 1, lightAlpha: 1, darkAlpha: 1 },
-  subtle: { blur: 12, saturate: 1.2, lightAlpha: 0.68, darkAlpha: 0.78 },
-  standard: { blur: 16, saturate: 1.3, lightAlpha: 0.76, darkAlpha: 0.85 },
-  strong: { blur: 20, saturate: 1.38, lightAlpha: 0.84, darkAlpha: 0.9 },
-  regions: { blur: 20, saturate: 1.42, lightAlpha: 0.62, darkAlpha: 0.84 }
+  /* 2026-11-28 材质第二刀：浅色档整体再透 4 个百分点。
+     旧值是「怕字掉对比度」一路加上去的，量下来 4.5:1 的守卫一直富余——
+     而代价是浅色皮肤上的玻璃读成一块奶白塑料（截图里卡面与纸面只差一档）。
+     暗色档**一个数都没动**：那一边的余量本来就在刀口上。 */
+  subtle: { blur: 12, saturate: 1.2, lightAlpha: 0.64, darkAlpha: 0.78 },
+  standard: { blur: 16, saturate: 1.3, lightAlpha: 0.72, darkAlpha: 0.85 },
+  strong: { blur: 20, saturate: 1.38, lightAlpha: 0.8, darkAlpha: 0.9 },
+  regions: { blur: 20, saturate: 1.42, lightAlpha: 0.58, darkAlpha: 0.84 }
 };
 
-/** 底色里混多少强调色。浅色只留 2% 色相，避免玻璃面被 accent 染成彩卡。 */
-const TINT_RATIO = { light: 0.02, deep: 0.05 } as const;
+/** 底色里混多少强调色。
+    2026-11-28 第二刀：浅色从 2% 抬到 5%，深色 5% 抬到 6%。
+    原先那 2% 是按「别把玻璃染成彩卡」定的，量下来却不够——
+    截图里换到暖色皮肤（晴窗/暖砂）时，玻璃面仍是同一块冷白，跟纸底两个色温。
+    5% 只够让玻璃「接住环境色」：蓝皮偏冷、暖皮偏暖，而不至于读成一张有色卡。 */
+const TINT_RATIO = { light: 0.05, deep: 0.06 } as const;
 
 /**
  * 「深色底」按**这套皮肤自己的底色亮度**判，不按当前肤色模式。
@@ -139,7 +147,7 @@ export function liquidGlassMaterial(input: LiquidGlassInput): LiquidGlassMateria
   const saturate = vivid ? tier.saturate + 0.15 : tier.saturate;
   const alphaBoost = vivid ? (deep ? 0.03 : 0.03) : 0;
   const alpha = Math.min(deep ? tier.darkAlpha : tier.lightAlpha, 0.94) + alphaBoost;
-  const specular = deep ? "rgb(255 255 255 / 0.16)" : "rgb(255 255 255 / 0.72)";
+  const specular = deep ? "rgb(255 255 255 / 0.2)" : "rgb(255 255 255 / 0.88)";
 
   /**
    * 玻璃的**厚度**（2026-11-10）。
@@ -148,14 +156,20 @@ export function liquidGlassMaterial(input: LiquidGlassInput): LiquidGlassMateria
    * 真正的玻璃板在边缘有一道收束——顶沿接光、底沿落影、四周一圈极淡的冷光。
    * 这三笔都写进 `box-shadow` 的 inset 段，不占额外图层也不改布局。
    * 浓郁档把内缘那圈冷光加亮一倍——「网上那种」的第一眼特征就是这圈亮边。
+   *
+   * 2026-11-28 材质第二刀：**底沿那道线从黑影换成强调色的折射边**。
+   * 原先写的是 `rgb(0 0 0 / 0.05)`——灰影压在纸上只是一条更脏的边，
+   * 读不出「光穿过玻璃时在底沿被折了一次」。换成 accent 的低透明度之后，
+   * 这块面的下缘带一点色相，与顶沿那道冷白高光成对，玻璃才有正反面。
+   * 浓郁档仍保留 `inset 0 0 0 1px rgb(255 255 255 / 0.52)` 那圈亮边（守卫钉着它）。
    */
   const depth = vivid
     ? deep
-      ? `inset 0 -1px 0 rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.1)`
-      : `inset 0 -1px 0 rgb(0 0 0 / 0.06), inset 0 0 0 1px rgb(255 255 255 / 0.52)`
+      ? `inset 0 -1px 0 ${rgba(input.accent, 0.4)}, inset 0 0 0 1px rgb(255 255 255 / 0.1)`
+      : `inset 0 -1px 0 ${rgba(input.accent, 0.26)}, inset 0 0 0 1px rgb(255 255 255 / 0.52)`
     : deep
-      ? `inset 0 -1px 0 rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.05)`
-      : `inset 0 -1px 0 rgb(0 0 0 / 0.05), inset 0 0 0 1px rgb(255 255 255 / 0.34)`;
+      ? `inset 0 -1px 0 ${rgba(input.accent, 0.26)}, inset 0 0 0 1px rgb(255 255 255 / 0.05)`
+      : `inset 0 -1px 0 ${rgba(input.accent, 0.18)}, inset 0 0 0 1px rgb(255 255 255 / 0.4)`;
 
   /**
    * 指针高光：只给**色标**（从中心到透明的三段），圆心与半径写在样式表那条规则里。
@@ -190,27 +204,27 @@ export function liquidGlassMaterial(input: LiquidGlassInput): LiquidGlassMateria
        「看得见在流」，克制档它只负责静置时的层次。 */
     sheen: vivid
       ? deep
-        ? "linear-gradient(145deg, rgb(255 255 255 / 0.2) 0%, rgb(255 255 255 / 0.07) 32%, rgb(255 255 255 / 0) 58%), radial-gradient(120% 90% at 16% -12%, rgb(255 255 255 / 0.18), transparent 62%)"
-        : "linear-gradient(145deg, rgb(255 255 255 / 0.52) 0%, rgb(255 255 255 / 0.18) 30%, rgb(255 255 255 / 0) 56%), radial-gradient(120% 90% at 16% -12%, rgb(255 255 255 / 0.46), transparent 62%)"
+        ? "linear-gradient(145deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.08) 32%, rgb(255 255 255 / 0) 58%), radial-gradient(120% 90% at 16% -12%, rgb(255 255 255 / 0.2), transparent 62%)"
+        : "linear-gradient(145deg, rgb(255 255 255 / 0.58) 0%, rgb(255 255 255 / 0.22) 30%, rgb(255 255 255 / 0) 56%), radial-gradient(120% 90% at 16% -12%, rgb(255 255 255 / 0.5), transparent 62%)"
       : deep
-        ? "linear-gradient(145deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.04) 32%, rgb(255 255 255 / 0) 58%), radial-gradient(120% 90% at 16% -12%, rgb(255 255 255 / 0.12), transparent 62%)"
-        : "linear-gradient(145deg, rgb(255 255 255 / 0.4) 0%, rgb(255 255 255 / 0.12) 30%, rgb(255 255 255 / 0) 56%), radial-gradient(120% 90% at 16% -12%, rgb(255 255 255 / 0.34), transparent 62%)",
+        ? "linear-gradient(145deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.05) 32%, rgb(255 255 255 / 0) 58%), radial-gradient(120% 90% at 16% -12%, rgb(255 255 255 / 0.14), transparent 62%)"
+        : "linear-gradient(145deg, rgb(255 255 255 / 0.46) 0%, rgb(255 255 255 / 0.16) 30%, rgb(255 255 255 / 0) 56%), radial-gradient(120% 90% at 16% -12%, rgb(255 255 255 / 0.4), transparent 62%)",
     ring: vivid
       ? deep
-        ? "rgb(255 255 255 / 0.2)"
-        : "rgb(255 255 255 / 0.58)"
+        ? "rgb(255 255 255 / 0.24)"
+        : "rgb(255 255 255 / 0.66)"
       : deep
-        ? "rgb(255 255 255 / 0.14)"
-        : "rgb(255 255 255 / 0.42)",
+        ? "rgb(255 255 255 / 0.18)"
+        : "rgb(255 255 255 / 0.5)",
     specular,
     blur: `${blur}px`,
     saturate: String(saturate),
     shadow: deep
-      ? `0 1px 2px rgb(0 0 0 / 0.45), 0 16px 38px -16px ${rgba(input.accent, 0.34)}, inset 0 1px 0 ${specular}, ${depth}`
-      : `0 1px 3px rgb(33 39 52 / 0.08), 0 12px 30px rgb(33 39 52 / 0.12), inset 0 1px 0 ${specular}, ${depth}`,
+      ? `0 1px 2px rgb(0 0 0 / 0.45), 0 16px 38px -16px ${rgba(input.accent, 0.38)}, inset 0 1px 0 ${specular}, ${depth}`
+      : `0 1px 3px rgb(33 39 52 / 0.1), 0 14px 34px rgb(33 39 52 / 0.15), inset 0 1px 0 ${specular}, ${depth}`,
     shadowHover: deep
-      ? `0 2px 4px rgb(0 0 0 / 0.5), 0 22px 46px -16px ${rgba(input.accent, 0.46)}, inset 0 1px 0 rgb(255 255 255 / 0.22), ${depth}`
-      : `0 2px 6px rgb(33 39 52 / 0.1), 0 16px 38px rgb(33 39 52 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.9), ${depth}`,
+      ? `0 2px 4px rgb(0 0 0 / 0.5), 0 22px 46px -16px ${rgba(input.accent, 0.48)}, inset 0 1px 0 rgb(255 255 255 / 0.24), ${depth}`
+      : `0 2px 6px rgb(33 39 52 / 0.12), 0 18px 42px rgb(33 39 52 / 0.19), inset 0 1px 0 rgb(255 255 255 / 0.94), ${depth}`,
     /* 按下：远景那一档收到 8px，卡像被指尖压向桌面。近档与内高光保留——
        全收掉会变成「卡沉进背景里」，那是下沉，不是按压。 */
     shadowPress: `0 1px 2px ${
