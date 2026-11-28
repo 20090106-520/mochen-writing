@@ -106,8 +106,10 @@
   border-radius: 8px;
 }
 
+/* 当前书：2026-11-28 大厂感——整行不再铺品牌色，只给 selected 档灰；「正在写」徽标仍用 accent 点色。 */
 .book-library-row.is-current {
-  background: color-mix(in srgb, var(--focus) 9%, transparent);
+  background: var(--surface-selected);
+  color: var(--text-primary);
 }
 
 /* 行体本身是最大的可点区：图标 + 书名 + 路径。移除钮单独一枚，不与它嵌套（button 里不许再套 button）。 */

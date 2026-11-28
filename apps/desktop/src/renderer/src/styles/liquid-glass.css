@@ -214,9 +214,12 @@ html[data-liquid-glass="on"] .composer-input-surface {
   border-radius: 16px;
 }
 
+/* 选中行：2026-11-28 大厂感——玻璃开启时不再用品牌色染一整行（那会让侧栏像个人主题），
+   退回表面阶梯的 selected 层；品牌色只留给图标与主按钮。 */
 html[data-liquid-glass="on"] .nav-row.is-active {
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 72%, transparent);
+  background: var(--surface-selected);
+  color: var(--text-primary);
+  box-shadow: none;
 }
 
 /* 检查浮层与对话框只在「获得焦点/被操作」时抬一档，避免大面积阴影常驻。 */
