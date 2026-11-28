@@ -117,6 +117,18 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
     expect(joined).not.toContain("var(--lg-sheen)");
   });
 
+  it("输入卡是浮卡，但不再让整幅 sheen 把占位字洗成 2.38:1", () => {
+    const blocks = blocksOf(liquid, ".composer-input-surface");
+    const own = blocks.find((block) =>
+      block.includes("border-color: color-mix(in srgb, var(--accent) 18%")
+    );
+    expect(own, "找不到 .composer-input-surface 自己那条材质规则").toBeDefined();
+    expect(own).toContain("color-mix(in srgb, var(--sidebar) 86%, transparent)");
+    expect(own).toContain("transparent 40px");
+    expect(own).toContain("background-size: 100% 100%");
+    expect(own).not.toContain("var(--lg-sheen)");
+  });
+
   it("族里每一处模糊都吃 --lg-blur，不许有第二套数值", () => {
     expect(liquid).not.toMatch(/blur\(\s*\d+(\.\d+)?px\s*\)/);
     expect(liquid).not.toMatch(/saturate\(\s*\d/);

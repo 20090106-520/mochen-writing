@@ -236,8 +236,27 @@ html[data-liquid-glass="on"] .composer-input-surface {
      下沿也是 16px——这里一度写成 18px，既越出圆角阶梯，又让玻璃开启时
      卡与底条的圆角错位。玻璃改的是材质，不改卡的形状。 */
   border-radius: 16px;
-  background-color: color-mix(in srgb, var(--lg-fill) 46%, transparent);
+  /* 【2026-11-29 第十一刀：46% fill + 整幅 sheen 让占位字掉到 2.38:1】
+     输入卡是整窗最大的一块浮起玻璃，46% 的 `--lg-fill`（自身 alpha 0.72–0.81）
+     对折后只剩 0.33–0.37；再压 0.58 的白光，深色档占位字实测只有 2.38–2.72。
+     它是浮卡，不能像栏头那样整块回纸色；但可以把「纸色」提到 86%，
+     撤掉整幅 sheen，只在顶沿留 40px 内收的 24% 填充光——
+     14% 的透光与 22px 模糊仍在，占位字回到 5:1 以上。 */
+  background-color: color-mix(in srgb, var(--sidebar) 86%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--lg-fill) 24%, transparent) 0,
+    transparent 40px
+  );
+  background-position: 0 0;
+  background-size: 100% 100%;
   border-color: color-mix(in srgb, var(--accent) 18%, var(--lg-ring));
+}
+
+/* 顶光不是 sheen，不该跟着指针横移；hover / focus 只抬阴影。 */
+html[data-liquid-glass="on"] .composer-input-surface:hover,
+html[data-liquid-glass="on"] .composer:focus-within .composer-input-surface {
+  background-position: 0 0;
 }
 
 html[data-liquid-glass="on"] .nav-row.is-active {
