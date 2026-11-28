@@ -174,6 +174,22 @@ html[data-platform="darwin"] .conversation-header {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  /* 2026-11-28：纯纸底在 1440 宽的空白区读成一块死色。改用一道从栏头往下
+     渐隐的暖光，纸面像被上方灯照到；不画圆斑，免得在空态后面留一团脏影。
+     颜色从当前皮肤 accent 混出，换肤自动跟着走。 */
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 5%, var(--surface-main)) 0,
+      var(--surface-main) 300px
+    ),
+    var(--surface-main);
+  background-repeat: no-repeat;
+}
+
+/* 首屏空态让这层光透出来；有正文时滚动容器仍是实底，不给阅读添底色。 */
+html[data-theme] .conversation-scroll:has(.chapter-chat-empty) {
+  background: transparent;
 }
 
 .conversation-scroll {
@@ -277,6 +293,13 @@ html[data-platform="darwin"] .conversation-header {
   /* 2026-11-27 用户嫌「不太好看」：空态原来顶在窗子三分之一处、左对齐，
      右边全空。改成整块在首屏里居中偏下，与输入卡同一根中轴。 */
   padding-top: clamp(200px, 34vh, 360px);
+}
+
+/* density.css 的紧凑档把所有空态压到 44px 内边距；首屏这一页有自己的重心，
+   不能被压回栏头。选择器多一层 :has，特异性压得住那条 `html[data-density] .conversation-empty`。 */
+html[data-density="compact"] .conversation-empty:has(.chapter-chat-empty) {
+  padding-top: clamp(200px, 34vh, 360px);
+  padding-bottom: 24px;
 }
 
 .chapter-chat-empty {
