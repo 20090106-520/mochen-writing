@@ -849,7 +849,10 @@ html[data-platform="darwin"] .conversation-pane {
      `margin-left: -6px` 把第一枚的文字左缘对回气泡的内边距线——视觉位置不动，命中区变大。 */
   gap: 0;
   margin-top: 2px;
-  margin-left: -6px;
+  /* 助手那一侧的动作条现在挂在气泡外；44px 是头像 34 + 间隙 10，
+     再减掉按钮自己 6px 的左内边距、加上气泡 18px 的文字缩进 = 56px，
+     让「复制」两个字与气泡正文左缘对齐。自己那一侧靠右，见下面 --right。 */
+  margin-left: 56px;
   opacity: 0;
   pointer-events: none;
 }
@@ -863,6 +866,7 @@ html[data-platform="darwin"] .conversation-pane {
 /* 自己那一侧的操作条靠右（气泡本来就靠右，动作跟着它那一侧对齐）。 */
 .message-actions--right {
   justify-content: flex-end;
+  margin-left: 0;
 }
 
 .message-action {

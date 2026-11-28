@@ -30,4 +30,9 @@ describe("对话回复口径 · 不接客套", () => {
       expect(DIALOGUE_REPLY_INSTRUCTION).toContain(mark);
     }
   });
+
+  it("不把用户的意图写成括号旁白：打招呼就正常回一句", () => {
+    expect(DIALOGUE_REPLY_INSTRUCTION).toContain("用户只是打了个招呼");
+    expect(DIALOGUE_REPLY_INSTRUCTION).toContain("别分析他这句话算不算任务");
+  });
 });

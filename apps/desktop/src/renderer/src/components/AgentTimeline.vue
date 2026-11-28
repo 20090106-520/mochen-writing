@@ -315,22 +315,24 @@ function runAction(action: MessageActionView, text: string): void {
             <!-- eslint-enable vue/no-v-html -->
             <em v-if="block.interrupted" class="tail-flag">已打断</em>
           </div>
-          <!-- 【§173】助手回复上的操作条：复制。
-               写稿最常干的一件事（把写好的段落拿走），而原来整仓一次剪贴板都没调过。
-               空正文不挂（同上：挂一枚点不成的钮只是噪音）。 -->
-          <div v-if="hasMessageText(block.text)" class="message-actions">
-            <button
-              v-for="action in actionsForSpeaker('assistant')"
-              :key="action.id"
-              type="button"
-              class="message-action"
-              :title="action.title"
-              @click="runAction(action, block.text)"
-            >
-              {{ action.label }}
-            </button>
-          </div>
         </div>
+      </div>
+      <!-- 【§173】助手回复上的操作条：复制。
+           写稿最常干的一件事（把写好的段落拿走），而原来整仓一次剪贴板都没调过。
+           空正文不挂（同上：挂一枚点不成的钮只是噪音）。
+           【2026-11-28】从气泡里搬到气泡外（与自己那句一致）：动作条隐形时仍占 24px，
+           困在气泡里会把短回复撑成一只底边空一截的胖泡；搬出来后气泡只包文字。 -->
+      <div v-if="hasMessageText(block.text)" class="message-actions">
+        <button
+          v-for="action in actionsForSpeaker('assistant')"
+          :key="action.id"
+          type="button"
+          class="message-action"
+          :title="action.title"
+          @click="runAction(action, block.text)"
+        >
+          {{ action.label }}
+        </button>
       </div>
     </section>
 
