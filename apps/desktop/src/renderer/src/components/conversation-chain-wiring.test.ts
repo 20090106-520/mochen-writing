@@ -57,20 +57,16 @@ describe("对话链 · 手机式人机气泡链（2026-10-17 用户裁定）", (
     ).toContain("flex-direction: row-reverse");
   });
 
-  it("助手那枚头像是一张真画像，不是图标或表情球（2026-11-10 用户批注「这两边的头像也不行」）", () => {
+  it("助手那枚头像是细描边「M」字标，不再是插画脸（2026-11-28 大厂感）", () => {
     const tpl = templateSource("components/AgentTimeline.vue");
-    const script = scriptSource("components/AgentTimeline.vue");
-    expect(tpl, "头像格里没有画像").toContain('class="message-avatar-image"');
-    expect(tpl, "画像没接上资产").toContain(':src="assistantAvatar"');
-    expect(script).toContain('import assistantAvatar from "../assets/avatar/assistant-avatar.png"');
-    // 引一个不存在的文件构建期不报错，只会静默变成一枚空圆。
-    expect(
-      fs.existsSync(new URL("../assets/avatar/assistant-avatar.png", import.meta.url)),
-      "assets/avatar/assistant-avatar.png 不在盘上"
-    ).toBe(true);
-    const image = ruleBlock(CARD, ".message-avatar-image");
-    expect(image).toContain("width: 100%");
-    expect(image).toContain("object-fit: cover");
+    expect(tpl, "头像格里没有 M 字标").toContain(
+      '<span class="message-avatar" aria-hidden="true">M</span>'
+    );
+    expect(tpl, "插画头像还挂在模板里").not.toContain('class="message-avatar-image"');
+    const avatar = ruleBlock(CARD, ".message-avatar");
+    expect(avatar).toContain("border-radius: 50%");
+    expect(avatar, "字标要落在细描边空圆上，不是实心黑块").toContain("box-shadow: inset 0 0 0 1px");
+    expect(avatar).toContain("font-family: var(--ui-font)");
   });
 
   it("那枚「你」是一个圆头像，不是第二枚标签（2026-10-25 用户批注：圆标里换成真的头像）", () => {

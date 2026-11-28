@@ -3,7 +3,6 @@
 import { computed } from "vue";
 import { sourceKey, type AgentEvent } from "@mochen/contracts";
 import userAvatar from "../assets/avatar/user-avatar.png";
-import assistantAvatar from "../assets/avatar/assistant-avatar.png";
 import {
   buildTimeline,
   SOURCE_LIST_PREVIEW,
@@ -287,17 +286,10 @@ function runAction(action: MessageActionView, text: string): void {
       </p>
 
       <div v-else class="message-line" :class="{ 'is-streaming': block.streaming }">
-        <!-- 【2026-11-10 用户裁定·助手头像换代】Emotion Ball 退役，换成一张真的角色画像。
-             用户原话「这两边的头像也不行」；放大、加对比、修静态帧之后那颗球仍是
-             「一颗球加两个点」，34px 下认不出是脸，问题不在尺寸而在形态。
-             现在这一格是 assets/avatar/assistant-avatar.png（墨灵：浅色脸 + 墨色外轮廓），
-             与用户那一侧同一套水彩画风（同一轮生成，prompt 共用同一段风格描述）。
-             表情球整套代码留在 components/EmotionAvatar.vue 与 vendor/emotion-ball，
-             本轮不再挂载——若之后要拿它做「工作状态指示」，不必重写。
-             头像是装饰，谁说的由气泡位置说明，所以整块 aria-hidden。 -->
-        <span class="message-avatar" aria-hidden="true">
-          <img class="message-avatar-image" :src="assistantAvatar" alt="" />
-        </span>
+        <!-- 【2026-11-28 大厂感】助手头像收成一枚细描边「M」字标：
+             34px 的插画脸在每条回复上重复，读起来像聊天 toy；字标只做身份标记，
+             不抢正文。用户那一侧仍保留她选的头像，谁在说话由位置说明。 -->
+        <span class="message-avatar" aria-hidden="true">M</span>
         <div class="message-body">
           <div class="message-content message-markdown">
             <!--

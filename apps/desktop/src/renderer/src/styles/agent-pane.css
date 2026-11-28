@@ -595,32 +595,22 @@ html[data-platform="darwin"] .conversation-pane {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  /* 与 .user-tag 同口径 34px（两条必须一起改，见上方那段注释）。 */
+  /* 与 .user-tag 同口径 34px，两侧头像轴对齐。 */
   width: 34px;
   height: 34px;
   margin-top: 3px;
-  /* 这一层不再画壳（见下），但圆角留着：将来若要往回加底色/描边，不该重新踩一遍
-     「图/球溢出方角」的坑。 */
   border-radius: 50%;
-  /* 圆裁由这一层做（图铺满、多余裁掉）：图自己写圆角会在边缘留锯齿。 */
   overflow: hidden;
-  /* 【2026-11-10】原来这里是「1px 实边 + 卡片底色」的一层圆框，球再套在框里——
-     34px 的格子里等于两层圆套娃，真正画脸的那颗球只剩 30px，脸更看不清，
-     外圈那两道边还让它读起来像一枚按钮。球的边界交给它自己那条 drop-shadow
-     （emotion-avatar.css），这一格只负责占位与居中，不再画第二层壳。 */
-}
-
-/* 助手头像本体（2026-11-10）：铺满圆框、居中裁切。
-   原图 1024 方图自带「圆环 + 一圈米色留白」的构图，直接 cover 的话 34px 里
-   脸只剩圆的六成——所以再放大 16% 把外圈留白推到圆外（overflow: hidden 裁掉）。
-   `object-position: 50% 42%` 把视觉中心压在眼睛那一线。 */
-.message-avatar-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 42%;
-  transform: scale(1.16);
+  /* 2026-11-28「大厂感」：插画脸重复在每条回复上像聊天 toy；收成一枚细描边字标。
+     字标只做身份标记，深色字 + 极轻内描边，不再抢正文。 */
+  background: transparent;
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 14%, transparent);
+  font-family: var(--ui-font);
+  font-size: 1.142857rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
 }
 
 /* 正文裹成气泡（2026-10-17）。**宽度必须是 auto**：祖上有一条 `.message-body{width:100%}`
