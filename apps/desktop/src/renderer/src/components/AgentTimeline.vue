@@ -263,7 +263,8 @@ function runAction(action: MessageActionView, text: string): void {
       </div>
 
       <p v-else-if="block.kind === 'error'" class="error-line" :class="{ 'is-stale': block.stale }">
-        <span class="error-at">{{ formatHistoryTime(block.at) }} ·</span>{{ block.text }}
+        <span class="error-at">{{ formatHistoryTime(block.at) }} ·</span
+        ><span class="error-text" :title="block.stale ? block.text : null">{{ block.text }}</span>
         <!-- 【§173】失败条上的「再问一次」：把失败前那一句填回输入框，
              改完再发一次（失败必须看得见，而「看得见」要连着「能重问」）。 -->
         <button

@@ -805,13 +805,28 @@ html[data-platform="darwin"] .conversation-pane {
    病根是语气错位——红底红字是「刚刚炸了」，而这条失败是两天前的、后面已经聊回来了，
    钉在链子中间读起来像应用现在坏了（用户原话：「还有红色的那个东西，解决一下」）。
    ⇒ 盖过的失败去掉底色、字色压到次要档、左侧留一道细线（还在，只是不再喊）。
-   判据（什么算「盖过」）在 utils/timeline.ts 的 markStaleFailures，样式层只读那个布尔。 */
+   判据（什么算「盖过」）在 utils/timeline.ts 的 markStaleFailures，样式层只读那个布尔。
+   【2026-11-28 大厂感】再从两行收成一行：12px、单行省略，完整原文走悬停 title。
+   历史失败是日志，不是当前弹窗；一屏里不该有一块比正文更抢眼的灰底长条。 */
 .error-line.is-stale {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   background: none;
   color: var(--text-soft);
   border-left: 2px solid var(--line);
   border-radius: 0;
-  padding: 6px 12px;
+  padding: 4px 10px;
+  font-size: 0.857143rem;
+  white-space: nowrap;
+}
+
+/* 单行里唯一允许收缩的一段：时间与「再问一次」钉死，正文自己截成省略号。 */
+.error-line.is-stale .error-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 【2026-10-25 · §173】消息操作条：一条消息上能做什么（复制 / 改一改再问 / 再问一次）。
