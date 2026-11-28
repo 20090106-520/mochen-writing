@@ -552,7 +552,7 @@ onBeforeUnmount(() => {
           <!-- 无书时不渲染这一行：没有书就没有「主上下文」，写个「无」只是把
                上面那句「未选择作品」再说一遍（恒真的空信息比没有更误导）。 -->
           <span v-if="book.meta" class="context-caption" :title="`主上下文：${contextTitle}`"
-            >主上下文：{{ contextTitle }}</span
+            >/ {{ contextTitle }}</span
           >
         </div>
       </div>
@@ -695,7 +695,9 @@ onBeforeUnmount(() => {
     />
 
     <div class="agent-statusbar">
-      <span class="status-line">{{ statusLine }}</span>
+      <!-- 2026-11-28 大厂感：空闲时不再挂一句「就绪」当常驻文案——那是开发态的状态词，
+           不是产品文案；出错、排队、上一轮完成这些**有信息**的状态照旧显示。 -->
+      <span v-if="statusLine && statusLine !== '就绪'" class="status-line">{{ statusLine }}</span>
       <!-- 「继续」这一枚（2026-11-20）：上一轮收得不好时给一条真出口。
            它在状态栏里而不是时间线上，因为状态栏本来就是"上一轮怎么了"的那一行；
            悬停说明写清这一下会发生什么（重发上一句），不许让它变成一句黑箱按钮。 -->

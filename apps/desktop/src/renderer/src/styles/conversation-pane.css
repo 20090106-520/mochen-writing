@@ -121,8 +121,9 @@ html[data-platform="darwin"] .conversation-header {
 .context-caption {
   overflow: hidden;
   color: var(--text-faint);
-  /* 2026-10-05 质感：0.75rem 在 14px 基准下只有 10.5px，屏上发虚；提到 0.8rem 并保持单行省略。 */
-  font-size: 0.785714rem;
+  /* 2026-11-28 大厂感：标题旁的上下文不再写成一句「主上下文：…」的系统话，
+     改成 `/ 作品 · 章节` 的面包屑；字号从 11px 提到 12px，读得清才像产品标签。 */
+  font-size: 0.857143rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
