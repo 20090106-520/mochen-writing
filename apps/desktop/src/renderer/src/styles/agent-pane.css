@@ -116,15 +116,15 @@ html[data-platform="darwin"] .conversation-pane {
 }
 
 .user-text {
-  /* 2026-11-28「大厂感」：自己的那一句不再用强调色染粉，改中性浅面。
-     强调色只留给「正在写」「选中」这类状态，不再当气泡底色；深浅仍从 foreground 混，
-     暗色皮肤自动翻成深灰面。 */
+  /* 2026-11-28 回调：整成中性灰之后，暖纸底上的对话整屏发灰、没有主次。
+     自己的那一句改回**很轻的品牌色**（12%，原来那版 18% 才是「聊天 toy」的病灶），
+     既保留一点温度，也不再是一块抢眼的粉气泡。暗色皮肤自动翻成深暖面。 */
   max-width: min(78%, 60ch);
   margin: 0;
   padding: 9px 14px;
   border: 0;
   border-radius: 16px 16px 4px 16px;
-  background: color-mix(in srgb, var(--text-primary) 6%, var(--surface-main));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-main));
   box-shadow: none;
   color: var(--text);
   font-weight: 400;
