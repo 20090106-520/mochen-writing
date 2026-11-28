@@ -107,7 +107,14 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
   it("对话栏头也加模糊：底下是半透明的插画层，不是本栏不透明底", () => {
     const blocks = blocksOf(liquid, ".conversation-header");
     expect(blocks.length, "液态玻璃族里没有 .conversation-header").toBeGreaterThan(0);
-    expect(blocks.join("\n")).toMatch(/backdrop-filter:\s*blur\(var\(--lg-blur\)\)/);
+    const joined = blocks.join("\n");
+    expect(joined).toMatch(/backdrop-filter:\s*blur\(var\(--lg-blur\)\)/);
+    /* 2026-11-28 第十刀：栏头是 50px 高的 chrome 横带，整幅 sheen 会把 0.58 白光
+       铺满整条，深填充被提成中灰（最差状态标题 1.53:1）。钉住「与导轨同族的纸色
+       玻璃 + 40px 内收顶光」，防止有人再把 sheen 塞回栏头。 */
+    expect(joined).toContain("color-mix(in srgb, var(--sidebar) 86%, transparent)");
+    expect(joined).toContain("transparent 40px");
+    expect(joined).not.toContain("var(--lg-sheen)");
   });
 
   it("族里每一处模糊都吃 --lg-blur，不许有第二套数值", () => {

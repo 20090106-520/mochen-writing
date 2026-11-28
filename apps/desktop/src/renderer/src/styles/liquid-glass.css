@@ -126,19 +126,25 @@ html[data-liquid-glass="on"] .left-sidebar {
   backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(1.04);
 }
 
-/* 标题带：加一层薄薄的玻璃底色与光。
-   【2026-11-20 材质刀：原先刻意不加模糊，那条理由已经过期】
-   当时的理由是「它下面压的是本栏自己的不透明底，糊了也看不出差别」——
-   但现在底下压着的是 `.conversation-scroll` 那层**半透明**的插画纱
-   （真机量到 0.76 alpha），糊下去能看见插画的轮廓真的被揉开了。
-   ⇒ 模糊加上，栏头与它下面的内容读成同一块玻璃面。 */
+/* 标题带：与左栏导轨同族的「压实纸色玻璃」。
+   【2026-11-28 对比度刀：76% fill + 整幅 sheen 在浅色插画上过亮】
+   16 套 × 2 档真机量到：深色档栏头标题/面包屑只有 3.1–3.7:1，最差
+   「绯青 · 夜色 / 浅色」标题 1.53:1。只把标题改主文字色也只回到 2.81——
+   因为 `.conversation-header` 比左栏窄而矮，`--lg-sheen` 的 0.58 白光
+   在 50px 高度里几乎整幅铺满，把 0.93 的深填充提成 #828A91 中灰。
+   ⇒ 栏头是 chrome 横带，不是浮起卡片：同样吃 `--sidebar` 86% 纸色、
+     撤整幅 sheen，只留 40px 内收干的 24% 顶光与 1px 顶沿高光。
+     卡片仍然保留 sheen，材质阶梯不变。 */
 html[data-liquid-glass="on"] .conversation-header,
 html[data-liquid-glass="on"] .editor-header {
-  background-color: color-mix(in srgb, var(--lg-fill) 76%, transparent);
-  background-image: var(--lg-sheen);
-  background-position: var(--lg-sheen-rest);
+  background-color: color-mix(in srgb, var(--sidebar) 86%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--lg-fill) 24%, transparent) 0,
+    transparent 40px
+  );
   background-repeat: no-repeat;
-  background-size: 180% 180%;
+  box-shadow: inset 0 1px 0 var(--lg-specular);
   border-bottom-color: var(--lg-ring);
   backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(1.04);
 }

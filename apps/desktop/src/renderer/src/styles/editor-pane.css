@@ -192,7 +192,8 @@ html[data-platform="darwin"] .editor-header {
 .editor-breadcrumbs span:last-child {
   flex: 1 1 auto;
   min-width: 4em;
-  color: var(--text-secondary);
+  /* 路径里的「当前章」是定位信息，不是装饰性灰字：抬到主文字色。 */
+  color: var(--text-primary);
   font-weight: 600;
 }
 

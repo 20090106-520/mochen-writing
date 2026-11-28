@@ -142,6 +142,8 @@ html[data-platform="darwin"] .conversation-header {
   font-size: 1rem;
   font-weight: 650;
   letter-spacing: -0.005em;
+  /* 2026-11-28：栏头标题是这一带唯一的主信息，二级灰压浅玻璃只有 3.4:1。 */
+  color: var(--text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
