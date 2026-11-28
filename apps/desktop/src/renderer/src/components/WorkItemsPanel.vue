@@ -137,7 +137,7 @@ async function open(row: WorkItemRow): Promise<void> {
     <header class="work-items-head">
       <AppIcon name="list" :size="15" />
       <strong>{{ WORK_ITEMS_TITLE }}</strong>
-      <span v-if="count">{{ count }}</span>
+      <span v-if="count">{{ count }} 件</span>
     </header>
 
     <div

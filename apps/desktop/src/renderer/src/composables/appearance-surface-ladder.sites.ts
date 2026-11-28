@@ -282,17 +282,6 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
     ]
   },
   {
-    /* 2026-11-28 大厂感：选中行不再用品牌色染整行，改回 selected 档灰。
-       这一条只画底与字色（字色必须自己写明，不靠上面那条 base 规则带）。 */
-    file: "styles/liquid-glass.css",
-    sites: [{ needle: ".nav-row.is-active", primary: true }]
-  },
-  {
-    /* 当前书那行同样退回 selected 档灰（2026-11-28），「正在写」徽标仍留 accent。 */
-    file: "styles/book-library.css",
-    sites: [{ needle: ".book-library-row.is-current", primary: true }]
-  },
-  {
     file: "styles/settings-page.css",
     sites: [
       { needle: ".settings-back:hover", primary: true },

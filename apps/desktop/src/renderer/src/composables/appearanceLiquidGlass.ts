@@ -88,13 +88,8 @@ const GLASS_TIERS: Record<
   regions: { blur: 20, saturate: 1.42, lightAlpha: 0.72, darkAlpha: 0.84 }
 };
 
-/**
- * 玻璃底色里混多少**前景色**。
- * 2026-11-28 大厂感：原先混的是强调色（4/5%），栏头、状态栏、输入卡因此都泛一层品牌橙，
- * 整屏像个人主题而不是产品界面。玻璃是中性材质，只借前景色压出一点灰；
- * 品牌色只留给可交互部件（图标、主按钮、状态徽标）。
- */
-const TINT_RATIO = { light: 0.035, deep: 0.04 } as const;
+/** 底色里混多少强调色。4% 足够让玻璃带一点这套皮肤的色相，又不会把底色推离背景。 */
+const TINT_RATIO = { light: 0.04, deep: 0.05 } as const;
 
 /**
  * 「深色底」按**这套皮肤自己的底色亮度**判，不按当前肤色模式。
@@ -189,7 +184,7 @@ export function liquidGlassMaterial(input: LiquidGlassInput): LiquidGlassMateria
 
   return {
     enabled,
-    fill: mixRgba(input.background, input.foreground, TINT_RATIO[tone], alpha),
+    fill: mixRgba(input.background, input.accent, TINT_RATIO[tone], alpha),
     /* 高光两层：一条斜向的宽光带 + 左上角一小块镜面反光。大幅位移靠 background-position，
        位移不改布局、也不触发重排——hover 时只挪光。浓郁档整层加亮：那道斜向光带要
        「看得见在流」，克制档它只负责静置时的层次。 */
