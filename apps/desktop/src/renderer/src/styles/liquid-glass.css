@@ -279,7 +279,8 @@ html[data-liquid-glass="on"] .composer:focus-within .composer-input-surface {
      9.64px 的键位提示再单独抬到二级灰（见下）。
 
    第十三刀：审稿菜单与上下文面板同病（最低 2.49 / 4.49），并入这一组。
-   第十四刀：审稿打分、去 AI 味、通知中心三块大浮层同病（最低 2.28），一并收进来。 */
+   第十四刀：审稿打分、去 AI 味、通知中心三块大浮层同病（最低 2.28），一并收进来。
+   第十五刀：素材库与改稿历史两块右栏浮层同病（最低 2.1），一并收进来。 */
 html[data-liquid-glass="on"] .conversation-history-panel,
 html[data-liquid-glass="on"] .model-select-menu,
 html[data-liquid-glass="on"] .permission-menu,
@@ -287,7 +288,9 @@ html[data-liquid-glass="on"] .review-menu,
 html[data-liquid-glass="on"] .context-meter-panel,
 html[data-liquid-glass="on"] .notification-center,
 html[data-liquid-glass="on"] .review-score,
-html[data-liquid-glass="on"] .ai-slop {
+html[data-liquid-glass="on"] .ai-slop,
+html[data-liquid-glass="on"] .material-panel,
+html[data-liquid-glass="on"] .change-history {
   background-color: color-mix(in srgb, var(--sidebar) 90%, transparent);
   background-image: linear-gradient(
     180deg,

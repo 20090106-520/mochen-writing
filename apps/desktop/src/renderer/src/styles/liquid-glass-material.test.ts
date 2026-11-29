@@ -136,7 +136,9 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
       ".review-menu",
       ".review-score",
       ".ai-slop",
-      ".notification-center"
+      ".notification-center",
+      ".material-panel",
+      ".change-history"
     ]) {
       const block = blocksOf(liquid, selector).find((item) =>
         item.includes("var(--sidebar) 90%")
