@@ -45,6 +45,7 @@ html[data-liquid-glass="on"] .cast-check,
 html[data-liquid-glass="on"] .timeline-check,
 html[data-liquid-glass="on"] .foreshadow-ledger,
 html[data-liquid-glass="on"] .volume-outline,
+html[data-liquid-glass="on"] .submission-check,
 html[data-liquid-glass="on"] .change-history,
 html[data-liquid-glass="on"] .toast,
 /* 2026-11-10 铺开面三处（都是浮在内容之上、此前漏网的）：
@@ -282,7 +283,8 @@ html[data-liquid-glass="on"] .composer:focus-within .composer-input-surface {
    第十四刀：审稿打分、去 AI 味、通知中心三块大浮层同病（最低 2.28），一并收进来。
    第十五刀：素材库与改稿历史两块右栏浮层同病（最低 2.1），一并收进来。
    第十六刀：人物核对、时间线核对、伏笔台账三块审稿浮层同病（最低 2.63），一并收进来。
-   第十七刀：工具清单、阶段浮层、卷纲浮层三处（最低 2.11），一并收进来。 */
+   第十七刀：工具清单、阶段浮层、卷纲浮层三处（最低 2.11），一并收进来。
+   第二十一刀：交稿体检是唯一还留在不透明白底上的右栏浮层，先并进这一组。 */
 html[data-liquid-glass="on"] .conversation-history-panel,
 html[data-liquid-glass="on"] .model-select-menu,
 html[data-liquid-glass="on"] .permission-menu,
@@ -298,7 +300,8 @@ html[data-liquid-glass="on"] .timeline-check,
 html[data-liquid-glass="on"] .foreshadow-ledger,
 html[data-liquid-glass="on"] .tool-roster,
 html[data-liquid-glass="on"] .composer-context-menu,
-html[data-liquid-glass="on"] .volume-outline {
+html[data-liquid-glass="on"] .volume-outline,
+html[data-liquid-glass="on"] .submission-check {
   background-color: color-mix(in srgb, var(--sidebar) 90%, transparent);
   background-image: linear-gradient(
     180deg,
@@ -377,6 +380,22 @@ html[data-liquid-glass="on"] .volume-outline-verdict.is-clean {
   color: color-mix(in srgb, var(--ok) 60%, var(--text-primary));
 }
 
+/* 交稿体检的三枚状态胶囊：待修 / 盲定位用裸 `--warning` 压 `--warning-soft`，
+   浅色只有 2.91；已修用裸 `--success` 压 `--success-soft`，深色 3.94。
+   和卷纲的告警 / 干净总结同一条思路，向主文字收，色相仍保留。 */
+html[data-liquid-glass="on"] .submission-check-where.is-blind,
+html[data-liquid-glass="on"] .submission-check-mark.is-todo.is-active {
+  color: color-mix(in srgb, var(--warning) 55%, var(--text-primary));
+}
+
+html[data-liquid-glass="on"] .submission-check-mark.is-fixed.is-active {
+  color: color-mix(in srgb, var(--success) 60%, var(--text-primary));
+}
+
+html[data-liquid-glass="on"] .submission-check-error {
+  color: color-mix(in srgb, var(--danger) 55%, var(--text-primary));
+}
+
 /* 审稿打分 / 去 AI 味的主操作是「纸底 + 强调色字」：浅色艺术皮肤里强调色
    压在白纸上只有 3.3–4.4，字够大但读起来仍发虚。把强调色向主文字收 28%，
    暗色皮肤下变亮、亮色皮肤下变深，按钮仍保留强调色的相，字先读得清。 */
@@ -397,6 +416,7 @@ html[data-liquid-glass="on"] .cast-check:hover,
 html[data-liquid-glass="on"] .timeline-check:hover,
 html[data-liquid-glass="on"] .foreshadow-ledger:hover,
 html[data-liquid-glass="on"] .volume-outline:hover,
+html[data-liquid-glass="on"] .submission-check:hover,
 html[data-liquid-glass="on"] .change-history:hover,
 html[data-liquid-glass="on"] .workspace-dialog:focus-within {
   background-position: var(--lg-sheen-hover);
@@ -417,6 +437,7 @@ html[data-liquid-glass="on"] .workspace-dialog:focus-within {
   html[data-liquid-glass="on"] .timeline-check,
   html[data-liquid-glass="on"] .foreshadow-ledger,
   html[data-liquid-glass="on"] .volume-outline,
+  html[data-liquid-glass="on"] .submission-check,
   html[data-liquid-glass="on"] .change-history,
   html[data-liquid-glass="on"] .toast,
   html[data-liquid-glass="on"] .material-panel,
@@ -469,6 +490,7 @@ html[data-liquid-glass="on"] .workspace-dialog:focus-within {
   html[data-liquid-glass="on"] .timeline-check,
   html[data-liquid-glass="on"] .foreshadow-ledger,
   html[data-liquid-glass="on"] .volume-outline,
+  html[data-liquid-glass="on"] .submission-check,
   html[data-liquid-glass="on"] .change-history,
   html[data-liquid-glass="on"] .toast,
   html[data-liquid-glass="on"] .material-panel,

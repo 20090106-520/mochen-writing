@@ -144,7 +144,8 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
       ".foreshadow-ledger",
       ".tool-roster",
       ".composer-context-menu",
-      ".volume-outline"
+      ".volume-outline",
+      ".submission-check"
     ]) {
       const block = blocksOf(liquid, selector).find((item) =>
         item.includes("var(--sidebar) 90%")
@@ -184,6 +185,29 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
 
     const clean = blocksOf(liquid, ".volume-outline-verdict.is-clean").join("\n");
     expect(clean).toContain("color-mix(in srgb, var(--ok) 60%, var(--text-primary))");
+  });
+
+  it("交稿体检进族：纸色玻璃之外还得有一层模糊，否则只是半透明纸", () => {
+    /* 2026-11-29 第二十一刀：90% 组只写背景/渐变，不进族就没有 backdrop-filter。
+       真机第一次截图里面板只是「90% 纸色 + 10% 透光」，正文压在下面照样读得出来；
+       补进族之后才和卷纲、历史对话读成同一种材质。 */
+    const joined = blocksOf(liquid, ".submission-check").join("\n");
+    expect(joined, "液态玻璃族里没有 .submission-check").toMatch(
+      /backdrop-filter:\s*blur\(var\(--lg-blur\)\)/
+    );
+    expect(joined).toContain("color-mix(in srgb, var(--sidebar) 90%, transparent)");
+
+    const where = blocksOf(liquid, ".submission-check-where.is-blind").join("\n");
+    expect(where).toContain("color-mix(in srgb, var(--warning) 55%, var(--text-primary))");
+
+    const todo = blocksOf(liquid, ".submission-check-mark.is-todo.is-active").join("\n");
+    expect(todo).toContain("color-mix(in srgb, var(--warning) 55%, var(--text-primary))");
+
+    const fixed = blocksOf(liquid, ".submission-check-mark.is-fixed.is-active").join("\n");
+    expect(fixed).toContain("color-mix(in srgb, var(--success) 60%, var(--text-primary))");
+
+    const error = blocksOf(liquid, ".submission-check-error").join("\n");
+    expect(error).toContain("color-mix(in srgb, var(--danger) 55%, var(--text-primary))");
   });
 
   it("栏头自己抬一档，栏头浮层才不会被消息流盖住", () => {
