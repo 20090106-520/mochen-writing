@@ -181,6 +181,9 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
       ...blocksOf(liquid, ".volume-outline-error")
     ].join("\n");
     expect(failed).toContain("color-mix(in srgb, var(--danger) 55%, var(--text-primary))");
+
+    const clean = blocksOf(liquid, ".volume-outline-verdict.is-clean").join("\n");
+    expect(clean).toContain("color-mix(in srgb, var(--ok) 60%, var(--text-primary))");
   });
 
   it("栏头自己抬一档，栏头浮层才不会被消息流盖住", () => {

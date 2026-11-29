@@ -179,6 +179,8 @@ describe("生成章纲落盘这一段", () => {
   it("字段全写的那几行不留空标签（「还缺：」后面什么都没有）", () => {
     expect(panelScript).toContain("if (chapter.missing.length === 0) return");
     expect(panelScript).toContain("项都写了");
+    expect(panelTpl).toContain("v-if=\"chapter.missing.length > 0\"");
+    expect(panelTpl).toContain("{{ CHAPTER_OUTLINE_FIELDS.length }} 项都写了");
   });
 });
 

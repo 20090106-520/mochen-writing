@@ -371,6 +371,12 @@ html[data-liquid-glass="on"] .volume-outline-error {
   color: color-mix(in srgb, var(--danger) 55%, var(--text-primary));
 }
 
+/* 「6 项都写了」的总结用裸 `--ok`，浅色纸玻璃只有 4.13，深色只有 3.24。
+   绿色向主文字收 40%，仍是好消息的绿，不再糊进纸里。 */
+html[data-liquid-glass="on"] .volume-outline-verdict.is-clean {
+  color: color-mix(in srgb, var(--ok) 60%, var(--text-primary));
+}
+
 /* 审稿打分 / 去 AI 味的主操作是「纸底 + 强调色字」：浅色艺术皮肤里强调色
    压在白纸上只有 3.3–4.4，字够大但读起来仍发虚。把强调色向主文字收 28%，
    暗色皮肤下变亮、亮色皮肤下变深，按钮仍保留强调色的相，字先读得清。 */
