@@ -149,6 +149,17 @@ html[data-liquid-glass="on"] .editor-header {
   backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(1.04);
 }
 
+/* 【2026-11-29 第十四刀：通知中心整块沉到消息流下面】
+   栏头一上 backdrop-filter 就自成一个层叠上下文；历史对话 / 通知中心都挂在这条
+   横带里，z-index 再高也出不了栏头这一层。后面 `.conversation-scroll-shell`
+   是 position:relative，按绘制顺序整条消息流盖在栏头之上——真机表现为面板只透出
+   一层淡影、点不到，因为命中的是下面的 `.user-line`。
+   栏头本身抬一档（不动布局），栏头里的浮层才真的浮在消息流上。 */
+html[data-liquid-glass="on"] .conversation-header {
+  position: relative;
+  z-index: var(--z-raise-1);
+}
+
 html[data-liquid-glass="on"] .welcome-shortcut,
 html[data-liquid-glass="on"] .view-tabs {
   border-color: var(--lg-ring);
@@ -267,12 +278,16 @@ html[data-liquid-glass="on"] .composer:focus-within .composer-input-surface {
      只留 40px 内收的 24% 顶光。10% 透光 + 22px 模糊还在，字先读得清。
      9.64px 的键位提示再单独抬到二级灰（见下）。
 
-   第十三刀：审稿菜单与上下文面板同病（最低 2.49 / 4.49），并入这一组。 */
+   第十三刀：审稿菜单与上下文面板同病（最低 2.49 / 4.49），并入这一组。
+   第十四刀：审稿打分、去 AI 味、通知中心三块大浮层同病（最低 2.28），一并收进来。 */
 html[data-liquid-glass="on"] .conversation-history-panel,
 html[data-liquid-glass="on"] .model-select-menu,
 html[data-liquid-glass="on"] .permission-menu,
 html[data-liquid-glass="on"] .review-menu,
-html[data-liquid-glass="on"] .context-meter-panel {
+html[data-liquid-glass="on"] .context-meter-panel,
+html[data-liquid-glass="on"] .notification-center,
+html[data-liquid-glass="on"] .review-score,
+html[data-liquid-glass="on"] .ai-slop {
   background-color: color-mix(in srgb, var(--sidebar) 90%, transparent);
   background-image: linear-gradient(
     180deg,
@@ -290,6 +305,14 @@ html[data-liquid-glass="on"] .context-meter-panel {
 html[data-liquid-glass="on"] .permission-menu .permission-keys,
 html[data-liquid-glass="on"] .review-menu .list-keys {
   color: color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary));
+}
+
+/* 审稿打分 / 去 AI 味的主操作是「纸底 + 强调色字」：浅色艺术皮肤里强调色
+   压在白纸上只有 3.3–4.4，字够大但读起来仍发虚。把强调色向主文字收 28%，
+   暗色皮肤下变亮、亮色皮肤下变深，按钮仍保留强调色的相，字先读得清。 */
+html[data-liquid-glass="on"] .review-score-hand,
+html[data-liquid-glass="on"] .ai-slop-hand {
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-primary));
 }
 
 html[data-liquid-glass="on"] .nav-row.is-active {

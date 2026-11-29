@@ -130,7 +130,14 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
   });
 
   it("菜单类浮层与输入卡同族，9.64px 键位提示单独抬到可读", () => {
-    for (const selector of [".model-select-menu", ".context-meter-panel", ".review-menu"]) {
+    for (const selector of [
+      ".model-select-menu",
+      ".context-meter-panel",
+      ".review-menu",
+      ".review-score",
+      ".ai-slop",
+      ".notification-center"
+    ]) {
       const block = blocksOf(liquid, selector).find((item) =>
         item.includes("var(--sidebar) 90%")
       );
@@ -147,6 +154,20 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
     expect(keys).toContain(
       "color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary))"
     );
+
+    const hands = [
+      ...blocksOf(liquid, ".review-score-hand"),
+      ...blocksOf(liquid, ".ai-slop-hand")
+    ].join("\n");
+    expect(hands).toContain("color-mix(in srgb, var(--accent) 72%, var(--text-primary))");
+  });
+
+  it("栏头自己抬一档，栏头浮层才不会被消息流盖住", () => {
+    const header = blocksOf(liquid, ".conversation-header").find((block) =>
+      block.includes("z-index: var(--z-raise-1)")
+    );
+    expect(header, "找不到栏头的层叠规则").toBeDefined();
+    expect(header).toContain("position: relative");
   });
 
   it("族里每一处模糊都吃 --lg-blur，不许有第二套数值", () => {
