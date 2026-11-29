@@ -130,15 +130,20 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
   });
 
   it("菜单类浮层与输入卡同族，9.64px 键位提示单独抬到可读", () => {
-    const menu = blocksOf(liquid, ".model-select-menu").find((block) =>
-      block.includes("var(--sidebar) 90%")
-    );
-    expect(menu, "找不到菜单类浮层的纸色玻璃规则").toBeDefined();
-    expect(menu).toContain("transparent 40px");
-    expect(menu).toContain("background-size: 100% 100%");
-    expect(menu).not.toContain("var(--lg-sheen)");
+    for (const selector of [".model-select-menu", ".context-meter-panel", ".review-menu"]) {
+      const block = blocksOf(liquid, selector).find((item) =>
+        item.includes("var(--sidebar) 90%")
+      );
+      expect(block, `找不到 ${selector} 的纸色玻璃规则`).toBeDefined();
+      expect(block).toContain("transparent 40px");
+      expect(block).toContain("background-size: 100% 100%");
+      expect(block).not.toContain("var(--lg-sheen)");
+    }
 
-    const keys = blocksOf(liquid, ".permission-menu .permission-keys").join("\n");
+    const keys = [
+      ...blocksOf(liquid, ".permission-menu .permission-keys"),
+      ...blocksOf(liquid, ".review-menu .list-keys")
+    ].join("\n");
     expect(keys).toContain(
       "color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary))"
     );

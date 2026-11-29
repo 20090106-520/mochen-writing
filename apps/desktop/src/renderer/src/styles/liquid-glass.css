@@ -265,10 +265,14 @@ html[data-liquid-glass="on"] .composer:focus-within .composer-input-surface {
    32 状态 × 3 面板实测 137/448 个样本低于 4.5，最低 2.28。
    ⇒ 与栏头、输入卡同族：`--sidebar` 90% 纸色、撤整幅 sheen、
      只留 40px 内收的 24% 顶光。10% 透光 + 22px 模糊还在，字先读得清。
-     9.64px 的键位提示再单独抬到二级灰（见下）。 */
+     9.64px 的键位提示再单独抬到二级灰（见下）。
+
+   第十三刀：审稿菜单与上下文面板同病（最低 2.49 / 4.49），并入这一组。 */
 html[data-liquid-glass="on"] .conversation-history-panel,
 html[data-liquid-glass="on"] .model-select-menu,
-html[data-liquid-glass="on"] .permission-menu {
+html[data-liquid-glass="on"] .permission-menu,
+html[data-liquid-glass="on"] .review-menu,
+html[data-liquid-glass="on"] .context-meter-panel {
   background-color: color-mix(in srgb, var(--sidebar) 90%, transparent);
   background-image: linear-gradient(
     180deg,
@@ -281,8 +285,10 @@ html[data-liquid-glass="on"] .permission-menu {
 
 /* 9.64px 的键位提示是 `--text-faint`，在深色纸玻璃上只剩 3.35:1；
    抬到二级灰后浅色档又只有 4.16。取二级灰向主文字偏 28%：
-   深色下更亮、浅色下更深，两头都过 4.5，仍比选项轻一档。 */
-html[data-liquid-glass="on"] .permission-menu .permission-keys {
+   深色下更亮、浅色下更深，两头都过 4.5，仍比选项轻一档。
+   权限菜单与审稿菜单共用这一行。 */
+html[data-liquid-glass="on"] .permission-menu .permission-keys,
+html[data-liquid-glass="on"] .review-menu .list-keys {
   color: color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary));
 }
 
