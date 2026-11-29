@@ -357,6 +357,20 @@ html[data-liquid-glass="on"] .outline-loose-note {
   color: color-mix(in srgb, var(--warn) 55%, var(--text-primary));
 }
 
+/* 「没写」的格子整格用了 `opacity: .7`，文字和格子一起变淡。实拍像素把
+   0.7 算进去后，浅色只有 2.78–2.95，深色 3.17–3.42；虚线边和透明底已经
+   足够表达「这一项是空的」，不该再拿可读性换。 */
+html[data-liquid-glass="on"] .outline-field.is-blank {
+  opacity: 1;
+}
+
+/* 保存 / 生成的失败反馈是 `--danger` 裸色压 `--danger-soft`，12px 只有
+   2.46–3.22。危险色向主文字收 45%，色相仍偏红，但能读。 */
+html[data-liquid-glass="on"] .volume-outline-last.is-failed,
+html[data-liquid-glass="on"] .volume-outline-error {
+  color: color-mix(in srgb, var(--danger) 55%, var(--text-primary));
+}
+
 /* 审稿打分 / 去 AI 味的主操作是「纸底 + 强调色字」：浅色艺术皮肤里强调色
    压在白纸上只有 3.3–4.4，字够大但读起来仍发虚。把强调色向主文字收 28%，
    暗色皮肤下变亮、亮色皮肤下变深，按钮仍保留强调色的相，字先读得清。 */
