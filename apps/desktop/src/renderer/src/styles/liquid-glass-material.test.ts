@@ -165,9 +165,13 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
 
     const hands = [
       ...blocksOf(liquid, ".review-score-hand"),
-      ...blocksOf(liquid, ".ai-slop-hand")
+      ...blocksOf(liquid, ".ai-slop-hand"),
+      ...blocksOf(liquid, ".outline-draft")
     ].join("\n");
     expect(hands).toContain("color-mix(in srgb, var(--accent) 72%, var(--text-primary))");
+
+    const loose = blocksOf(liquid, ".outline-loose-note").join("\n");
+    expect(loose).toContain("color-mix(in srgb, var(--warn) 55%, var(--text-primary))");
   });
 
   it("栏头自己抬一档，栏头浮层才不会被消息流盖住", () => {

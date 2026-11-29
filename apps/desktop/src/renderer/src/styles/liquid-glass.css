@@ -344,6 +344,19 @@ html[data-liquid-glass="on"] .tool-roster-kind[data-kind="写"] {
   border-color: color-mix(in srgb, var(--warning) 45%, var(--line-soft));
 }
 
+/* 卷纲每章的「按纲起草」也是「纸底 + 强调色字」：樱站夜樱浅色只有 3.38，
+   晴窗昼颜 4.08，幽谷昼光 4.36。与审稿主操作同一条混色，强调色向主文字收 28%。 */
+html[data-liquid-glass="on"] .outline-draft {
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-primary));
+}
+
+/* 「这一节一个字段都没写」的告警句原本是裸 `--warn`，浅色艺术皮肤压纸玻璃
+   只有 2.54–2.58，深色也有 4.44。72% 告警时浅色仍只有 3.86–4.23，差 0.27；
+   55% 告警 + 45% 主文字后最低 5.11，色相还暖，但已经能当正文读。 */
+html[data-liquid-glass="on"] .outline-loose-note {
+  color: color-mix(in srgb, var(--warn) 55%, var(--text-primary));
+}
+
 /* 审稿打分 / 去 AI 味的主操作是「纸底 + 强调色字」：浅色艺术皮肤里强调色
    压在白纸上只有 3.3–4.4，字够大但读起来仍发虚。把强调色向主文字收 28%，
    暗色皮肤下变亮、亮色皮肤下变深，按钮仍保留强调色的相，字先读得清。 */
