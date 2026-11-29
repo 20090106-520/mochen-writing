@@ -129,6 +129,21 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
     expect(own).not.toContain("var(--lg-sheen)");
   });
 
+  it("菜单类浮层与输入卡同族，9.64px 键位提示单独抬到可读", () => {
+    const menu = blocksOf(liquid, ".model-select-menu").find((block) =>
+      block.includes("var(--sidebar) 90%")
+    );
+    expect(menu, "找不到菜单类浮层的纸色玻璃规则").toBeDefined();
+    expect(menu).toContain("transparent 40px");
+    expect(menu).toContain("background-size: 100% 100%");
+    expect(menu).not.toContain("var(--lg-sheen)");
+
+    const keys = blocksOf(liquid, ".permission-menu .permission-keys").join("\n");
+    expect(keys).toContain(
+      "color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary))"
+    );
+  });
+
   it("族里每一处模糊都吃 --lg-blur，不许有第二套数值", () => {
     expect(liquid).not.toMatch(/blur\(\s*\d+(\.\d+)?px\s*\)/);
     expect(liquid).not.toMatch(/saturate\(\s*\d/);
