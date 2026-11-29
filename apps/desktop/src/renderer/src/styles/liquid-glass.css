@@ -281,7 +281,8 @@ html[data-liquid-glass="on"] .composer:focus-within .composer-input-surface {
    第十三刀：审稿菜单与上下文面板同病（最低 2.49 / 4.49），并入这一组。
    第十四刀：审稿打分、去 AI 味、通知中心三块大浮层同病（最低 2.28），一并收进来。
    第十五刀：素材库与改稿历史两块右栏浮层同病（最低 2.1），一并收进来。
-   第十六刀：人物核对、时间线核对、伏笔台账三块审稿浮层同病（最低 2.63），一并收进来。 */
+   第十六刀：人物核对、时间线核对、伏笔台账三块审稿浮层同病（最低 2.63），一并收进来。
+   第十七刀：工具清单、阶段浮层、卷纲浮层三处（最低 2.11），一并收进来。 */
 html[data-liquid-glass="on"] .conversation-history-panel,
 html[data-liquid-glass="on"] .model-select-menu,
 html[data-liquid-glass="on"] .permission-menu,
@@ -294,7 +295,10 @@ html[data-liquid-glass="on"] .material-panel,
 html[data-liquid-glass="on"] .change-history,
 html[data-liquid-glass="on"] .cast-check,
 html[data-liquid-glass="on"] .timeline-check,
-html[data-liquid-glass="on"] .foreshadow-ledger {
+html[data-liquid-glass="on"] .foreshadow-ledger,
+html[data-liquid-glass="on"] .tool-roster,
+html[data-liquid-glass="on"] .composer-context-menu,
+html[data-liquid-glass="on"] .volume-outline {
   background-color: color-mix(in srgb, var(--sidebar) 90%, transparent);
   background-image: linear-gradient(
     180deg,
@@ -312,6 +316,32 @@ html[data-liquid-glass="on"] .foreshadow-ledger {
 html[data-liquid-glass="on"] .permission-menu .permission-keys,
 html[data-liquid-glass="on"] .review-menu .list-keys {
   color: color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary));
+}
+
+/* 工具清单的副标题、工具 id、类别、说明、关态开关用的是 `--text-faint` / `--text-soft`，
+   在深色纸玻璃上掉到 2.2–3.0；阶段浮层的键位提示同样在 3.35–4.5 打转。
+   它们一起抬到与权限/审稿键位同一档：二级灰向主文字偏 28%。 */
+html[data-liquid-glass="on"] .tool-roster-sub,
+html[data-liquid-glass="on"] .tool-roster-name,
+html[data-liquid-glass="on"] .tool-roster-kind,
+html[data-liquid-glass="on"] .tool-roster-text p,
+html[data-liquid-glass="on"] .tool-roster-foot,
+html[data-liquid-glass="on"] .tool-roster-x,
+html[data-liquid-glass="on"] .tool-roster-switch[aria-checked="false"],
+html[data-liquid-glass="on"] .composer-context-menu .context-picker-keys {
+  color: color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary));
+}
+
+/* 开态开关是「强调色字 + 强调色 12% 底」，樱站夜樱浅色下只有 2.11：
+   强调色向主文字收 28%，亮色皮肤变深、暗色皮肤变亮，开关的相仍在。 */
+html[data-liquid-glass="on"] .tool-roster-switch {
+  color: color-mix(in srgb, var(--focus) 72%, var(--text-primary));
+}
+
+/* 「会改稿」的告警色徽标同病：告警色向主文字收 28%，避免浅色皮肤上橙字压浅底。 */
+html[data-liquid-glass="on"] .tool-roster-kind[data-kind="写"] {
+  color: color-mix(in srgb, var(--warning) 72%, var(--text-primary));
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--line-soft));
 }
 
 /* 审稿打分 / 去 AI 味的主操作是「纸底 + 强调色字」：浅色艺术皮肤里强调色
