@@ -1,0 +1,165 @@
+/* ==========================================================================
+   魔渊写作 · 控件体系令牌
+   v0.1 · 2026-12 · MIT（本文件为原创，可随项目自由使用）
+
+   约定：
+   1. 组件只消费 --kit-*；
+   2. --kit-* 的默认值桥接宿主已有的 --surface-* / --text-* / --accent 等，
+      接入现有 app 时不需要改组件样式，也不需要覆盖第三方库；
+   3. 深色只翻转「材质」类令牌（实心墨色、阴影、玻璃），语义色继续由宿主决定。
+   ========================================================================== */
+
+:root {
+  /* ---------- 1. 语义色 · 桥接宿主 ---------- */
+  --kit-bg: var(--surface-main, #f6f3ec);
+  --kit-surface: var(--surface-raised, #fffdf8);
+  --kit-surface-sunken: var(--surface-card, #faf7f0);
+  --kit-surface-hover: var(--surface-hover, #ece8dd);
+  --kit-surface-selected: var(--surface-selected, #e4dfd2);
+  --kit-overlay: var(--surface-dialog, #fffdf8);
+
+  --kit-text: var(--text-primary, #211e18);
+  --kit-text-2: var(--text-secondary, #625b4f);
+  --kit-text-3: var(--text-tertiary, #938b7c);
+  --kit-text-inverse: var(--kit-solid-contrast);
+
+  --kit-line: var(--theme-line, #ded8ca);
+  --kit-line-soft: var(--theme-line-soft, #eae5da);
+  --kit-line-strong: color-mix(in srgb, var(--kit-text) 26%, transparent);
+
+  --kit-accent: var(--accent, #3e63b5);
+  --kit-accent-soft: color-mix(in srgb, var(--kit-accent) 12%, transparent);
+  --kit-accent-softer: color-mix(in srgb, var(--kit-accent) 7%, transparent);
+  --kit-accent-line: color-mix(in srgb, var(--kit-accent) 34%, transparent);
+  --kit-on-accent: #ffffff;
+
+  --kit-danger: var(--danger, #b0473c);
+  --kit-danger-soft: color-mix(in srgb, var(--kit-danger) 12%, transparent);
+  --kit-danger-line: color-mix(in srgb, var(--kit-danger) 34%, transparent);
+  --kit-on-danger: #ffffff;
+
+  --kit-success: var(--success, #3f7f57);
+  --kit-success-soft: color-mix(in srgb, var(--kit-success) 13%, transparent);
+  --kit-success-line: color-mix(in srgb, var(--kit-success) 32%, transparent);
+
+  --kit-warning: var(--warning, #b8862f);
+  --kit-warning-soft: color-mix(in srgb, var(--kit-warning) 15%, transparent);
+  --kit-warning-line: color-mix(in srgb, var(--kit-warning) 34%, transparent);
+
+  /* ---------- 2. 实心控件（主按钮 / 选中块） ---------- */
+  --kit-solid: #24211b;
+  --kit-solid-hover: #3a352c;
+  --kit-solid-active: #12100c;
+  --kit-solid-contrast: #fbf7ee;
+  --kit-danger-hover: color-mix(in srgb, var(--kit-danger) 90%, #000000);
+  --kit-danger-active: color-mix(in srgb, var(--kit-danger) 98%, #000000);
+
+  /* ---------- 3. 形状 ---------- */
+  --kit-radius-xs: 4px;
+  --kit-radius-sm: 6px;
+  --kit-radius-md: 8px;
+  --kit-radius-lg: 12px;
+  --kit-radius-xl: 16px;
+  --kit-radius-full: 999px;
+
+  /* ---------- 4. 尺寸 ---------- */
+  --kit-control-sm: 28px;
+  --kit-control-md: 34px;
+  --kit-control-lg: 42px;
+  --kit-icon-sm: 14px;
+  --kit-icon-md: 16px;
+  --kit-icon-lg: 18px;
+
+  --kit-space-1: 4px;
+  --kit-space-2: 6px;
+  --kit-space-3: 8px;
+  --kit-space-4: 10px;
+  --kit-space-5: 12px;
+  --kit-space-6: 16px;
+  --kit-space-7: 20px;
+  --kit-space-8: 24px;
+  --kit-space-9: 32px;
+  --kit-space-10: 40px;
+
+  /* ---------- 5. 字体 ---------- */
+  --kit-font-ui:
+    Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", ui-sans-serif,
+    system-ui, -apple-system, "Segoe UI", sans-serif;
+  --kit-font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  --kit-font-mono: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  --kit-text-2xs: 10px;
+  --kit-text-xs: 11px;
+  --kit-text-sm: 12px;
+  --kit-text-md: 13px;
+  --kit-text-lg: 14px;
+  --kit-text-xl: 16px;
+  --kit-text-2xl: 20px;
+  --kit-text-3xl: 28px;
+
+  /* ---------- 6. 阴影与聚焦 ---------- */
+  --kit-shadow-color: color-mix(in srgb, var(--kit-text) 18%, transparent);
+  --kit-shadow-1: 0 1px 2px color-mix(in srgb, var(--kit-text) 8%, transparent);
+  --kit-shadow-2: 0 10px 28px -14px var(--kit-shadow-color), 0 2px 6px -3px var(--kit-shadow-color);
+  --kit-shadow-3:
+    0 28px 64px -28px var(--kit-shadow-color), 0 6px 18px -10px var(--kit-shadow-color);
+  --kit-inset-highlight: inset 0 1px 0 color-mix(in srgb, #ffffff 62%, transparent);
+
+  --kit-ring: 0 0 0 1px var(--kit-accent), 0 0 0 4px var(--kit-accent-soft);
+  --kit-ring-danger: 0 0 0 1px var(--kit-danger), 0 0 0 4px var(--kit-danger-soft);
+
+  /* ---------- 7. 动效 ---------- */
+  --kit-dur-fast: 120ms;
+  --kit-dur: 170ms;
+  --kit-dur-slow: 260ms;
+  --kit-ease: cubic-bezier(0.2, 0.7, 0.25, 1);
+  --kit-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ==========================================================================
+   深色材质
+   只翻转「墨」与阴影；语义色仍取宿主 token，避免主题里出现两套红/绿。
+   ========================================================================== */
+
+[data-theme="dark"] {
+  --kit-solid: #e9e5dc;
+  --kit-solid-hover: #f6f2ea;
+  --kit-solid-active: #d5d0c6;
+  --kit-solid-contrast: #16181c;
+  --kit-text-inverse: #16181c;
+
+  --kit-danger-hover: color-mix(in srgb, var(--kit-danger) 86%, #ffffff);
+  --kit-danger-active: color-mix(in srgb, var(--kit-danger) 94%, #ffffff);
+
+  --kit-line-strong: color-mix(in srgb, var(--kit-text) 20%, transparent);
+
+  --kit-shadow-color: rgb(0 0 0 / 62%);
+  --kit-shadow-1: 0 1px 2px rgb(0 0 0 / 34%);
+  --kit-shadow-2: 0 12px 30px -14px rgb(0 0 0 / 70%), 0 2px 8px -4px rgb(0 0 0 / 46%);
+  --kit-shadow-3: 0 32px 72px -30px rgb(0 0 0 / 82%), 0 8px 22px -12px rgb(0 0 0 / 58%);
+  --kit-inset-highlight: inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+
+/* ==========================================================================
+   最小工具类（组件内部也会用；独立页面可直接复用）
+   ========================================================================== */
+
+.kit-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kit-dur-fast: 0ms;
+    --kit-dur: 0ms;
+    --kit-dur-slow: 0ms;
+  }
+}

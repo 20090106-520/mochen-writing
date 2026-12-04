@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>方向 A · 紧凑专业 — 魔渊写作</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1440px;
+        height: 900px;
+        overflow: hidden;
+      }
+      body {
+        font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        font-size: 13px;
+        color: #191c21;
+        background: #f2f3f5;
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+      svg {
+        display: block;
+      }
+      ::selection {
+        background: #d7e1f7;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 296px 1fr 392px;
+        height: 900px;
+      }
+
+      /* ============ 左栏 ============ */
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        height: 900px;
+        overflow: hidden;
+        background: #f6f7f9;
+        border-right: 1px solid #e2e5ea;
+      }
+      .side-head {
+        height: 54px;
+        flex: 0 0 54px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px 0 14px;
+        border-bottom: 1px solid #e8eaee;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .brand-mark {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: #20242b;
+        color: #f4f5f7;
+        display: grid;
+        place-items: center;
+        font-family: "Songti SC", "SimSun", serif;
+        font-size: 14px;
+        line-height: 1;
+      }
+      .brand-text {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .brand-name {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .brand-sub {
+        font-size: 8px;
+        letter-spacing: 0.22em;
+        color: #a3a9b3;
+      }
+      .head-tools {
+        display: flex;
+        gap: 2px;
+      }
+      .icon-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: 5px;
+        display: grid;
+        place-items: center;
+        color: #6d7581;
+      }
+      .icon-btn:hover {
+        background: #e9ecf1;
+        color: #2c323b;
+      }
+
+      .side-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        padding: 6px 10px 0;
+      }
+
+      .nav-row {
+        width: 100%;
+        height: 30px;
+        padding: 0 9px;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        color: #4e5661;
+      }
+      .nav-row svg {
+        color: #727b88;
+      }
+      .nav-row.is-active {
+        background: #e7ebf1;
+        color: #1b2430;
+        font-weight: 600;
+      }
+      .nav-row.is-active svg {
+        color: #3357c7;
+      }
+      .nav-hint {
+        margin-left: auto;
+        font-size: 10px;
+        color: #a5acb7;
+        letter-spacing: 0.04em;
+      }
+
+      .section {
+        margin-top: 12px;
+      }
+      .section-head {
+        height: 23px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 8px 0 9px;
+      }
+      .section-label {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        color: #79818d;
+      }
+      .count {
+        font-size: 9.5px;
+        font-weight: 500;
+        color: #7c8490;
+        background: #e8ebf0;
+        border-radius: 9px;
+        padding: 1px 5px;
+        letter-spacing: 0;
+      }
+      .section-head .spacer {
+        flex: 1;
+      }
+      .mini-add {
+        width: 19px;
+        height: 19px;
+        border-radius: 4px;
+        display: grid;
+        place-items: center;
+        color: #8a919c;
+        font-size: 14px;
+        line-height: 1;
+      }
+      .mini-add:hover {
+        background: #e6e9ee;
+        color: #2c323b;
+      }
+
+      .book-card {
+        margin: 2px 0 0;
+        padding: 9px 10px 8px;
+        background: #fff;
+        border: 1px solid #e1e5eb;
+        border-radius: 7px;
+      }
+      .book-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13.5px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      .book-badge {
+        font-size: 9px;
+        font-weight: 500;
+        color: #2f7a52;
+        background: #e7f2ea;
+        border-radius: 3px;
+        padding: 1px 4px;
+        letter-spacing: 0.04em;
+      }
+      .book-meta {
+        margin-top: 4px;
+        font-size: 10.5px;
+        color: #8b929d;
+        letter-spacing: 0.03em;
+      }
+      .recent-line {
+        margin: 6px 2px 0;
+        font-size: 10.5px;
+        color: #9aa1ab;
+        display: flex;
+        gap: 5px;
+        align-items: baseline;
+      }
+      .recent-line b {
+        font-weight: 500;
+        color: #6e7682;
+      }
+
+      .tree-row {
+        position: relative;
+        width: 100%;
+        height: 26px;
+        padding: 0 8px 0 9px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #404751;
+        text-align: left;
+      }
+      .tree-row:hover {
+        background: #eceef2;
+      }
+      .row-order {
+        width: 17px;
+        flex: 0 0 17px;
+        font-size: 9.5px;
+        color: #a8aeb8;
+        letter-spacing: 0.04em;
+        font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+      }
+      .row-title {
+        flex: 1;
+        min-width: 0;
+        font-size: 12.5px;
+        letter-spacing: 0.01em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .row-meta {
+        font-size: 9.5px;
+        color: #9aa1ab;
+        letter-spacing: 0.02em;
+      }
+      .dot-draft {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #c08a33;
+        flex: 0 0 5px;
+      }
+      .tree-row.is-selected {
+        background: #e5ebf8;
+        color: #1d3a86;
+        font-weight: 600;
+        box-shadow: inset 2px 0 0 #3357c7;
+      }
+      .tree-row.is-selected .row-order {
+        color: #5b78c4;
+        font-weight: 600;
+      }
+      .tree-row.is-selected .row-meta {
+        color: #6b84c0;
+      }
+
+      .empty-inline {
+        margin: 4px 2px 0;
+        padding: 8px 9px;
+        border: 1px dashed #d7dbe2;
+        border-radius: 6px;
+        background: #fbfbfc;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .empty-mark {
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+        background: #f0f2f5;
+        color: #98a0ab;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        flex: 0 0 24px;
+      }
+      .empty-copy {
+        min-width: 0;
+      }
+      .empty-copy b {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #6c7480;
+      }
+      .empty-copy small {
+        display: block;
+        margin-top: 2px;
+        font-size: 9.5px;
+        color: #a7adb7;
+      }
+      .empty-action {
+        margin-left: auto;
+        font-size: 10.5px;
+        color: #3357c7;
+        font-weight: 500;
+        padding: 3px 5px;
+        border-radius: 4px;
+      }
+      .empty-action:hover {
+        background: #e9eefb;
+      }
+
+      .side-foot {
+        flex: 0 0 auto;
+        padding: 10px 16px 12px;
+        border-top: 1px solid #e8eaee;
+        background: #f4f5f7;
+      }
+      .goal-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 10.5px;
+        color: #8d949f;
+      }
+      .goal-line b {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #4c545f;
+      }
+      .goal-bar {
+        margin-top: 7px;
+        height: 3px;
+        border-radius: 2px;
+        background: #e2e5ea;
+        overflow: hidden;
+      }
+      .goal-bar i {
+        display: block;
+        height: 100%;
+        width: 72%;
+        background: #3357c7;
+        border-radius: 2px;
+      }
+
+      /* ============ 中间编辑器 ============ */
+      .editor-pane {
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        min-width: 0;
+        height: 900px;
+        overflow: hidden;
+      }
+      .doc-head {
+        height: 49px;
+        flex: 0 0 49px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px 0 20px;
+        border-bottom: 1px solid #e8eaee;
+      }
+      .crumbs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        color: #8d949f;
+      }
+      .crumbs .sep {
+        color: #c4c9d1;
+      }
+      .crumbs b {
+        color: #2d333c;
+        font-weight: 600;
+      }
+      .doc-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .save-state {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10.5px;
+        color: #9299a4;
+      }
+      .save-state i {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #4b9068;
+      }
+      .seg {
+        display: flex;
+        gap: 1px;
+        padding: 2px;
+        background: #eef0f4;
+        border-radius: 6px;
+      }
+      .seg button {
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 4px;
+        font-size: 10.5px;
+        color: #7b8390;
+      }
+      .seg button.on {
+        background: #fff;
+        color: #2c323b;
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(25, 30, 40, 0.09);
+      }
+      .doc-subhead {
+        height: 33px;
+        flex: 0 0 33px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        border-bottom: 1px solid #eff1f4;
+      }
+      .meta-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 10.5px;
+        color: #949ba6;
+      }
+      .meta-group .tag-draft {
+        color: #a9792b;
+        background: #fbf3e2;
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+      .meta-group .dot {
+        width: 2px;
+        height: 2px;
+        border-radius: 50%;
+        background: #c3c8d0;
+      }
+      .meta-actions {
+        display: flex;
+        gap: 4px;
+      }
+      .text-btn {
+        padding: 3px 7px;
+        border-radius: 4px;
+        font-size: 10.5px;
+        color: #7c8490;
+      }
+      .text-btn:hover {
+        background: #f1f3f6;
+        color: #3c434d;
+      }
+
+      .editor-scroll {
+        flex: 1;
+        overflow: hidden;
+        position: relative;
+      }
+      .editor-scroll::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 48px;
+        background: linear-gradient(rgba(255, 255, 255, 0), #fff);
+        pointer-events: none;
+      }
+      .manuscript {
+        width: 612px;
+        margin: 0 auto;
+        padding: 40px 0 90px;
+      }
+      .chapter-eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.32em;
+        color: #98a0ab;
+        margin-bottom: 9px;
+      }
+      .manuscript h1 {
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        line-height: 1.35;
+        color: #1c2026;
+      }
+      .chapter-rule {
+        width: 34px;
+        height: 2px;
+        background: #3357c7;
+        margin: 15px 0 25px;
+      }
+      .manuscript p {
+        font-size: 15.5px;
+        line-height: 1.95;
+        letter-spacing: 0.012em;
+        color: #2a2f36;
+        margin-bottom: 16px;
+      }
+      .manuscript mark {
+        background: linear-gradient(transparent 64%, #f0e2b4 64%);
+        color: inherit;
+        padding: 0 1px;
+      }
+      .manuscript .lead {
+        color: #333941;
+      }
+      .end-mark {
+        margin-top: 30px;
+        text-align: center;
+        font-size: 9px;
+        color: #c3c9d2;
+        letter-spacing: 0.4em;
+      }
+
+      .status-bar {
+        height: 27px;
+        flex: 0 0 27px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        border-top: 1px solid #eceef2;
+        font-size: 9.5px;
+        color: #a0a6b0;
+        letter-spacing: 0.03em;
+      }
+      .status-bar .grp {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      /* ============ 右栏 AI ============ */
+      .ai-pane {
+        display: flex;
+        flex-direction: column;
+        height: 900px;
+        min-height: 0;
+        overflow: hidden;
+        background: #fafbfc;
+        border-left: 1px solid #e2e5ea;
+        min-width: 0;
+      }
+      .ai-head {
+        height: 48px;
+        flex: 0 0 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px 0 15px;
+        border-bottom: 1px solid #e8eaee;
+      }
+      .ai-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      .spark-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #3357c7;
+        box-shadow: 0 0 0 3px rgba(51, 87, 199, 0.12);
+      }
+      .model-chip {
+        font-size: 9.5px;
+        font-weight: 500;
+        color: #5c6b8a;
+        background: #f1f4fa;
+        border: 1px solid #e0e6f2;
+        border-radius: 3px;
+        padding: 1px 5px;
+        letter-spacing: 0.03em;
+      }
+      .ai-head-tools {
+        display: flex;
+        gap: 1px;
+      }
+
+      .context-bar {
+        height: 33px;
+        flex: 0 0 33px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 14px;
+        border-bottom: 1px solid #f0f2f5;
+        background: #f6f8fb;
+      }
+      .ctx-label {
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        color: #9ca3ae;
+        margin-right: 2px;
+      }
+      .chip {
+        font-size: 9.5px;
+        color: #657083;
+        background: #fff;
+        border: 1px solid #e5e9f0;
+        border-radius: 3px;
+        padding: 1px 5px;
+        letter-spacing: 0.02em;
+      }
+      .ctx-add {
+        margin-left: auto;
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        display: grid;
+        place-items: center;
+        color: #8a93a1;
+        font-size: 13px;
+      }
+      .ctx-add:hover {
+        background: #e8ecf3;
+      }
+
+      .chat-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        padding: 14px 15px 4px;
+      }
+
+      .msg {
+        margin-bottom: 16px;
+      }
+      .msg-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 5px;
+      }
+      .who {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #3b424c;
+        letter-spacing: 0.03em;
+      }
+      .time {
+        font-size: 9.5px;
+        color: #a9afb9;
+      }
+      .msg.ai {
+        padding-left: 11px;
+        border-left: 2px solid #e2e6ed;
+      }
+      .msg.ai .msg-body {
+        font-size: 12.6px;
+        line-height: 1.78;
+        color: #363d46;
+        letter-spacing: 0.01em;
+      }
+      .msg.ai .msg-body b {
+        font-weight: 600;
+        color: #1f242c;
+      }
+      .msg.user {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+      .msg.user .msg-head {
+        flex-direction: row-reverse;
+      }
+      .msg.user .msg-body {
+        max-width: 86%;
+        padding: 8px 11px;
+        background: #e8eef9;
+        border-radius: 9px 9px 2px 9px;
+        font-size: 12.4px;
+        line-height: 1.72;
+        color: #2e3d58;
+      }
+      .quote {
+        margin: 8px 0;
+        padding: 7px 10px;
+        border-left: 2px solid #c9d2e2;
+        background: #f4f6fa;
+        font-size: 11.8px;
+        line-height: 1.7;
+        color: #6d7685;
+      }
+      .quote b {
+        color: #49515f;
+        font-weight: 500;
+      }
+
+      .proposal {
+        margin: 2px 0 16px;
+        background: #fff;
+        border: 1px solid #dde2ea;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(24, 30, 42, 0.04);
+      }
+      .proposal-head {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 11px;
+        background: #f7f9fc;
+        border-bottom: 1px solid #eceff4;
+      }
+      .p-tag {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: #3357c7;
+        background: #e9eefb;
+        padding: 2px 5px;
+        border-radius: 3px;
+      }
+      .p-title {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #333a44;
+      }
+      .p-count {
+        margin-left: auto;
+        font-size: 9.5px;
+        color: #9ba2ad;
+      }
+      .proposal ul {
+        list-style: none;
+        padding: 10px 12px 9px;
+      }
+      .proposal li {
+        display: flex;
+        gap: 7px;
+        font-size: 11.6px;
+        line-height: 1.6;
+        color: #454c57;
+        padding: 2px 0;
+      }
+      .proposal li + li {
+        margin-top: 3px;
+      }
+      .diff-mark {
+        flex: 0 0 11px;
+        font-family: "SF Mono", Consolas, monospace;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 1.75;
+      }
+      .diff-mark.add {
+        color: #3c8a5d;
+      }
+      .diff-mark.mod {
+        color: #b07b2a;
+      }
+      .proposal-foot {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 11px;
+        border-top: 1px solid #eff2f6;
+      }
+      .p-note {
+        margin-left: auto;
+        font-size: 9px;
+        color: #a3aab5;
+        letter-spacing: 0.02em;
+      }
+
+      .btn-primary {
+        height: 26px;
+        padding: 0 11px;
+        border-radius: 5px;
+        background: #3357c7;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        box-shadow: 0 1px 2px rgba(28, 52, 130, 0.22);
+      }
+      .btn-ghost {
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 5px;
+        background: #fff;
+        border: 1px solid #dce1e9;
+        font-size: 11px;
+        color: #5c6572;
+      }
+      .btn-ghost:hover {
+        background: #f6f8fb;
+      }
+
+      .read-state {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 2px 0 4px 13px;
+        font-size: 9.5px;
+        color: #a3aab5;
+        letter-spacing: 0.02em;
+      }
+      .read-state i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #4b9068;
+      }
+
+      .composer {
+        flex: 0 0 auto;
+        padding: 8px 14px 9px;
+        border-top: 1px solid #e8eaee;
+        background: #fafbfc;
+      }
+      .composer-box {
+        background: #fff;
+        border: 1px solid #d7dce5;
+        border-radius: 8px;
+        padding: 9px 10px 7px;
+        box-shadow: 0 1px 2px rgba(25, 30, 40, 0.03);
+      }
+      .composer-input {
+        height: 30px;
+        font-size: 12.6px;
+        line-height: 1.7;
+        color: #9aa0aa;
+        letter-spacing: 0.01em;
+      }
+      .composer-input .caret {
+        display: inline-block;
+        width: 1px;
+        height: 13px;
+        background: #3357c7;
+        vertical-align: -2px;
+        margin-left: 1px;
+      }
+      .composer-tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 4px;
+      }
+      .tools-left {
+        display: flex;
+        gap: 2px;
+      }
+      .tool-btn {
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 4px;
+        font-size: 10px;
+        color: #7d8694;
+        letter-spacing: 0.02em;
+      }
+      .tool-btn:hover {
+        background: #f1f3f7;
+        color: #3c434d;
+      }
+      .tools-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .kbd-hint {
+        font-size: 9px;
+        color: #b0b6c0;
+        letter-spacing: 0.04em;
+      }
+      .send-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: #3357c7;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 1px 3px rgba(28, 52, 130, 0.26);
+      }
+      .composer-hint {
+        margin-top: 5px;
+        font-size: 9px;
+        color: #a8aeb8;
+        letter-spacing: 0.02em;
+        display: flex;
+        justify-content: space-between;
+      }
+      .composer-hint span:last-child {
+        color: #8d95a1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- ================= 左栏 ================= -->
+      <aside class="sidebar">
+        <header class="side-head">
+          <div class="brand">
+            <span class="brand-mark">墨</span>
+            <div class="brand-text">
+              <span class="brand-name">魔渊写作</span>
+              <span class="brand-sub">MOCHEN</span>
+            </div>
+          </div>
+          <div class="head-tools">
+            <button class="icon-btn" aria-label="搜索">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <circle cx="7" cy="7" r="4.3" />
+                <path d="M10.3 10.3 14 14" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button class="icon-btn" aria-label="收起侧栏">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <rect x="2" y="3" width="12" height="10" rx="1.5" />
+                <path d="M6 3v10" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="side-scroll">
+          <nav>
+            <button class="nav-row is-active">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path d="M2.5 7.5 8 3l5.5 4.5" />
+                <path d="M4 7v5.5h8V7" />
+              </svg>
+              <span>工作台</span>
+              <span class="nav-hint">⌘1</span>
+            </button>
+          </nav>
+
+          <section class="section">
+            <div class="section-head">
+              <span class="section-label">我的作品</span>
+              <span class="spacer"></span>
+              <button class="mini-add" title="新建作品" aria-label="新建作品">+</button>
+            </div>
+            <div class="book-card">
+              <div class="book-title">雾港纪事<span class="book-badge">进行中</span></div>
+              <div class="book-meta">民国 · 悬疑 · 全书 21.6 万字</div>
+            </div>
+            <div class="recent-line">最近打开 <b>长夜渡</b> · 2 小时前</div>
+          </section>
+
+          <section class="section">
+            <div class="section-head">
+              <span class="section-label">章节</span><span class="count">4</span>
+              <span class="spacer"></span>
+              <button class="mini-add" aria-label="新建章节">+</button>
+            </div>
+            <button class="tree-row is-selected">
+              <span class="row-order">01</span>
+              <span class="row-title">第一章 雾从海上来</span>
+              <span class="row-meta">3.8k</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">02</span>
+              <span class="row-title">第二章 灯船</span>
+              <span class="row-meta">3.6k</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">03</span>
+              <span class="row-title">第三章 空棺</span>
+              <span class="row-meta">4.1k</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">04</span>
+              <span class="row-title">第四章 渡口的人</span>
+              <span class="dot-draft" title="草稿"></span>
+            </button>
+          </section>
+
+          <section class="section">
+            <div class="section-head">
+              <span class="section-label">大纲</span><span class="count">3</span>
+              <span class="spacer"></span>
+              <button class="mini-add" aria-label="新建大纲">+</button>
+            </div>
+            <button class="tree-row">
+              <span class="row-order">A</span><span class="row-title">卷纲 · 潮汐线</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">B</span><span class="row-title">第一章 骨架</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">C</span><span class="row-title">第二章 骨架</span>
+            </button>
+          </section>
+
+          <section class="section">
+            <div class="section-head">
+              <span class="section-label">人物</span><span class="count">5</span>
+              <span class="spacer"></span>
+              <button class="mini-add" aria-label="新建人物">+</button>
+            </div>
+            <button class="tree-row">
+              <span class="row-order">01</span><span class="row-title">陈砚生</span
+              ><span class="row-meta">主角</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">02</span><span class="row-title">沈七</span
+              ><span class="row-meta">灯船</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">03</span><span class="row-title">老邮差</span
+              ><span class="row-meta">配角</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">04</span><span class="row-title">顾先生</span
+              ><span class="row-meta">反派</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">05</span><span class="row-title">阿蘅</span
+              ><span class="row-meta">线索</span>
+            </button>
+          </section>
+
+          <section class="section">
+            <div class="section-head">
+              <span class="section-label">情节</span><span class="count">3</span>
+              <span class="spacer"></span>
+              <button class="mini-add" aria-label="新建情节">+</button>
+            </div>
+            <button class="tree-row">
+              <span class="row-order">01</span><span class="row-title">主线 · 空棺</span
+              ><span class="row-meta">7 节</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">02</span><span class="row-title">伏笔 · 多出的灯</span
+              ><span class="row-meta">3</span>
+            </button>
+            <button class="tree-row">
+              <span class="row-order">03</span><span class="row-title">支线 · 顾家旧账</span
+              ><span class="row-meta">待写</span>
+            </button>
+          </section>
+
+          <section class="section">
+            <div class="section-head">
+              <span class="section-label">素材库</span><span class="count">0</span>
+              <span class="spacer"></span>
+              <button class="mini-add" aria-label="添加素材">+</button>
+            </div>
+            <div class="empty-inline">
+              <span class="empty-mark">◇</span>
+              <div class="empty-copy">
+                <b>还没有素材</b>
+                <small>摘一句、存一景，都会落在这里</small>
+              </div>
+              <button class="empty-action">添加</button>
+            </div>
+          </section>
+        </div>
+
+        <footer class="side-foot">
+          <div class="goal-line"><span>本月进度 · 目标 30 万</span><b>21.6 万</b></div>
+          <div class="goal-bar"><i></i></div>
+        </footer>
+      </aside>
+
+      <!-- ================= 中间编辑区 ================= -->
+      <main class="editor-pane">
+        <header class="doc-head">
+          <div class="crumbs">
+            <span>雾港纪事</span><span class="sep">/</span> <span>卷一 潮来</span
+            ><span class="sep">/</span>
+            <b>第一章 雾从海上来</b>
+          </div>
+          <div class="doc-actions">
+            <span class="save-state"><i></i>已保存 14:32</span>
+            <div class="seg">
+              <button class="on">文稿</button>
+              <button>浏览</button>
+              <button>资料</button>
+            </div>
+            <button class="icon-btn" aria-label="更多">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                <circle cx="3.4" cy="8" r="1.2" />
+                <circle cx="8" cy="8" r="1.2" />
+                <circle cx="12.6" cy="8" r="1.2" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="doc-subhead">
+          <div class="meta-group">
+            <span class="tag-draft">草稿</span>
+            <span>3,842 字</span><span class="dot"></span> <span>约 12 分钟</span
+            ><span class="dot"></span>
+            <span>最后编辑 2 分钟前</span>
+          </div>
+          <div class="meta-actions">
+            <button class="text-btn">专注模式</button>
+            <button class="text-btn">排版</button>
+          </div>
+        </div>
+
+        <div class="editor-scroll">
+          <article class="manuscript">
+            <div class="chapter-eyebrow">第 一 章</div>
+            <h1>雾从海上来</h1>
+            <div class="chapter-rule"></div>
+
+            <p class="lead">
+              民国二十六年，霜降。雾从海面上漫上来的时候，整座雾港像被人从地图上轻轻擦去了一层。
+            </p>
+            <p>
+              陈砚生站在码头第三级石阶上，看那盏还亮着的灯。灯在雾里只剩一团暖黄，像一只不肯闭上的眼睛。他记得父亲说过，雾港的雾不是水汽，是海在呼吸——一呼一吸之间，有些东西被送上来，有些东西被带走。
+            </p>
+            <p>他这次回来，是替父亲收尸的。</p>
+            <p>
+              电报上只有八个字：父病故，速归，勿带人。发报人不肯留名，邮局的先生把电报纸递给他时，手抖了一下，像递过来的不是纸，是一块冰。
+            </p>
+            <p>“陈先生？”身后有人喊他。</p>
+            <p>
+              他回过头。雾里什么也没有，只有一盏灯，正从海面上缓缓移过来。那盏灯比码头上的灯要低，低得像贴着水面在走。他数了数，灯有三盏。父亲的信里写过，灯船只在雾夜出港，一次只挂两盏。
+            </p>
+            <p><mark>第三盏灯，是给死人照路的。</mark></p>
+            <p>
+              陈砚生把手插进大衣口袋，摸到那封没拆的信。信封上是父亲的字，一笔一划，写的是他的名字，收信日期却是七天以后。
+            </p>
+            <p>他忽然不敢拆了。</p>
+            <div class="end-mark">◆ ◆ ◆</div>
+          </article>
+        </div>
+
+        <footer class="status-bar">
+          <div class="grp"><span>第 1 / 4 章</span><span>光标 9 行 24 列</span></div>
+          <div class="grp"><span>Markdown</span><span>UTF-8</span><span>自动保存已开启</span></div>
+        </footer>
+      </main>
+
+      <!-- ================= 右栏 AI ================= -->
+      <aside class="ai-pane">
+        <header class="ai-head">
+          <div class="ai-title">
+            <span class="spark-dot"></span>
+            AI 协作者
+            <span class="model-chip">魔渊 · 长文</span>
+          </div>
+          <div class="ai-head-tools">
+            <button class="icon-btn" aria-label="展开对话">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path d="M6 3.5 10.5 8 6 12.5" />
+              </svg>
+            </button>
+            <button class="icon-btn" aria-label="更多">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                <circle cx="3.4" cy="8" r="1.2" />
+                <circle cx="8" cy="8" r="1.2" />
+                <circle cx="12.6" cy="8" r="1.2" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="context-bar">
+          <span class="ctx-label">上下文</span>
+          <span class="chip">第一章</span>
+          <span class="chip">人物 5</span>
+          <span class="chip">设定 7</span>
+          <span class="chip">伏笔 3</span>
+          <button class="ctx-add" aria-label="添加上下文">+</button>
+        </div>
+
+        <div class="chat-scroll">
+          <div class="msg ai">
+            <div class="msg-head"><span class="who">魔渊</span><span class="time">14:26</span></div>
+            <div class="msg-body">
+              第三章读完了。空棺那段节奏是对的，但「棺里有东西」这个反转，我建议再压半页——现在它来得太准时，读者还没开始怀疑就先拿到了答案。
+            </div>
+          </div>
+
+          <div class="msg user">
+            <div class="msg-head"><span class="who">你</span><span class="time">14:27</span></div>
+            <div class="msg-body">压半页会不会显得拖？读者可能已经在等这个了。</div>
+          </div>
+
+          <div class="msg ai">
+            <div class="msg-head"><span class="who">魔渊</span><span class="time">14:28</span></div>
+            <div class="msg-body">
+              不会。你真正埋的不是「有没有东西」，是「谁提前知道」。让陈砚生先摸到一层湿沙，再摸到沙下面那枚铜纽扣——扣子是顾先生西装上的第二颗。悬念就从「是什么」换成了「为什么是他」。
+            </div>
+            <div class="quote">
+              「棺盖掀开的时候，里面铺着一层湿沙。」<br /><b>—— 第三章 · 结尾</b>
+            </div>
+          </div>
+
+          <div class="proposal">
+            <div class="proposal-head">
+              <span class="p-tag">改写提案</span>
+              <span class="p-title">第三章 · 结尾 3 段</span>
+              <span class="p-count">3 处</span>
+            </div>
+            <ul>
+              <li><span class="diff-mark add">+</span><span>开棺前补两段雾里的环境描写</span></li>
+              <li>
+                <span class="diff-mark mod">~</span><span>铜纽扣改为顾先生西装上的第二颗</span>
+              </li>
+              <li>
+                <span class="diff-mark add">+</span
+                ><span>补一句心理回声，收在「不敢拆信」之前</span>
+              </li>
+            </ul>
+            <div class="proposal-foot">
+              <button class="btn-primary">接受全部</button>
+              <button class="btn-ghost">查看差异</button>
+              <span class="p-note">将写入 chapters/03.md</span>
+            </div>
+          </div>
+
+          <div class="msg user">
+            <div class="msg-head"><span class="who">你</span><span class="time">14:30</span></div>
+            <div class="msg-body">按这个改。另外沈七的出场我想挪到第四章。</div>
+          </div>
+
+          <div class="msg ai">
+            <div class="msg-head"><span class="who">魔渊</span><span class="time">14:30</span></div>
+            <div class="msg-body">
+              可以。但第二章那盏多出来的灯，得在第四章由沈七认领，否则读者会把它当成布景。
+            </div>
+          </div>
+
+          <div class="read-state"><i></i>已读至本章第 9 段 · 14:31</div>
+        </div>
+
+        <div class="composer">
+          <div class="composer-box">
+            <div class="composer-input">和魔渊说这一章……<span class="caret"></span></div>
+            <div class="composer-tools">
+              <div class="tools-left">
+                <button class="tool-btn">@ 引用</button>
+                <button class="tool-btn">/ 指令</button>
+              </div>
+              <div class="tools-right">
+                <span class="kbd-hint">⌘ ↵</span>
+                <button class="send-btn" aria-label="发送">
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M8 13V3.5" />
+                    <path d="M4 7l4-3.5L12 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="composer-hint">
+            <span>Enter 发送 · Shift + Enter 换行</span>
+            <span>本轮带上 7 条设定</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>

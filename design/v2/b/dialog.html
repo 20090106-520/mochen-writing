@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>方向 B · 引用对话框 — 魔渊写作</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .app {
+        background: #000;
+      }
+      .bg-frame {
+        position: absolute;
+        inset: 0;
+        width: 1440px;
+        height: 900px;
+        border: 0;
+        pointer-events: none;
+      }
+      .sm-search .x {
+        font-size: 10px;
+        color: #b3aa9b;
+      }
+      .sm-search .caret {
+        width: 1px;
+        height: 14px;
+        background: #a8452d;
+        display: inline-block;
+        vertical-align: -2px;
+        margin-left: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <iframe class="bg-frame" src="main.html" scrolling="no" title="主界面背景"></iframe>
+      <div class="scrim"></div>
+
+      <section class="sheet-modal">
+        <div class="sm-head">
+          <div class="sm-top">
+            <div>
+              <div class="sm-title">引用到本章</div>
+              <div class="sm-sub">
+                把素材、设定或前文原句放进正在写的段落。引用会保留出处，不打断正文。
+              </div>
+            </div>
+            <div class="sm-seal">引</div>
+          </div>
+
+          <div class="sm-tabs">
+            <span class="sm-tab on">素材</span><span class="sm-tab">设定</span
+            ><span class="sm-tab">前文</span><span class="sm-tab">本书笔记</span>
+          </div>
+        </div>
+
+        <div class="sm-search" style="margin: 0 28px; padding: 0 2px">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+          >
+            <circle cx="7" cy="7" r="4.2" />
+            <path d="M10.2 10.2 14 14" />
+          </svg>
+          <div class="txt">灯船<span class="caret"></span></div>
+          <span class="hint">⌘F</span>
+          <span class="x">×</span>
+        </div>
+
+        <div class="sm-body">
+          <div class="sm-list">
+            <div class="sm-group">设定 · 民俗</div>
+            <button class="sm-item on">
+              <div class="h"><b>灯船</b><span class="meta">3 条引用</span></div>
+              <div class="ex">老人们说，灯船只出夜航，一次只挂两盏；第三盏，是给死人照路的。</div>
+            </button>
+            <button class="sm-item">
+              <div class="h"><b>雾港潮汐</b><span class="meta">11/28</span></div>
+              <div class="ex">
+                霜降后三日，夜潮最急。码头石阶会被淹到第三级，正好是陈砚生站的位置。
+              </div>
+            </button>
+            <button class="sm-item">
+              <div class="h"><b>顾先生的第二颗扣子</b><span class="meta">伏笔</span></div>
+              <div class="ex">顾先生西装上的第二颗扣子是铜的，第 1 章埋下，尚未回收。</div>
+            </button>
+
+            <div class="sm-group">素材 · 口述与报刊</div>
+            <button class="sm-item">
+              <div class="h"><b>老码头口述 · 1987</b><span class="meta">录音整理</span></div>
+              <div class="ex">「灯船靠岸，活人挂两盏，死人挂三盏。第三盏不点油，点的是纸。」</div>
+            </button>
+            <button class="sm-item">
+              <div class="h"><b>《雾港竹枝词》</b><span class="meta">民国抄本</span></div>
+              <div class="ex">「三灯照水水不流，一灯照人人回头。」原注：第三盏灯，送客不送人。</div>
+            </button>
+
+            <div class="sm-group">前文 · 第 2 章</div>
+            <button class="sm-item">
+              <div class="h"><b>灯船靠岸</b><span class="meta">L88–L96</span></div>
+              <div class="ex">父亲说，灯船上的灯，一盏照生，一盏照死，第三盏不给人看。</div>
+            </button>
+          </div>
+
+          <aside class="sm-preview">
+            <div class="plabel">Preview · 引用预览</div>
+            <div class="ptitle">灯船 · 民俗</div>
+            <div class="pmeta">设定 / 民俗.md · 更新于 11/28 · 被引用 3 次</div>
+            <div class="pline"></div>
+            <div class="ptext">老人们说，灯船只出夜航，一次只挂两盏；第三盏，是给死人照路的。</div>
+            <div class="pquote">
+              将作为「引用块」插入光标处：<br /><br />老人们说，灯船只出夜航，一次只挂两盏；第三盏，是给死人照路的。<br /><span
+                style="color: #a8452d; font-size: 8px"
+                >—— 设定 · 灯船</span
+              >
+            </div>
+            <div class="pline"></div>
+            <div class="pmeta">插入后不会改动原文，只增加一处可回溯的出处。</div>
+          </aside>
+        </div>
+
+        <div class="sm-foot">
+          <span class="sm-note">将插入到第 6 段之后 · 光标位置</span>
+          <span class="grow"></span>
+          <span class="sm-kbd">ESC</span>
+          <button class="sm-btn">取消</button>
+          <button class="sm-btn pri">插入引用</button>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

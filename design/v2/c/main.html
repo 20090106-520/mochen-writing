@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>方向 C · 主界面 — 魔渊写作</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- 浮动玻璃顶栏 -->
+      <header class="glassbar">
+        <div class="g-mark">渊</div>
+        <div class="g-brand"><b>魔渊写作</b><span>MOCHEN</span></div>
+        <div class="g-sep"></div>
+        <div class="g-crumb">
+          <span>雾港纪事</span><span>/</span><span>第一卷</span><span>/</span
+          ><b class="now">空棺</b>
+        </div>
+        <div class="g-cmd">
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+          >
+            <circle cx="7" cy="7" r="4.2" />
+            <path d="M10.2 10.2 14 14" />
+          </svg>
+          <span>跳到章节、设定，或直接下指令</span>
+          <span class="grow"></span>
+          <span class="k"><span>⌘</span><span>K</span></span>
+        </div>
+        <div class="g-right">
+          <button class="g-btn on">
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            >
+              <circle cx="8" cy="8" r="5.5" />
+              <path d="M8 4.5v7M4.5 8h7" /></svg
+            >专注
+          </button>
+          <button class="g-btn">
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            >
+              <path d="M8 2v8M5 7l3 3 3-3" />
+              <path d="M3 12v1.5h10V12" /></svg
+            >导出
+          </button>
+          <button class="g-btn">
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            >
+              <rect x="2.5" y="3" width="11" height="10" rx="1" />
+              <path d="M2.5 6.5h11M5.5 9.5h2" /></svg
+            >番茄钟
+          </button>
+          <div class="g-avatar">墨</div>
+        </div>
+      </header>
+
+      <div class="duet">
+        <!-- 书脊 -->
+        <nav class="spine">
+          <button class="spine-ch">01</button>
+          <button class="spine-ch">02</button>
+          <button class="spine-ch on">03</button>
+          <button class="spine-ch">04</button>
+          <button class="spine-ch">05</button>
+          <button class="spine-ch">06</button>
+          <div class="spine-spacer"></div>
+          <button class="spine-tool">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.2"
+            >
+              <path d="M3 3h10v10H3z" />
+              <path d="M6 3v10M3 6h3" />
+            </svg>
+          </button>
+          <button class="spine-tool">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.2"
+            >
+              <circle cx="8" cy="8" r="5.5" />
+              <path d="M8 5v3.5l2 1" />
+            </svg>
+          </button>
+          <button class="spine-plus">+</button>
+        </nav>
+
+        <!-- 稿纸 -->
+        <main class="manuscript">
+          <article class="paper-copy">
+            <div class="m-eyebrow">
+              <span class="dot"></span><span>Draft 03</span><span>·</span><span>Vol. 01</span>
+            </div>
+            <h1 class="m-title">空棺</h1>
+            <div class="m-meta">
+              <span>1,842 字</span><i class="sep"></i><span>陈砚生 POV</span><i class="sep"></i
+              ><span class="ai">墨宸正在改 L36</span>
+            </div>
+
+            <div class="m-prose">
+              <p>
+                民国二十六年，霜降。雾从海面上漫上来的时候，整座雾港像被人从地图上轻轻擦去了一层。
+              </p>
+              <p>
+                陈砚生站在码头第三级石阶上，看那盏还亮着的灯。灯在雾里只剩一团暖黄，像一只不肯闭上的眼睛。
+              </p>
+              <p>他这次回来，是替父亲收尸的。</p>
+              <p>
+                电报上只有八个字：父病故，速归，勿带人。发报人不肯留名，邮局的先生把电报递给他时，手抖了一下，像递过来的不是纸，是一块冰。
+              </p>
+              <p class="quote">「陈先生？」身后有人喊他。</p>
+              <p>
+                他回过头。雾里什么也没有，只有一盏灯，正从海面上缓缓移过来。那盏灯比码头的灯要低，低得像贴着水面在走。<span
+                  class="hl"
+                  >他数了数，灯只有三盏。父亲的信里写过，灯船只出夜航，一次只挂两盏。</span
+                ><span class="marker">1</span>
+              </p>
+              <p class="quote">第三盏灯，是给死人照路的。</p>
+              <p>
+                陈砚生把手插进大衣口袋，摸到那封没拆的信。信封上是父亲的字，一笔一划，写的是他的名字，收信日期却是七天以后。
+              </p>
+              <p>他忽然不敢拆了。<span class="m-caret"></span></p>
+            </div>
+          </article>
+
+          <div class="m-foot">
+            <span>03 / 24</span><span>·</span><span>1,842 字</span>
+            <span class="grow"></span>
+            <span>今日 1,842 / 3,000</span>
+            <span class="bar"><i></i></span>
+            <span>已保存</span>
+          </div>
+        </main>
+
+        <!-- 右侧对话工作台 -->
+        <section class="desk">
+          <div class="desk-inner">
+            <div class="desk-head">
+              <div class="d-name">墨宸</div>
+              <span class="live"><i></i>在线</span>
+              <span class="d-role-tag">主笔</span>
+              <div class="grow"></div>
+              <div class="d-tabs">
+                <button class="d-tab on">对话</button><button class="d-tab">工具 4</button
+                ><button class="d-tab">修订 2</button>
+              </div>
+            </div>
+
+            <div class="d-meta">
+              <span>SESSION 07</span><span>·</span><span>14:31 — 14:33</span>
+              <span class="chip"><i></i>第 3 章 · L36</span>
+              <span class="grow"></span>
+              <span>⌘J 新对话</span>
+            </div>
+
+            <div class="d-scroll">
+              <div class="d-turn">
+                <div class="d-turn-head">
+                  <span class="d-role">You</span><span class="d-time">14:31</span>
+                  <div class="grow"></div>
+                  <span class="tag">选中了 L36</span>
+                </div>
+                <div class="d-user">
+                  第三盏灯的暗示我留着。但「他数了数」太顺了，读起来像作者在提示。能不能让陈砚生先不敢确认，再被迫确认？
+                </div>
+              </div>
+
+              <div class="d-turn">
+                <div class="d-turn-head">
+                  <span class="d-role ai">Mochen</span><span class="d-time">14:31</span>
+                  <div class="grow"></div>
+                  <span class="tag">修订中</span>
+                </div>
+                <div class="d-body">
+                  <p>
+                    同意。现在的问题是<b>叙述者比人物先知道</b>。把「数」拆成三次：第一次是习惯，第二次起疑，第三次不敢数完。民俗信息藏进动作里，不解释。
+                  </p>
+                </div>
+                <div class="d-tool">
+                  <div class="d-tool-head">
+                    <span class="ok">✓</span><span>read_chapter + search_bible</span
+                    ><span class="grow"></span><span class="dur">0.5s</span>
+                  </div>
+                  <div class="d-tool-body">
+                    <span class="k">chapter</span> 03-空棺.md · L34–42 · 128 字<br /><span class="k"
+                      >bible</span
+                    >
+                    灯船 → 3 条 · 铜钮扣 → 2 处<br /><span class="k">conflict</span> none
+                    <span class="dim">· 与第 2 章一致</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-turn">
+                <div class="d-turn-head">
+                  <span class="d-role">You</span><span class="d-time">14:32</span>
+                  <div class="grow"></div>
+                </div>
+                <div class="d-user">第三遍就停在「没数完」，别补心理活动。留白给读者。</div>
+              </div>
+
+              <div class="d-turn">
+                <div class="d-turn-head">
+                  <span class="d-role ai">Mochen</span><span class="d-time">14:32</span>
+                  <div class="grow"></div>
+                  <span class="tag">2 个可选</span>
+                </div>
+                <div class="d-body">
+                  <p>
+                    可以。那我把原句拆成三拍，第三拍只留动作，不解释。改完会从 41 字变成 43
+                    字，节奏反而更慢，正好压住后面的「第三盏灯」。
+                  </p>
+                </div>
+                <div class="d-choice">
+                  <span class="c pick">保持留白</span><span class="c">再压半句</span
+                  ><span class="c">让灯自己数</span>
+                </div>
+              </div>
+
+              <div class="d-turn">
+                <div class="d-turn-head">
+                  <span class="d-role">You</span><span class="d-time">14:33</span>
+                  <div class="grow"></div>
+                </div>
+                <div class="d-user">
+                  保持留白。顺便把「灯船一次只挂两盏」补进设定，标成民俗，不要写成规则。
+                </div>
+              </div>
+
+              <div class="d-turn">
+                <div class="d-turn-head">
+                  <span class="d-role ai">Mochen</span><span class="d-time">14:33</span>
+                  <div class="grow"></div>
+                  <span class="tag">浮层已就绪</span>
+                </div>
+                <div class="d-body">
+                  <p>
+                    已补进
+                    <b>设定 / 民俗 / 灯船</b>，措辞用「老人们说」。右侧浮层里是最终改法，采纳后 3
+                    处一次写入。
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="desk-composer">
+              <div class="dc-input">和墨宸说点什么，或选中正文直接批注…</div>
+              <div class="dc-bar">
+                <button class="dc-chip">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.3"
+                  >
+                    <path d="M8 3v10M3 8h10" />
+                  </svg>
+                </button>
+                <button class="dc-chip">@ 引用</button>
+                <button class="dc-chip">/ 指令</button>
+                <button class="dc-chip"><span class="m">agnes-3.0-flash</span>⌄</button>
+                <span class="grow"></span>
+                <button class="dc-send">
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <path d="M8 13V3M4 7l4-4 4 4" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="desk-foot">
+              <span>CTX 8.4k / 32k</span><span>·</span><span>本地优先</span
+              ><span class="grow"></span><span>⌘↵ 发送</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 缝上的修订浮层 -->
+      <div class="seam"></div>
+      <div class="seam-handle">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor">
+          <circle cx="8" cy="3.5" r="1" />
+          <circle cx="8" cy="8" r="1" />
+          <circle cx="8" cy="12.5" r="1" />
+        </svg>
+      </div>
+
+      <div class="float-patch">
+        <div class="fp-head">
+          <span class="fp-kind">PATCH ①</span><span class="fp-count">L36 · 3 处</span
+          ><span class="grow"></span><span class="fp-close">×</span>
+        </div>
+        <div class="fp-body">
+          <div class="fp-old">
+            他数了数，灯只有三盏。父亲的信里写过，灯船只出夜航，一次只挂两盏。
+          </div>
+          <div class="fp-new">
+            他数了一遍。三盏。他以为是自己看错，又数了一遍。第三遍，他没数完。
+          </div>
+          <div class="fp-note">只改动作，不补心理。灯船的民俗信息保留在后半句，不移动段落。</div>
+        </div>
+        <div class="fp-foot">
+          <span class="hint">影响 1 段 · 不改设定</span><span class="grow"></span
+          ><button class="fp-btn">略过</button><button class="fp-btn pri">应用 3 处</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

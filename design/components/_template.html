@@ -1,0 +1,1531 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>魔渊写作 · 控件体系 Control Kit</title>
+    <style>
+      /*__TOKENS__*/
+    </style>
+    <style>
+      /*__PAGE_CSS__*/
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到内容</a>
+    <div class="grain" aria-hidden="true"></div>
+
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="i-arrow" viewBox="0 0 16 16">
+          <path d="M3 8h9M9 4.5L12.5 8L9 11.5" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 16 16">
+          <path d="M3.5 8.5L6.5 11.5L12.5 4.5" />
+        </symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 16 16">
+          <path d="M4 6.5L8 10.5L12 6.5" />
+        </symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 16 16">
+          <path d="M6 3.5L10.5 8L6 12.5" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 16 16">
+          <circle cx="7" cy="7" r="4.2" />
+          <path d="M10.2 10.2L13.5 13.5" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 16 16">
+          <path d="M8 3v10M3 8h10" />
+        </symbol>
+        <symbol id="i-more" viewBox="0 0 16 16">
+          <circle cx="3.2" cy="8" r="1.1" fill="currentColor" stroke="none" />
+          <circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none" />
+          <circle cx="12.8" cy="8" r="1.1" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-moon" viewBox="0 0 16 16">
+          <path d="M13 9.4A5.4 5.4 0 0 1 6.6 3a5.3 5.3 0 1 0 6.4 6.4Z" />
+        </symbol>
+        <symbol id="i-sun" viewBox="0 0 16 16">
+          <circle cx="8" cy="8" r="3" />
+          <path
+            d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"
+          />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 16 16">
+          <rect x="5.5" y="5.5" width="7" height="7" rx="1.4" />
+          <path d="M3.5 10.5V4.5a1 1 0 0 1 1-1h6" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 16 16">
+          <path d="M3.5 5.5h9M6 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5 5.5l.5 7h5l.5-7" />
+        </symbol>
+        <symbol id="i-spark" viewBox="0 0 16 16">
+          <path d="M8 2.5l1.3 3.2L12.5 7l-3.2 1.3L8 11.5 6.7 8.3 3.5 7l3.2-1.3L8 2.5Z" />
+        </symbol>
+        <symbol id="i-book" viewBox="0 0 16 16">
+          <path d="M3.5 3.5A1.5 1.5 0 0 1 5 2h7.5v10.5H5A1.5 1.5 0 0 0 3.5 14V3.5Z" />
+          <path d="M3.5 12.5A1.5 1.5 0 0 1 5 11h7.5" />
+        </symbol>
+        <symbol id="i-pen" viewBox="0 0 16 16">
+          <path d="M3 13l.7-2.9L10.5 3.3a1 1 0 0 1 1.4 0l.8.8a1 1 0 0 1 0 1.4L5.9 12.3 3 13Z" />
+          <path d="M9.7 4.1l2.2 2.2" />
+        </symbol>
+        <symbol id="i-filter" viewBox="0 0 16 16">
+          <path d="M2.5 4h11L9.5 8.6V13L6.5 11.8V8.6L2.5 4Z" />
+        </symbol>
+        <symbol id="i-alert" viewBox="0 0 16 16">
+          <circle cx="8" cy="8" r="5.5" />
+          <path d="M8 5v3.6" />
+          <circle cx="8" cy="11" r="0.7" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-layers" viewBox="0 0 16 16">
+          <path d="M8 2.5L13.5 5.5L8 8.5L2.5 5.5L8 2.5Z" />
+          <path d="M2.5 8L8 11L13.5 8" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 16 16">
+          <path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h2l1.2 1.5H14v7H2.5v-7Z" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 16 16">
+          <circle cx="8" cy="8" r="5.5" />
+          <path d="M8 4.8V8l2.2 1.4" />
+        </symbol>
+        <symbol id="i-bolt" viewBox="0 0 16 16">
+          <path d="M9 2.5L4 9h3l-1 4.5L11 7H8l1-4.5Z" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="topbar">
+      <div class="bar-inner">
+        <a class="brand" href="#top" aria-label="回到顶部">
+          <span class="brand-mark">渊</span>
+          <span class="brand-name">魔渊写作<em>CONTROL KIT</em></span>
+        </a>
+
+        <nav class="topnav" aria-label="组件目录">
+          <a href="#button">按钮</a>
+          <a href="#form">输入</a>
+          <a href="#choice">选择</a>
+          <a href="#feedback">反馈</a>
+          <a href="#source">源码</a>
+        </nav>
+
+        <div class="topbar-tools">
+          <span class="version-chip">v0.1</span>
+          <div class="theme-toggle" role="group" aria-label="主题">
+            <button type="button" data-theme-set="light" aria-pressed="true">
+              <svg class="ico"><use href="#i-sun" /></svg>纸
+            </button>
+            <button type="button" data-theme-set="dark" aria-pressed="false">
+              <svg class="ico"><use href="#i-moon" /></svg>夜
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>INKWELL CONTROL KIT · 2026.12</p>
+          <h1>把界面收进纸里，<span class="ink-accent">把故事放进夜里。</span></h1>
+          <p class="lede">
+            13 个控件、5 种按钮、5 档状态、纸与夜两套主题。全部由 CSS token 驱动，SFC
+            直接复制进仓库，不引第三方运行时。
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="#button">
+              从按钮看起
+              <svg class="ico" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+            <button class="btn btn--secondary" type="button" data-copy-tokens>
+              <svg class="ico" aria-hidden="true"><use href="#i-copy" /></svg>
+              复制 tokens.css
+            </button>
+          </div>
+
+          <dl class="hero-meta">
+            <div>
+              <dt>13</dt>
+              <dd>组件</dd>
+            </div>
+            <div>
+              <dt>2</dt>
+              <dd>主题</dd>
+            </div>
+            <div>
+              <dt>0</dt>
+              <dd>运行时依赖</dd>
+            </div>
+            <div>
+              <dt>MIT</dt>
+              <dd>可商用</dd>
+            </div>
+          </dl>
+
+          <div class="accent-picker" aria-label="强调色">
+            <span class="accent-label">ACCENT</span>
+            <button
+              type="button"
+              class="accent-swatch is-active"
+              data-accent="#3e63b5"
+              aria-label="渊蓝"
+              title="渊蓝"
+              style="--swatch: #3e63b5"
+            ></button>
+            <button
+              type="button"
+              class="accent-swatch"
+              data-accent="#2f6f6a"
+              aria-label="黛青"
+              title="黛青"
+              style="--swatch: #2f6f6a"
+            ></button>
+            <button
+              type="button"
+              class="accent-swatch"
+              data-accent="#6a5aa8"
+              aria-label="紫黛"
+              title="紫黛"
+              style="--swatch: #6a5aa8"
+            ></button>
+            <button
+              type="button"
+              class="accent-swatch"
+              data-accent="#a9473a"
+              aria-label="朱砂"
+              title="朱砂"
+              style="--swatch: #a9473a"
+            ></button>
+          </div>
+        </div>
+
+        <div class="specimen-wrap">
+          <div class="specimen-back" aria-hidden="true"></div>
+          <article class="specimen">
+            <div class="specimen-head">
+              <span class="specimen-kicker"><span class="live-dot"></span>第 07 章</span>
+              <span class="badge badge--warning badge--soft badge--sm">草稿</span>
+            </div>
+
+            <h2 class="specimen-title">渊上来客</h2>
+            <p class="specimen-excerpt">
+              雨落在无灯的长街上。谢临渊收伞，听见城门在身后合拢，像一本旧书被人轻轻扣上。
+            </p>
+
+            <div class="specimen-field">
+              <span class="mini-label">CHAPTER TITLE</span>
+              <div class="field field--sm">
+                <input type="text" value="渊上来客" aria-label="章节标题" />
+                <span class="field-suffix">
+                  <svg class="ico"><use href="#i-pen" /></svg>
+                </span>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <label class="switch">
+                <input type="checkbox" checked />
+                <span class="switch-track"><span class="switch-knob"></span></span>
+                <span class="switch-text">自动保存</span>
+              </label>
+              <button class="btn btn--icon btn--sm" type="button" aria-label="更多操作">
+                <svg class="ico"><use href="#i-more" /></svg>
+              </button>
+            </div>
+
+            <div class="specimen-foot">
+              <div class="seg seg--sm" role="group" aria-label="编辑视图">
+                <button class="seg-item is-active" type="button">正文</button>
+                <button class="seg-item" type="button">大纲</button>
+                <button class="seg-item" type="button">批注</button>
+              </div>
+              <button class="btn btn--primary btn--sm" type="button">
+                继续写作
+                <svg class="ico"><use href="#i-arrow" /></svg>
+              </button>
+            </div>
+
+            <span class="specimen-tip">已保存 · 刚刚</span>
+          </article>
+        </div>
+      </section>
+
+      <div class="shell">
+        <aside class="side" aria-label="页内导航">
+          <p class="side-title">CONTENTS</p>
+          <nav>
+            <a href="#foundation">00 · 令牌</a>
+            <a href="#button">01 · 按钮</a>
+            <a href="#form">02 · 输入与下拉</a>
+            <a href="#choice">03 · 分段与页签</a>
+            <a href="#toggle">04 · 开关与复选</a>
+            <a href="#feedback">05 · 提示与菜单</a>
+            <a href="#status">06 · 徽标与状态</a>
+            <a href="#source">07 · SFC 源码</a>
+          </nav>
+          <div class="side-foot">
+            <span>13 COMPONENTS</span>
+            <span>2 THEMES</span>
+            <span>0 RUNTIME</span>
+          </div>
+        </aside>
+
+        <div class="content">
+          <section class="section" id="foundation">
+            <div class="section-head">
+              <span class="section-index">00</span>
+              <div>
+                <h2>令牌 <span>Foundations</span></h2>
+                <p class="section-desc">
+                  颜色、字号、圆角、阴影全部收在 tokens.css。组件不写死色值，换主题只换令牌。
+                </p>
+              </div>
+              <div class="spec-chips"><code>--kit-*</code><code>12 color</code></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <b>Surface &amp; Ink</b><span>12 TOKENS · 深浅自动翻转</span>
+              </div>
+              <div class="panel-body">
+                <div class="swatch-grid">
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-bg)"></span>
+                    <span class="swatch-name">bg</span><code>--kit-bg</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-surface)"></span>
+                    <span class="swatch-name">surface</span><code>--kit-surface</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-surface-sunken)"></span>
+                    <span class="swatch-name">sunken</span><code>--kit-surface-sunken</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-surface-hover)"></span>
+                    <span class="swatch-name">hover</span><code>--kit-surface-hover</code>
+                  </div>
+                  <div class="swatch">
+                    <span
+                      class="swatch-chip"
+                      style="background: var(--kit-surface-selected)"
+                    ></span>
+                    <span class="swatch-name">selected</span><code>--kit-surface-selected</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-solid)"></span>
+                    <span class="swatch-name">solid / 墨</span><code>--kit-solid</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-text)"></span>
+                    <span class="swatch-name">text</span><code>--kit-text</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-text-2)"></span>
+                    <span class="swatch-name">text 2</span><code>--kit-text-2</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-text-3)"></span>
+                    <span class="swatch-name">text 3</span><code>--kit-text-3</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-accent)"></span>
+                    <span class="swatch-name">accent</span><code>--kit-accent</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-danger)"></span>
+                    <span class="swatch-name">danger</span><code>--kit-danger</code>
+                  </div>
+                  <div class="swatch">
+                    <span class="swatch-chip" style="background: var(--kit-success)"></span>
+                    <span class="swatch-name">success</span><code>--kit-success</code>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-grid">
+              <div class="panel">
+                <div class="panel-head"><b>Type</b><span>7 STEPS</span></div>
+                <div class="panel-body">
+                  <div class="type-row">
+                    <span class="type-sample" style="font-size: 28px">渊</span>
+                    <span class="type-name">Display</span><code>28 / 1.2</code>
+                  </div>
+                  <div class="type-row">
+                    <span class="type-sample" style="font-size: 20px">章节</span>
+                    <span class="type-name">Title</span><code>20 / 1.4</code>
+                  </div>
+                  <div class="type-row">
+                    <span class="type-sample" style="font-size: 16px">正文标题</span>
+                    <span class="type-name">Heading</span><code>16 / 1.5</code>
+                  </div>
+                  <div class="type-row">
+                    <span class="type-sample" style="font-size: 13px">控件与正文</span>
+                    <span class="type-name">Body</span><code>13 / 1.6</code>
+                  </div>
+                  <div class="type-row">
+                    <span class="type-sample" style="font-size: 11px">辅助说明</span>
+                    <span class="type-name">Caption</span><code>11 / 1.5</code>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head"><b>Radius &amp; Shadow</b><span>3 LEVELS</span></div>
+                <div class="panel-body">
+                  <div class="radius-row">
+                    <span class="radius-chip" style="border-radius: 6px">6</span>
+                    <span class="radius-chip" style="border-radius: 8px">8</span>
+                    <span class="radius-chip" style="border-radius: 12px">12</span>
+                    <span class="radius-chip" style="border-radius: 16px">16</span>
+                    <span class="radius-chip" style="border-radius: 999px">full</span>
+                  </div>
+                  <div class="shadow-row">
+                    <span class="shadow-card" style="box-shadow: var(--kit-shadow-1)">sm</span>
+                    <span class="shadow-card" style="box-shadow: var(--kit-shadow-2)">md</span>
+                    <span class="shadow-card" style="box-shadow: var(--kit-shadow-3)">lg</span>
+                  </div>
+                  <p class="panel-note">圆角与阴影只服务层级，不服务装饰；浮层最大，卡片最小。</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="button">
+            <div class="section-head">
+              <span class="section-index">01</span>
+              <div>
+                <h2>按钮 <span>Button</span></h2>
+                <p class="section-desc">
+                  五种语气，三档尺寸。主按钮用墨，危险用朱砂；悬停、按下、聚焦、禁用各自有位。
+                </p>
+              </div>
+              <div class="spec-chips"><code>h 28/34/42</code><code>r 8</code></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>Live</b><span>真实交互</span></div>
+              <div class="panel-body">
+                <div class="demo">
+                  <div class="demo-label">Variants</div>
+                  <div class="demo-row">
+                    <button class="btn btn--primary" type="button">
+                      <svg class="ico"><use href="#i-spark" /></svg>开始生成
+                    </button>
+                    <button class="btn btn--secondary" type="button">
+                      <svg class="ico"><use href="#i-book" /></svg>打开大纲
+                    </button>
+                    <button class="btn btn--ghost" type="button">稍后再说</button>
+                    <button class="btn btn--danger" type="button">
+                      <svg class="ico"><use href="#i-trash" /></svg>删除草稿
+                    </button>
+                    <button class="btn btn--icon" type="button" aria-label="筛选">
+                      <svg class="ico"><use href="#i-filter" /></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="demo">
+                  <div class="demo-label">Sizes</div>
+                  <div class="demo-row">
+                    <button class="btn btn--primary btn--sm" type="button">小按钮 28</button>
+                    <button class="btn btn--primary" type="button">中按钮 34</button>
+                    <button class="btn btn--primary btn--lg" type="button">大按钮 42</button>
+                    <button class="btn btn--secondary btn--sm" type="button">次要</button>
+                    <button class="btn btn--secondary btn--lg" type="button">次要</button>
+                  </div>
+                </div>
+
+                <div class="demo">
+                  <div class="demo-label">Loading &amp; Block</div>
+                  <div class="demo-row">
+                    <button class="btn btn--primary is-loading" type="button">
+                      <span class="btn-spinner" aria-hidden="true"></span>生成中
+                    </button>
+                    <button class="btn btn--secondary is-loading" type="button">
+                      <span class="btn-spinner" aria-hidden="true"></span>同步中
+                    </button>
+                    <span class="demo-hint">宽度 100% 时用于表单底部</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>State Matrix</b><span>5 VARIANTS × 5 STATES</span></div>
+              <div class="panel-body">
+                <div class="matrix-scroll">
+                  <div class="matrix matrix--buttons">
+                    <div class="matrix-cell is-corner"></div>
+                    <div class="matrix-cell is-head">默认</div>
+                    <div class="matrix-cell is-head">悬停</div>
+                    <div class="matrix-cell is-head">按下</div>
+                    <div class="matrix-cell is-head">聚焦</div>
+                    <div class="matrix-cell is-head">禁用</div>
+
+                    <div class="matrix-cell is-row">主按钮</div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--primary" type="button">继续写作</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--primary is-demo-hover" type="button">继续写作</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--primary is-demo-active" type="button">
+                        继续写作
+                      </button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--primary is-demo-focus" type="button">继续写作</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--primary" type="button" disabled>继续写作</button>
+                    </div>
+
+                    <div class="matrix-cell is-row">次按钮</div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--secondary" type="button">另存为</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--secondary is-demo-hover" type="button">另存为</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--secondary is-demo-active" type="button">
+                        另存为
+                      </button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--secondary is-demo-focus" type="button">另存为</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--secondary" type="button" disabled>另存为</button>
+                    </div>
+
+                    <div class="matrix-cell is-row">幽灵</div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--ghost" type="button">取消</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--ghost is-demo-hover" type="button">取消</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--ghost is-demo-active" type="button">取消</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--ghost is-demo-focus" type="button">取消</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--ghost" type="button" disabled>取消</button>
+                    </div>
+
+                    <div class="matrix-cell is-row">危险</div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--danger" type="button">删除</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--danger is-demo-hover" type="button">删除</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--danger is-demo-active" type="button">删除</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--danger is-demo-focus" type="button">删除</button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--danger" type="button" disabled>删除</button>
+                    </div>
+
+                    <div class="matrix-cell is-row">图标</div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--icon" type="button" aria-label="更多">
+                        <svg class="ico"><use href="#i-more" /></svg>
+                      </button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--icon is-demo-hover" type="button" aria-label="更多">
+                        <svg class="ico"><use href="#i-more" /></svg>
+                      </button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--icon is-demo-active" type="button" aria-label="更多">
+                        <svg class="ico"><use href="#i-more" /></svg>
+                      </button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--icon is-demo-focus" type="button" aria-label="更多">
+                        <svg class="ico"><use href="#i-more" /></svg>
+                      </button>
+                    </div>
+                    <div class="matrix-cell">
+                      <button class="btn btn--icon" type="button" aria-label="更多" disabled>
+                        <svg class="ico"><use href="#i-more" /></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="form">
+            <div class="section-head">
+              <span class="section-index">02</span>
+              <div>
+                <h2>输入与下拉 <span>Input &amp; Select</span></h2>
+                <p class="section-desc">
+                  输入与下拉共用同一套高度、边框与聚焦环，放在一行不会打架。
+                </p>
+              </div>
+              <div class="spec-chips"><code>h 28/34/42</code><code>ring 4</code></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>Live</b><span>真实输入与选择</span></div>
+              <div class="panel-body">
+                <div class="demo-grid">
+                  <div class="demo">
+                    <div class="demo-label">Input</div>
+                    <div class="stack">
+                      <div class="field">
+                        <span class="field-prefix"
+                          ><svg class="ico"><use href="#i-search" /></svg
+                        ></span>
+                        <input type="text" placeholder="搜索章节、人物或伏笔" aria-label="搜索" />
+                      </div>
+                      <div class="field">
+                        <input type="text" value="渊上来客" aria-label="章节标题" />
+                        <button class="field-clear" type="button" aria-label="清除">
+                          <svg class="ico"><use href="#i-plus" /></svg>
+                        </button>
+                      </div>
+                      <div class="field is-invalid">
+                        <input
+                          type="text"
+                          value="标题不能为空"
+                          aria-label="错误示例"
+                          aria-invalid="true"
+                        />
+                        <span class="field-suffix danger"
+                          ><svg class="ico"><use href="#i-alert" /></svg
+                        ></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="demo">
+                    <div class="demo-label">Select</div>
+                    <div class="stack">
+                      <div class="select js-select">
+                        <button
+                          class="select-trigger"
+                          type="button"
+                          aria-haspopup="listbox"
+                          aria-expanded="false"
+                        >
+                          <span class="select-value">第三章 · 渊上来客</span>
+                          <svg class="ico select-chevron"><use href="#i-chevron-down" /></svg>
+                        </button>
+                        <div class="select-panel" role="listbox">
+                          <div class="select-option is-selected" role="option" aria-selected="true">
+                            <span class="select-option-text">
+                              <span>第三章 · 渊上来客</span>
+                              <small>3,240 字 · 今天</small>
+                            </span>
+                            <svg class="ico"><use href="#i-check" /></svg>
+                          </div>
+                          <div class="select-option" role="option" aria-selected="false">
+                            <span class="select-option-text">
+                              <span>第四章 · 纸上的雨</span>
+                              <small>1,806 字 · 昨天</small>
+                            </span>
+                          </div>
+                          <div class="select-option" role="option" aria-selected="false">
+                            <span class="select-option-text">
+                              <span>第五卷 · 未命名</span>
+                              <small>卷宗</small>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="select-caption">点击展开；支持 Esc 收起、方向键移动。</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="demo">
+                  <div class="demo-label">Open State</div>
+                  <div class="open-stage">
+                    <div class="select is-open is-static-demo">
+                      <button class="select-trigger" type="button" aria-expanded="true">
+                        <span class="select-value">第三章 · 渊上来客</span>
+                        <svg class="ico select-chevron"><use href="#i-chevron-down" /></svg>
+                      </button>
+                      <div class="select-panel is-static" role="listbox">
+                        <div class="select-option is-selected" role="option" aria-selected="true">
+                          <span class="select-option-text"><span>第三章 · 渊上来客</span></span>
+                          <svg class="ico"><use href="#i-check" /></svg>
+                        </div>
+                        <div class="select-option" role="option" aria-selected="false">
+                          <span class="select-option-text"><span>第四章 · 纸上的雨</span></span>
+                        </div>
+                        <div class="select-option is-disabled" role="option" aria-disabled="true">
+                          <span class="select-option-text"><span>第六章 · 尚未解锁</span></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>State Matrix</b><span>3 SIZES × 5 STATES</span></div>
+              <div class="panel-body">
+                <div class="matrix-scroll">
+                  <div class="matrix matrix--fields">
+                    <div class="matrix-cell is-corner"></div>
+                    <div class="matrix-cell is-head">默认</div>
+                    <div class="matrix-cell is-head">悬停</div>
+                    <div class="matrix-cell is-head">按下</div>
+                    <div class="matrix-cell is-head">聚焦</div>
+                    <div class="matrix-cell is-head">禁用</div>
+
+                    <div class="matrix-cell is-row">小 28</div>
+                    <div class="matrix-cell">
+                      <div class="field field--sm">
+                        <input value="第一章" aria-label="小尺寸默认" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field field--sm is-demo-hover">
+                        <input value="第一章" aria-label="小尺寸悬停" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field field--sm is-demo-active">
+                        <input value="第一章" aria-label="小尺寸按下" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field field--sm is-demo-focus">
+                        <input value="第一章" aria-label="小尺寸聚焦" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field field--sm is-disabled">
+                        <input value="第一章" aria-label="小尺寸禁用" disabled />
+                      </div>
+                    </div>
+
+                    <div class="matrix-cell is-row">中 34</div>
+                    <div class="matrix-cell">
+                      <div class="field"><input value="渊上来客" aria-label="中尺寸默认" /></div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field is-demo-hover">
+                        <input value="渊上来客" aria-label="中尺寸悬停" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field is-demo-active">
+                        <input value="渊上来客" aria-label="中尺寸按下" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field is-demo-focus">
+                        <input value="渊上来客" aria-label="中尺寸聚焦" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field is-disabled">
+                        <input value="渊上来客" aria-label="中尺寸禁用" disabled />
+                      </div>
+                    </div>
+
+                    <div class="matrix-cell is-row">大 42</div>
+                    <div class="matrix-cell">
+                      <div class="field field--lg">
+                        <input value="纸上的雨" aria-label="大尺寸默认" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field field--lg is-demo-hover">
+                        <input value="纸上的雨" aria-label="大尺寸悬停" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field field--lg is-demo-active">
+                        <input value="纸上的雨" aria-label="大尺寸按下" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field field--lg is-demo-focus">
+                        <input value="纸上的雨" aria-label="大尺寸聚焦" />
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="field field--lg is-disabled">
+                        <input value="纸上的雨" aria-label="大尺寸禁用" disabled />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="choice">
+            <div class="section-head">
+              <span class="section-index">03</span>
+              <div>
+                <h2>分段与页签 <span>Segmented &amp; Tabs</span></h2>
+                <p class="section-desc">
+                  分段用于视图切换，页签用于内容分组；两者都用同一枚聚焦环。
+                </p>
+              </div>
+              <div class="spec-chips"><code>h 30</code><code>gap 2</code></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>Live</b><span>点击切换</span></div>
+              <div class="panel-body">
+                <div class="demo">
+                  <div class="demo-label">Segmented</div>
+                  <div class="demo-row">
+                    <div class="seg" data-seg>
+                      <button class="seg-item is-active" type="button">正文</button>
+                      <button class="seg-item" type="button">大纲</button>
+                      <button class="seg-item" type="button">批注</button>
+                    </div>
+                    <div class="seg seg--sm" data-seg>
+                      <button class="seg-item" type="button">日</button>
+                      <button class="seg-item is-active" type="button">周</button>
+                      <button class="seg-item" type="button">月</button>
+                    </div>
+                    <div class="seg is-disabled" aria-disabled="true">
+                      <button class="seg-item is-active" type="button" disabled>不可用</button>
+                      <button class="seg-item" type="button" disabled>状态</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="demo">
+                  <div class="demo-label">Tabs · Line</div>
+                  <div class="tabs" data-tabs>
+                    <div class="tabs-list" role="tablist">
+                      <button
+                        class="tab is-active"
+                        type="button"
+                        role="tab"
+                        aria-selected="true"
+                        data-tab="draft"
+                      >
+                        草稿 <span class="tab-count">12</span>
+                      </button>
+                      <button
+                        class="tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        data-tab="notes"
+                      >
+                        批注 <span class="tab-count">3</span>
+                      </button>
+                      <button
+                        class="tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        data-tab="history"
+                      >
+                        历史
+                      </button>
+                      <button class="tab" type="button" role="tab" aria-selected="false" disabled>
+                        已归档
+                      </button>
+                    </div>
+                    <div class="tab-panel is-active" data-panel="draft">
+                      草稿里保留着今天的两处改动：开头的雨声，和结尾那盏没有点亮的灯。
+                    </div>
+                    <div class="tab-panel" data-panel="notes">
+                      批注 3 条，其中 2 条来自「人物动机」检查，1 条来自你的手动标记。
+                    </div>
+                    <div class="tab-panel" data-panel="history">
+                      最近一次保存于 14:32，共 48 个版本。
+                    </div>
+                  </div>
+                </div>
+
+                <div class="demo">
+                  <div class="demo-label">Tabs · Pill</div>
+                  <div class="tabs tabs--pill" data-tabs>
+                    <div class="tabs-list" role="tablist">
+                      <button
+                        class="tab is-active"
+                        type="button"
+                        role="tab"
+                        aria-selected="true"
+                        data-tab="p1"
+                      >
+                        本章
+                      </button>
+                      <button
+                        class="tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        data-tab="p2"
+                      >
+                        全书
+                      </button>
+                      <button
+                        class="tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        data-tab="p3"
+                      >
+                        素材
+                      </button>
+                    </div>
+                    <div class="tab-panel is-active" data-panel="p1">
+                      本章 3,240 字，目标 4,000 字。
+                    </div>
+                    <div class="tab-panel" data-panel="p2">全书 18.6 万字，已完成 62%。</div>
+                    <div class="tab-panel" data-panel="p3">
+                      素材库 26 条，最近引用「雨夜」意象。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>State Matrix</b><span>ITEM STATES</span></div>
+              <div class="panel-body">
+                <div class="matrix-scroll">
+                  <div class="matrix matrix--states">
+                    <div class="matrix-cell is-corner"></div>
+                    <div class="matrix-cell is-head">默认</div>
+                    <div class="matrix-cell is-head">悬停</div>
+                    <div class="matrix-cell is-head">选中</div>
+                    <div class="matrix-cell is-head">聚焦</div>
+                    <div class="matrix-cell is-head">禁用</div>
+
+                    <div class="matrix-cell is-row">分段</div>
+                    <div class="matrix-cell">
+                      <div class="seg"><button class="seg-item" type="button">正文</button></div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="seg">
+                        <button class="seg-item is-demo-hover" type="button">正文</button>
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="seg">
+                        <button class="seg-item is-active" type="button">正文</button>
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="seg">
+                        <button class="seg-item is-demo-focus" type="button">正文</button>
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="seg">
+                        <button class="seg-item" type="button" disabled>正文</button>
+                      </div>
+                    </div>
+
+                    <div class="matrix-cell is-row">页签</div>
+                    <div class="matrix-cell">
+                      <div class="tabs-list"><button class="tab" type="button">草稿</button></div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="tabs-list">
+                        <button class="tab is-demo-hover" type="button">草稿</button>
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="tabs-list">
+                        <button class="tab is-active" type="button">草稿</button>
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="tabs-list">
+                        <button class="tab is-demo-focus" type="button">草稿</button>
+                      </div>
+                    </div>
+                    <div class="matrix-cell">
+                      <div class="tabs-list">
+                        <button class="tab" type="button" disabled>草稿</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="toggle">
+            <div class="section-head">
+              <span class="section-index">04</span>
+              <div>
+                <h2>开关与复选 <span>Switch &amp; Checkbox</span></h2>
+                <p class="section-desc">
+                  开关负责即时生效，复选负责批量选择；关闭态与开启态都保留可读的边界。
+                </p>
+              </div>
+              <div class="spec-chips"><code>track 34×20</code><code>box 16</code></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>Live</b><span>点一下试试</span></div>
+              <div class="panel-body">
+                <div class="demo-grid">
+                  <div class="demo">
+                    <div class="demo-label">Switch</div>
+                    <div class="stack">
+                      <label class="switch">
+                        <input type="checkbox" checked />
+                        <span class="switch-track"><span class="switch-knob"></span></span>
+                        <span class="switch-text">
+                          自动保存
+                          <small>每 30 秒写入一次本地快照</small>
+                        </span>
+                      </label>
+                      <label class="switch">
+                        <input type="checkbox" />
+                        <span class="switch-track"><span class="switch-knob"></span></span>
+                        <span class="switch-text">
+                          专注模式
+                          <small>隐藏次要面板，只留正文</small>
+                        </span>
+                      </label>
+                      <label class="switch switch--sm">
+                        <input type="checkbox" checked />
+                        <span class="switch-track"><span class="switch-knob"></span></span>
+                        <span class="switch-text">小尺寸</span>
+                      </label>
+                      <label class="switch is-disabled">
+                        <input type="checkbox" checked disabled />
+                        <span class="switch-track"><span class="switch-knob"></span></span>
+                        <span class="switch-text">不可更改</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="demo">
+                    <div class="demo-label">Checkbox</div>
+                    <div class="stack">
+                      <label class="check">
+                        <input type="checkbox" checked />
+                        <span class="check-box">
+                          <svg viewBox="0 0 16 16" fill="none">
+                            <path
+                              d="M3.8 8.4L6.5 11L12.2 5"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </span>
+                        <span class="check-text">同步人物卡</span>
+                      </label>
+                      <label class="check">
+                        <input type="checkbox" />
+                        <span class="check-box"></span>
+                        <span class="check-text">同步世界观</span>
+                      </label>
+                      <label class="check">
+                        <input type="checkbox" data-indeterminate />
+                        <span class="check-box check-box--indeterminate">
+                          <svg viewBox="0 0 16 16" fill="none">
+                            <path
+                              d="M4.5 8h7"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                            />
+                          </svg>
+                        </span>
+                        <span class="check-text">部分章节（12 / 26）</span>
+                      </label>
+                      <label class="check is-disabled">
+                        <input type="checkbox" disabled />
+                        <span class="check-box"></span>
+                        <span class="check-text">不可选择</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>State Matrix</b><span>FOCUS / DISABLED</span></div>
+              <div class="panel-body">
+                <div class="demo-row state-row">
+                  <div class="state-item">
+                    <label class="switch"
+                      ><input type="checkbox" /><span class="switch-track"
+                        ><span class="switch-knob"></span></span
+                    ></label>
+                    <span>关</span>
+                  </div>
+                  <div class="state-item">
+                    <label class="switch"
+                      ><input type="checkbox" checked /><span class="switch-track"
+                        ><span class="switch-knob"></span></span
+                    ></label>
+                    <span>开</span>
+                  </div>
+                  <div class="state-item">
+                    <label class="switch is-demo-focus"
+                      ><input type="checkbox" checked /><span class="switch-track"
+                        ><span class="switch-knob"></span></span
+                    ></label>
+                    <span>聚焦</span>
+                  </div>
+                  <div class="state-item">
+                    <label class="switch is-disabled"
+                      ><input type="checkbox" disabled /><span class="switch-track"
+                        ><span class="switch-knob"></span></span
+                    ></label>
+                    <span>禁用</span>
+                  </div>
+                  <div class="state-divider"></div>
+                  <div class="state-item">
+                    <label class="check"
+                      ><input type="checkbox" /><span class="check-box"></span
+                    ></label>
+                    <span>未选</span>
+                  </div>
+                  <div class="state-item">
+                    <label class="check"
+                      ><input type="checkbox" checked /><span class="check-box"
+                        ><svg viewBox="0 0 16 16" fill="none">
+                          <path
+                            d="M3.8 8.4L6.5 11L12.2 5"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          /></svg></span
+                    ></label>
+                    <span>已选</span>
+                  </div>
+                  <div class="state-item">
+                    <label class="check"
+                      ><input type="checkbox" data-indeterminate /><span
+                        class="check-box check-box--indeterminate"
+                        ><svg viewBox="0 0 16 16" fill="none">
+                          <path
+                            d="M4.5 8h7"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                          /></svg></span
+                    ></label>
+                    <span>半选</span>
+                  </div>
+                  <div class="state-item">
+                    <label class="check is-demo-focus"
+                      ><input type="checkbox" checked /><span class="check-box"
+                        ><svg viewBox="0 0 16 16" fill="none">
+                          <path
+                            d="M3.8 8.4L6.5 11L12.2 5"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          /></svg></span
+                    ></label>
+                    <span>聚焦</span>
+                  </div>
+                  <div class="state-item">
+                    <label class="check is-disabled"
+                      ><input type="checkbox" disabled /><span class="check-box"></span
+                    ></label>
+                    <span>禁用</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="feedback">
+            <div class="section-head">
+              <span class="section-index">05</span>
+              <div>
+                <h2>提示与菜单 <span>Tooltip &amp; Menu</span></h2>
+                <p class="section-desc">
+                  提示气泡只说一句话，菜单承载动作；浮层统一 6px 间距、12px 圆角、三级阴影。
+                </p>
+              </div>
+              <div class="spec-chips"><code>tip 11px</code><code>menu 224</code></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>Tooltip</b><span>4 PLACEMENTS</span></div>
+              <div class="panel-body">
+                <div class="tip-board">
+                  <div class="tip-row tip-row--tall">
+                    <span class="tip-row-label">TOP</span>
+                    <div class="tip-row-stage">
+                      <span class="tip-host">
+                        <button class="btn btn--secondary btn--sm" type="button">上方提示</button>
+                        <span class="tip tip--top is-static">把当前章节设为朗读起点</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="tip-row tip-row--tall">
+                    <span class="tip-row-label">BOTTOM</span>
+                    <div class="tip-row-stage">
+                      <span class="tip-host">
+                        <button class="btn btn--secondary btn--sm" type="button">下方提示</button>
+                        <span class="tip tip--bottom is-static">生成时会保留你的批注</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="tip-row">
+                    <span class="tip-row-label">LEFT</span>
+                    <div class="tip-row-stage">
+                      <span class="tip-host">
+                        <button class="btn btn--secondary btn--sm" type="button">左侧提示</button>
+                        <span class="tip tip--left is-static">仅同步本地文件</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="tip-row">
+                    <span class="tip-row-label">RIGHT</span>
+                    <div class="tip-row-stage">
+                      <span class="tip-host">
+                        <button class="btn btn--secondary btn--sm" type="button">右侧提示</button>
+                        <span class="tip tip--right is-static">⌘ K 打开指令台</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="tip-row">
+                    <span class="tip-row-label">LIVE</span>
+                    <div class="tip-row-stage tip-row-stage--live">
+                      <span class="tip-host">
+                        <button class="btn btn--ghost btn--sm" type="button">悬停或聚焦这里</button>
+                        <span class="tip tip--top">悬停或聚焦时出现，离开即收起</span>
+                      </span>
+                      <span class="tip-live-note">真实交互 · 无 JavaScript 依赖</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>Menu</b><span>OPEN STATE</span></div>
+              <div class="panel-body">
+                <div class="menu-demo">
+                  <div class="menu-demo-copy">
+                    <p class="menu-demo-title">章节动作</p>
+                    <p class="menu-demo-desc">
+                      菜单只放动作，不放说明。危险项固定在底部，快捷键用等宽字右对齐。
+                    </p>
+                    <div class="menu-wrap js-menu">
+                      <button
+                        class="btn btn--secondary btn--sm"
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                      >
+                        <svg class="ico"><use href="#i-more" /></svg>
+                        更多动作
+                      </button>
+                      <div class="menu-panel is-static" role="menu">
+                        <div class="menu-label">CHAPTER</div>
+                        <button class="menu-item" type="button" role="menuitem">
+                          <span class="menu-ico"
+                            ><svg class="ico"><use href="#i-pen" /></svg
+                          ></span>
+                          重命名 <kbd>F2</kbd>
+                        </button>
+                        <button class="menu-item" type="button" role="menuitem">
+                          <span class="menu-ico"
+                            ><svg class="ico"><use href="#i-layers" /></svg
+                          ></span>
+                          复制为新章节 <kbd>⌘ D</kbd>
+                        </button>
+                        <button class="menu-item is-checked" type="button" role="menuitem">
+                          <span class="menu-ico"
+                            ><svg class="ico"><use href="#i-check" /></svg
+                          ></span>
+                          标记为已校对 <kbd>⌘ ⇧ C</kbd>
+                        </button>
+                        <div class="menu-sep" role="separator"></div>
+                        <button class="menu-item is-danger" type="button" role="menuitem">
+                          <span class="menu-ico"
+                            ><svg class="ico"><use href="#i-trash" /></svg
+                          ></span>
+                          移入回收站 <kbd>Del</kbd>
+                        </button>
+                        <button
+                          class="menu-item is-disabled"
+                          type="button"
+                          role="menuitem"
+                          aria-disabled="true"
+                        >
+                          <span class="menu-ico"
+                            ><svg class="ico"><use href="#i-clock" /></svg
+                          ></span>
+                          历史版本（暂无）
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="menu-tip">
+                    <span class="mini-label">RULE</span>
+                    <p>菜单最大 224px；每个动作 30px 高；分组标签用 10px 等宽字。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="status">
+            <div class="section-head">
+              <span class="section-index">06</span>
+              <div>
+                <h2>徽标与状态 <span>Badge, Empty &amp; Loading</span></h2>
+                <p class="section-desc">徽标标注状态，空态给出下一步，加载保留版式不跳动。</p>
+              </div>
+              <div class="spec-chips"><code>badge 20</code><code>empty 52</code></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>Badge</b><span>5 TONES × 3 VARIANTS</span></div>
+              <div class="panel-body">
+                <div class="matrix-scroll">
+                  <div class="matrix matrix--badges">
+                    <div class="matrix-cell is-corner"></div>
+                    <div class="matrix-cell is-head">neutral</div>
+                    <div class="matrix-cell is-head">accent</div>
+                    <div class="matrix-cell is-head">success</div>
+                    <div class="matrix-cell is-head">warning</div>
+                    <div class="matrix-cell is-head">danger</div>
+
+                    <div class="matrix-cell is-row">soft</div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--neutral badge--soft">草稿</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--accent badge--soft">连载中</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--success badge--soft">已发布</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--warning badge--soft">待校对</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--danger badge--soft">有冲突</span>
+                    </div>
+
+                    <div class="matrix-cell is-row">solid</div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--neutral badge--solid">草稿</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--accent badge--solid">连载中</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--success badge--solid">已发布</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--warning badge--solid">待校对</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--danger badge--solid">有冲突</span>
+                    </div>
+
+                    <div class="matrix-cell is-row">outline</div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--neutral badge--outline">草稿</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--accent badge--outline">连载中</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--success badge--outline">已发布</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--warning badge--outline">待校对</span>
+                    </div>
+                    <div class="matrix-cell">
+                      <span class="badge badge--danger badge--outline">有冲突</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="demo-row badge-extras">
+                  <span class="badge badge--success badge--soft badge--sm"
+                    ><span class="badge-dot"></span>已保存</span
+                  >
+                  <span class="badge badge--accent badge--soft badge--sm"
+                    ><span class="badge-dot"></span>AI 处理中</span
+                  >
+                  <span class="badge badge--neutral badge--soft badge--sm">12</span>
+                  <span class="badge badge--danger badge--soft badge--sm">3 条冲突</span>
+                  <span class="badge badge--warning badge--solid badge--sm">Beta</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><b>Empty &amp; Loading</b><span>NO LAYOUT SHIFT</span></div>
+              <div class="panel-body">
+                <div class="demo-grid">
+                  <div class="demo">
+                    <div class="demo-label">Empty</div>
+                    <div class="empty-card">
+                      <div class="empty">
+                        <div class="empty-art">
+                          <span class="empty-ring"></span>
+                          <span class="empty-well">
+                            <svg class="ico"><use href="#i-book" /></svg>
+                          </span>
+                        </div>
+                        <p class="empty-title">还没有章节</p>
+                        <p class="empty-desc">从一个标题开始，魔渊会替你记住人物、伏笔与时间线。</p>
+                        <button class="btn btn--primary btn--sm" type="button">
+                          <svg class="ico"><use href="#i-plus" /></svg>新建第一章
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="demo">
+                    <div class="demo-label">Empty · Compact</div>
+                    <div class="empty-card empty-card--compact">
+                      <div class="empty empty--sm">
+                        <div class="empty-art">
+                          <span class="empty-ring"></span>
+                          <span class="empty-well"
+                            ><svg class="ico"><use href="#i-search" /></svg
+                          ></span>
+                        </div>
+                        <p class="empty-title">没有匹配的伏笔</p>
+                        <p class="empty-desc">试试更短的关键词。</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="demo">
+                    <div class="demo-label">Spinner</div>
+                    <div class="demo-row spinner-row">
+                      <span class="spinner spinner--sm"></span>
+                      <span class="spinner"></span>
+                      <span class="spinner spinner--lg"></span>
+                      <span class="loading-line"
+                        ><span class="spinner spinner--sm"></span>正在读取章节…</span
+                      >
+                    </div>
+                  </div>
+
+                  <div class="demo">
+                    <div class="demo-label">Skeleton</div>
+                    <div class="skeleton-card">
+                      <div
+                        class="skeleton skeleton--circle"
+                        style="width: 32px; height: 32px"
+                      ></div>
+                      <div class="skeleton-lines">
+                        <span class="skeleton" style="width: 46%"></span>
+                        <span class="skeleton" style="width: 88%"></span>
+                        <span class="skeleton" style="width: 64%"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="source">
+            <div class="section-head">
+              <span class="section-index">07</span>
+              <div>
+                <h2>SFC 源码 <span>Copy &amp; Use</span></h2>
+                <p class="section-desc">
+                  每个组件都是一个独立 SFC，没有共享运行时，也没有隐式依赖。复制即用。
+                </p>
+              </div>
+              <div class="spec-chips"><code>13 files</code><code>Vue 3</code><code>TS</code></div>
+            </div>
+
+            <div class="adopt-panel">
+              <div class="adopt-copy">
+                <p class="eyebrow"><span class="eyebrow-dot"></span>MAIN PLAN</p>
+                <h3>Reka UI 做行为，token 做皮。</h3>
+                <p>
+                  Reka UI（MIT）只提供无样式的无障碍原语；视觉层全部由本仓库的
+                  <code>--kit-*</code> 令牌驱动。既拿到成熟交互，又保住自己的样子，也不引入
+                  Tailwind。
+                </p>
+              </div>
+              <ol class="adopt-steps">
+                <li>
+                  <b>01</b><span>需要更强的浮层能力时，安装 <code>reka-ui</code>（MIT）。</span>
+                </li>
+                <li>
+                  <b>02</b><span>把 <code>kit/*.vue</code> 复制进 renderer，import 即用。</span>
+                </li>
+                <li>
+                  <b>03</b
+                  ><span
+                    >引入 <code>tokens.css</code>；深色只切 <code>data-theme="dark"</code>。</span
+                  >
+                </li>
+              </ol>
+            </div>
+
+            <div class="source" id="source-browser">
+              <div class="source-list" role="tablist" aria-label="组件源码"></div>
+              <div class="source-main">
+                <div class="source-bar">
+                  <span class="path">kit/MButton.vue</span>
+                  <span class="lines">—</span>
+                  <button class="copy-btn" type="button">
+                    <svg class="ico"><use href="#i-copy" /></svg>复制
+                  </button>
+                </div>
+                <pre class="code" tabindex="0"><code></code></pre>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div>
+        <span class="footer-mark">渊</span>
+        魔渊写作 · 控件体系 v0.1
+      </div>
+      <div class="footer-meta">原创样式 · MIT 可商用 · 无第三方运行时</div>
+    </footer>
+
+    <div class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /*__SOURCES__*/
+    </script>
+    <script>
+      /*__PAGE_JS__*/
+    </script>
+  </body>
+</html>

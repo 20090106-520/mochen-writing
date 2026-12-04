@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>方向 A · 多轮对话 — 魔渊写作</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">渊</div>
+          <div class="brand-name">魔渊写作</div>
+          <span class="brand-sep"></span>
+          <div class="brand-book"><b>雾港纪事</b> / 第一卷</div>
+        </div>
+        <div class="command">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+          >
+            <circle cx="7" cy="7" r="4.2" />
+            <path d="M10.2 10.2 14 14" />
+          </svg>
+          <span class="ph">搜索章节、设定或指令</span>
+          <span class="kbd"><span>⌘</span><span>K</span></span>
+        </div>
+        <div class="top-right">
+          <div class="sync"><i class="sync-dot"></i>本地已同步</div>
+          <button class="tb-btn" title="搜索">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            >
+              <circle cx="7" cy="7" r="4.2" />
+              <path d="M10.2 10.2 14 14" />
+            </svg>
+          </button>
+          <button class="tb-btn" title="通知">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            >
+              <path d="M8 2.2a3.6 3.6 0 0 1 3.6 3.6v2.5l1 1.7H3.4l1-1.7V5.8A3.6 3.6 0 0 1 8 2.2Z" />
+              <path d="M6.6 12.4a1.5 1.5 0 0 0 2.8 0" />
+            </svg>
+          </button>
+          <button class="tb-btn" title="设置">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            >
+              <circle cx="8" cy="8" r="2" />
+              <path
+                d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1"
+              />
+            </svg>
+          </button>
+          <div class="avatar">墨</div>
+        </div>
+      </header>
+
+      <div class="workspace chat">
+        <nav class="rail">
+          <button class="rail-item" title="工作台">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            >
+              <rect x="2.5" y="2.5" width="6" height="6" />
+              <rect x="11.5" y="2.5" width="6" height="6" />
+              <rect x="2.5" y="11.5" width="6" height="6" />
+              <rect x="11.5" y="11.5" width="6" height="6" />
+            </svg>
+          </button>
+          <button class="rail-item" title="章节">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            >
+              <path d="M4 3.5h12v13H4z" />
+              <path d="M7 7h6M7 10h6M7 13h4" />
+            </svg>
+          </button>
+          <button class="rail-item" title="素材库">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            >
+              <path d="M10 2.8 17.2 7 10 11.2 2.8 7 10 2.8Z" />
+              <path d="m2.8 10.6 7.2 4.2 7.2-4.2M2.8 13.8l7.2 4.2 7.2-4.2" />
+            </svg>
+          </button>
+          <button class="rail-item" title="人物关系">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            >
+              <circle cx="10" cy="5" r="2.2" />
+              <circle cx="5" cy="15" r="2.2" />
+              <circle cx="15" cy="15" r="2.2" />
+              <path d="M9 7 6 13M11 7l3 6" />
+            </svg>
+          </button>
+          <button class="rail-item active" title="AI 会话">
+            <span class="badge">2</span>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            >
+              <path d="M3 4.5h14v9H9l-4 3v-3H3z" />
+              <path d="M7 8h6M7 10.5h4" />
+            </svg>
+          </button>
+          <div class="rail-spacer"></div>
+          <button class="rail-item bottom" title="帮助">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            >
+              <circle cx="10" cy="10" r="7.2" />
+              <path d="M8 7.8a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1v.4" />
+              <circle cx="10" cy="14" r=".8" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        </nav>
+
+        <aside class="outline">
+          <div class="outline-head">
+            <div class="book-mark">雾</div>
+            <div class="outline-title"><b>雾港纪事</b><span>民国 · 悬疑 · 21.6 万字</span></div>
+            <button class="icon-btn" title="新建章节">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              >
+                <path d="M8 3v10M3 8h10" />
+              </svg>
+            </button>
+          </div>
+          <div class="outline-scroll">
+            <div class="sec">
+              <span class="sec-label">Manuscript</span><span class="sec-count">24</span
+              ><span class="grow"></span><button class="sec-add">+</button>
+            </div>
+            <button class="chapter">
+              <span class="no">01</span><span class="name">雾从海上来</span
+              ><span class="wc">3,842</span><i class="dot done"></i>
+            </button>
+            <button class="chapter">
+              <span class="no">02</span><span class="name">灯船</span><span class="wc">3,610</span
+              ><i class="dot done"></i>
+            </button>
+            <button class="chapter active">
+              <span class="no">03</span><span class="name">空棺</span><span class="wc">1,842</span
+              ><i class="dot"></i>
+            </button>
+            <button class="chapter">
+              <span class="no">04</span><span class="name">渡口的人</span><span class="wc">—</span
+              ><i class="dot"></i>
+            </button>
+            <button class="chapter">
+              <span class="no">05</span><span class="name">潮汐表</span><span class="wc">—</span
+              ><i class="dot"></i>
+            </button>
+            <button class="chapter">
+              <span class="no">06</span><span class="name">顾先生的第二颗扣子</span
+              ><span class="wc">—</span><i class="dot"></i>
+            </button>
+
+            <div class="sec" style="margin-top: 8px">
+              <span class="sec-label">Sessions</span><span class="sec-count">3</span
+              ><span class="grow"></span><button class="sec-add">+</button>
+            </div>
+            <div class="mat-row" style="background: #e8eef9; color: #14233c; font-weight: 600">
+              <i style="width: 5px; height: 5px; border-radius: 50%; background: #2f6fdc"></i>空棺 ·
+              节奏与反转<span class="n" style="color: #56657d">进行中</span>
+            </div>
+            <div class="mat-row">
+              <i style="width: 5px; height: 5px; border-radius: 50%; background: #c6ccd4"></i
+              >顾先生的人物动机<span class="n">昨天</span>
+            </div>
+            <div class="mat-row">
+              <i style="width: 5px; height: 5px; border-radius: 50%; background: #c6ccd4"></i
+              >灯船的民俗考据<span class="n">11/28</span>
+            </div>
+
+            <div class="sec" style="margin-top: 8px">
+              <span class="sec-label">World</span><span class="sec-count">12</span
+              ><span class="grow"></span><button class="sec-add">+</button>
+            </div>
+            <div class="mat-row">人物<span class="n">8</span></div>
+            <div class="mat-row">设定<span class="n">12</span></div>
+            <div class="mat-row">时间线<span class="n">6</span></div>
+            <div class="mat-row">伏笔<span class="n">9</span></div>
+          </div>
+          <div class="outline-foot">
+            <div class="goal-line"><span>本次会话</span><b>5 轮 · 8.4k</b></div>
+            <div class="goal-bar"><i style="width: 26%"></i></div>
+          </div>
+        </aside>
+
+        <!-- 对话工作台 -->
+        <main class="thread-work">
+          <div class="tw-head">
+            <div>
+              <div class="tw-title">空棺 · 节奏与反转</div>
+              <div class="tw-sub">SESSION 07 · 5 轮 · 14:31 — 14:33</div>
+            </div>
+            <div class="tw-tabs">
+              <button class="tw-tab on">对话</button><button class="tw-tab">工具调用 6</button
+              ><button class="tw-tab">变更 3</button>
+            </div>
+            <div class="grow"></div>
+            <button class="icon-btn" title="定位">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.25"
+              >
+                <circle cx="8" cy="8" r="5.5" />
+                <circle cx="8" cy="8" r="1.4" />
+                <path d="M8 1v2M8 13v2M1 8h2M13 8h2" />
+              </svg>
+            </button>
+            <button class="icon-btn" title="导出">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.25"
+              >
+                <path d="M8 2v8M5 7l3 3 3-3" />
+                <path d="M3 12v1.5h10V12" />
+              </svg>
+            </button>
+            <button class="btn" style="margin-left: 6px">新对话</button>
+          </div>
+
+          <div class="tw-scroll">
+            <div class="tw-inner">
+              <div class="tw-meta-row">
+                <span>今天 14:31</span><span class="line"></span><span>agnes-3.0-flash</span
+                ><span class="line"></span><span>本地会话</span>
+              </div>
+
+              <div class="tw-turn">
+                <div class="tw-gutter">
+                  <div class="tw-role">You</div>
+                  <div class="t">14:31</div>
+                </div>
+                <div class="tw-body">
+                  <p>
+                    第三盏灯的暗示我留着。但「他数了数」太顺了，读起来像作者在提示。能不能让陈砚生先不敢确认，再被迫确认？
+                  </p>
+                </div>
+              </div>
+
+              <div class="tw-turn">
+                <div class="tw-gutter">
+                  <div class="tw-role ai">Mochen</div>
+                  <div class="t">14:31</div>
+                </div>
+                <div class="tw-body">
+                  <p>
+                    同意。现在的问题是<b>叙述者比人物先知道</b>。把「数」拆成三次：第一次是习惯，第二次起疑，第三次不敢数完。这样第三盏灯的民俗信息就可以藏进动作里。
+                  </p>
+                  <div class="tool-wide">
+                    <div class="tool-wide-head">
+                      <span class="ok">✓</span><span>read_chapter</span><span class="grow"></span
+                      ><span class="dur">0.2s</span>
+                    </div>
+                    <div class="tool-wide-body">
+                      <span class="k">path</span> chapters/03-空棺.md<br /><span class="k"
+                        >range</span
+                      >
+                      L34–L42 · 128 字<br /><span class="k">hash</span> 7f3a…c21e
+                      <span class="muted">（已是最新）</span>
+                    </div>
+                  </div>
+                  <div class="patch">
+                    <div class="patch-head">
+                      <span class="patch-kind">PATCH 03</span><span class="patch-add">+2</span
+                      ><span class="patch-del">−1</span> <span class="grow"></span
+                      ><span class="patch-file">chapters/03.md</span>
+                    </div>
+                    <div class="diff">
+                      <div class="diff-line ctx">
+                        <span class="ln">35</span><span class="sign"></span
+                        ><span class="txt">正从海面上缓缓移过来。</span>
+                      </div>
+                      <div class="diff-line del">
+                        <span class="ln">36</span><span class="sign">−</span
+                        ><span class="txt">他数了数，灯只有三盏。父亲的信里写过</span>
+                      </div>
+                      <div class="diff-line add">
+                        <span class="ln">36</span><span class="sign">+</span
+                        ><span class="txt">他数了一遍。三盏。他以为是自己看错，</span>
+                      </div>
+                      <div class="diff-line add">
+                        <span class="ln">37</span><span class="sign">+</span
+                        ><span class="txt">又数了一遍。还是三盏。第三遍，他没数完。</span>
+                      </div>
+                      <div class="diff-line ctx">
+                        <span class="ln">38</span><span class="sign"></span
+                        ><span class="txt">父亲的信里写过，灯船只出夜航，</span>
+                      </div>
+                    </div>
+                    <div class="patch-foot">
+                      <span class="patch-note">影响 1 段 · 不改设定</span><span class="grow"></span>
+                      <button class="btn ghost">查看</button><button class="btn">拒绝</button
+                      ><button class="btn pri">应用 3 处</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tw-turn">
+                <div class="tw-gutter">
+                  <div class="tw-role">You</div>
+                  <div class="t">14:32</div>
+                </div>
+                <div class="tw-body"><p>第三遍就停在「没数完」，别补心理活动。留白给读者。</p></div>
+              </div>
+
+              <div class="tw-turn">
+                <div class="tw-gutter">
+                  <div class="tw-role ai">Mochen</div>
+                  <div class="t">14:32</div>
+                </div>
+                <div class="tw-body">
+                  <p>
+                    可以。那我把原句拆成三拍，第三拍只留动作，不解释。改完这一段会从 41 字变成 43
+                    字，节奏反而更慢，正好压住后面的「第三盏灯」。
+                  </p>
+                  <div class="choice-row">
+                    <button class="choice"><b>保持留白</b><span>不补心理，只留动作</span></button>
+                    <button class="choice"><b>再压半句</b><span>删掉「他以为」</span></button>
+                    <button class="choice"><b>换一种写法</b><span>让灯自己数</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer">
+            <div class="composer-box">
+              <div class="composer-input">继续和墨宸说，或输入 / 调用指令</div>
+              <div class="composer-bar">
+                <button class="c-chip">
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.3"
+                  >
+                    <path d="M8 3v10M3 8h10" />
+                  </svg>
+                </button>
+                <button class="c-chip">@ 引用</button>
+                <button class="c-chip">/ 指令</button>
+                <button class="c-chip">
+                  <span class="mono">agnes-3.0-flash</span>
+                  <svg
+                    width="9"
+                    height="9"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <path d="m4 6 4 4 4-4" />
+                  </svg>
+                </button>
+                <div class="grow"></div>
+                <button class="c-chip"><span class="mono">⌘↵</span></button>
+                <button class="send">
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <path d="M8 13V3M4 7l4-4 4 4" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- 上下文面板 -->
+        <aside class="context-panel">
+          <div class="cp-head">
+            <span class="sec-label">Context</span><span class="sec-count">本轮</span
+            ><span class="grow"></span>
+            <button class="icon-btn" title="固定">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.25"
+              >
+                <path d="M9.5 2.5 13.5 6.5 11 9l-4-4 2.5-2.5Z" />
+                <path d="m8 8-4.5 4.5" />
+              </svg>
+            </button>
+          </div>
+          <div class="cp-scroll">
+            <div class="cp-block">
+              <div class="cp-title">
+                <span>当前章节</span><span class="grow"></span><span class="n">L34–42</span>
+              </div>
+              <div class="cp-card">
+                <div class="cp-card-head">03 · 空棺<span class="mono">1,842 字</span></div>
+                <div class="cp-excerpt">
+                  他回过头。雾里什么也没有，只有一盏灯，正从海面上缓缓移过来。<span class="hl"
+                    >那盏灯比码头的灯要低，低得像贴着水面在走。</span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <div class="cp-block">
+              <div class="cp-title">
+                <span>本轮工具</span><span class="grow"></span><span class="n">6 次</span>
+              </div>
+              <div class="cp-list">
+                <div class="cp-item">
+                  <span class="ok">✓</span><span class="path">read_chapter</span
+                  ><span class="grow"></span><span class="dim">0.2s</span>
+                </div>
+                <div class="cp-item">
+                  <span class="ok">✓</span><span class="path">search_bible</span
+                  ><span class="grow"></span><span class="dim">0.3s</span>
+                </div>
+                <div class="cp-item">
+                  <span class="ok">✓</span><span class="path">check_continuity</span
+                  ><span class="grow"></span><span class="dim">0.4s</span>
+                </div>
+                <div class="cp-item">
+                  <span class="ok">✓</span><span class="path">apply_patch</span
+                  ><span class="grow"></span><span class="dim">0.06s</span>
+                </div>
+                <div class="cp-item">
+                  <span class="ok">✓</span><span class="path">update_bible</span
+                  ><span class="grow"></span><span class="dim">0.05s</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="cp-block">
+              <div class="cp-title">
+                <span>本轮变更</span><span class="grow"></span><span class="n">3 处</span>
+              </div>
+              <div class="cp-card">
+                <div class="cp-change">
+                  <div class="where"><b>03.md</b> · 第 6 段 · L36</div>
+                  <div class="old">他数了数，灯只有三盏。</div>
+                  <div class="new">他数了一遍。三盏。他以为是自己看错，又数了一遍。</div>
+                </div>
+                <div class="cp-change">
+                  <div class="where"><b>03.md</b> · 第 6 段 · L37</div>
+                  <div class="old">父亲的信里写过</div>
+                  <div class="new">第三遍，他没数完。父亲的信里写过</div>
+                </div>
+                <div class="cp-change">
+                  <div class="where"><b>bible/民俗.md</b> · 灯船</div>
+                  <div class="old">出航挂两盏灯</div>
+                  <div class="new">老人们说，出航只挂两盏；第三盏是给死人照路的。</div>
+                </div>
+                <div class="cp-foot">
+                  <button class="btn">撤销全部</button><button class="btn pri">保留变更</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cp-block">
+              <div class="cp-title"><span>快捷指令</span><span class="grow"></span></div>
+              <div class="cp-quick">
+                <button class="q">/ 压节奏</button><button class="q">/ 查伏笔</button
+                ><button class="q">/ 写下一段</button><button class="q">/ 对照前章</button
+                ><button class="q">/ 补设定</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="statusbar">
+        <span>SESSION</span><span class="sep"></span><b>空棺 · 节奏与反转</b
+        ><span class="sep"></span><span>5 轮 · 6 次工具调用</span>
+        <span class="grow"></span>
+        <span class="live"><i></i>已保存</span><span class="sep"></span>
+        <span>上下文 <b>8.4k / 32k</b></span
+        ><span class="sep"></span> <span>变更 <b>3</b> 处</span><span class="sep"></span>
+        <span>agnes-3.0-flash</span>
+      </footer>
+    </div>
+  </body>
+</html>

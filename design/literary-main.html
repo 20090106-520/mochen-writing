@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>方向 B · 舒展文学 — 魔渊写作</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1440px;
+        height: 900px;
+        overflow: hidden;
+      }
+      :root {
+        --paper: #f2ecdf;
+        --page: #fbf7ef;
+        --ink: #2e2820;
+        --ink2: #5f5545;
+        --ink3: #9b8d75;
+        --line: #e2d8c4;
+        --line2: #d5c9b1;
+        --accent: #9c3d2c;
+        --accent-soft: #f2e3dc;
+        --serif:
+          "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, "STSong", "SimSun", serif;
+      }
+      body {
+        font-family: var(--serif);
+        color: var(--ink);
+        background:
+          radial-gradient(
+            900px 520px at 10% -6%,
+            rgba(255, 253, 247, 0.9),
+            rgba(255, 253, 247, 0) 55%
+          ),
+          radial-gradient(
+            760px 480px at 94% 104%,
+            rgba(206, 189, 156, 0.24),
+            rgba(206, 189, 156, 0) 62%
+          ),
+          var(--paper);
+        -webkit-font-smoothing: antialiased;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+      svg {
+        display: block;
+      }
+      ::selection {
+        background: #ead6c8;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 300px 1fr 356px;
+        height: 900px;
+      }
+
+      /* ================= 左栏 ================= */
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        padding: 26px 24px 22px;
+        border-right: 1px solid rgba(176, 159, 130, 0.32);
+        height: 900px;
+      }
+      .side-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .seal {
+        width: 24px;
+        height: 24px;
+        flex: 0 0 24px;
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        line-height: 1;
+        letter-spacing: 0;
+      }
+      .brand-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .brand-name {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.28em;
+        color: #332c22;
+      }
+      .brand-sub {
+        font-size: 7.5px;
+        letter-spacing: 0.26em;
+        color: var(--ink3);
+      }
+      .side-icon {
+        width: 24px;
+        height: 24px;
+        display: grid;
+        place-items: center;
+        color: var(--ink3);
+      }
+      .side-icon:hover {
+        color: var(--ink2);
+      }
+
+      .book-block {
+        margin-top: 34px;
+      }
+      .book-title {
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        line-height: 1.4;
+        color: #28231b;
+      }
+      .book-meta {
+        margin-top: 8px;
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        color: var(--ink3);
+      }
+      .book-rule {
+        width: 26px;
+        height: 1px;
+        background: var(--accent);
+        margin-top: 16px;
+        opacity: 0.75;
+      }
+
+      .nav-row {
+        width: 100%;
+        height: 34px;
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 11.5px;
+        letter-spacing: 0.16em;
+        color: var(--ink2);
+      }
+      .nav-row .nav-dot {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--accent);
+        opacity: 0;
+      }
+      .nav-row.is-active {
+        color: #2a241b;
+      }
+      .nav-row.is-active .nav-dot {
+        opacity: 1;
+      }
+
+      .toc {
+        margin-top: 26px;
+      }
+      .toc-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 9px;
+        letter-spacing: 0.3em;
+        color: var(--ink3);
+        margin: 20px 0 8px;
+      }
+      .toc-label::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+      .toc-label:first-child {
+        margin-top: 0;
+      }
+      .chap {
+        width: 100%;
+        height: 35px;
+        padding: 0 2px;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        text-align: left;
+        border-radius: 2px;
+      }
+      .chap:hover {
+        background: rgba(255, 255, 255, 0.38);
+      }
+      .chap .num {
+        width: 22px;
+        flex: 0 0 22px;
+        font-size: 9.5px;
+        letter-spacing: 0.1em;
+        color: #b2a48a;
+      }
+      .chap .name {
+        font-size: 13.5px;
+        letter-spacing: 0.04em;
+        color: #3b342a;
+      }
+      .chap .meta {
+        margin-left: auto;
+        font-size: 8.5px;
+        letter-spacing: 0.08em;
+        color: #b3a58c;
+      }
+      .chap.is-current .num {
+        color: var(--accent);
+      }
+      .chap.is-current .name {
+        font-weight: 600;
+        color: #241f18;
+      }
+      .chap.is-current .name::before {
+        content: "";
+        display: inline-block;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: var(--accent);
+        vertical-align: 3px;
+        margin-right: 7px;
+      }
+
+      .desk {
+        margin-top: 30px;
+      }
+      .desk-row {
+        display: flex;
+        align-items: baseline;
+        height: 30px;
+        padding: 0 2px;
+        font-size: 11.5px;
+        letter-spacing: 0.12em;
+        color: #4c4335;
+      }
+      .desk-row span:last-child {
+        margin-left: auto;
+        font-size: 9px;
+        color: #b3a58c;
+        letter-spacing: 0.1em;
+      }
+
+      .empty-muse {
+        margin-top: 18px;
+        padding: 20px 8px 18px;
+        border-top: 1px dashed var(--line2);
+        border-bottom: 1px dashed var(--line2);
+        text-align: center;
+      }
+      .empty-muse .em-title {
+        font-size: 12.5px;
+        letter-spacing: 0.14em;
+        color: #7b6e59;
+      }
+      .empty-muse .em-sub {
+        margin-top: 9px;
+        font-size: 9.5px;
+        letter-spacing: 0.09em;
+        line-height: 1.9;
+        color: #a99b83;
+      }
+      .empty-muse .em-link {
+        display: inline-block;
+        margin-top: 9px;
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        color: var(--accent);
+        border-bottom: 1px solid rgba(156, 61, 44, 0.4);
+        padding-bottom: 2px;
+      }
+
+      .side-foot {
+        margin-top: auto;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        color: #a2947b;
+      }
+
+      /* ================= 中间书页 ================= */
+      .page-pane {
+        display: flex;
+        flex-direction: column;
+        height: 900px;
+        overflow: hidden;
+        background: var(--page);
+        box-shadow: 0 0 80px rgba(120, 100, 66, 0.05) inset;
+      }
+      .page-head {
+        height: 62px;
+        flex: 0 0 62px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 46px;
+        border-bottom: 1px solid rgba(210, 197, 172, 0.45);
+      }
+      .crumbs {
+        font-size: 9px;
+        letter-spacing: 0.22em;
+        color: #a89a82;
+      }
+      .crumbs b {
+        font-weight: 500;
+        color: #6a5f4c;
+        letter-spacing: 0.18em;
+      }
+      .crumbs .slash {
+        margin: 0 9px;
+        color: #c7baa2;
+      }
+      .page-tools {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 9.5px;
+        letter-spacing: 0.18em;
+        color: #a89a82;
+      }
+      .page-tools span:hover {
+        color: #6a5f4c;
+      }
+
+      .page-scroll {
+        flex: 1;
+        overflow: hidden;
+      }
+      .sheet {
+        width: 636px;
+        margin: 0 auto;
+        padding: 34px 0 60px;
+      }
+
+      .running-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 9px;
+        letter-spacing: 0.28em;
+        color: #b2a48a;
+      }
+      .running-head::before,
+      .running-head::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: rgba(203, 190, 165, 0.7);
+      }
+
+      .chapter-eyebrow {
+        margin-top: 32px;
+        text-align: center;
+        font-size: 10px;
+        letter-spacing: 0.52em;
+        color: var(--accent);
+        text-indent: 0.52em;
+      }
+      .sheet h1 {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 33px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        line-height: 1.5;
+        color: #29231b;
+        text-indent: 0.1em;
+      }
+      .chapter-sub {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 9.5px;
+        letter-spacing: 0.22em;
+        color: #ab9d84;
+      }
+      .ornament {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        margin: 24px 0 28px;
+      }
+      .ornament::before,
+      .ornament::after {
+        content: "";
+        width: 46px;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(199, 185, 158, 0), rgba(199, 185, 158, 0.9));
+      }
+      .ornament::after {
+        background: linear-gradient(90deg, rgba(199, 185, 158, 0.9), rgba(199, 185, 158, 0));
+      }
+      .ornament i {
+        width: 4px;
+        height: 4px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        opacity: 0.8;
+      }
+
+      .sheet p {
+        font-size: 16.5px;
+        line-height: 2.08;
+        letter-spacing: 0.015em;
+        color: #37312a;
+        text-align: justify;
+        text-indent: 2em;
+      }
+      .sheet p.lede {
+        text-indent: 0;
+      }
+      .sheet p.lede::first-letter {
+        float: left;
+        font-size: 45px;
+        line-height: 0.96;
+        color: var(--accent);
+        font-weight: 500;
+        margin: 5px 10px 0 0;
+      }
+      .sheet .closing {
+        text-indent: 0;
+        text-align: center;
+        margin-top: 34px;
+        font-size: 11px;
+        letter-spacing: 0.7em;
+        color: #c0b199;
+      }
+
+      .page-status {
+        height: 40px;
+        flex: 0 0 40px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 46px;
+        border-top: 1px solid rgba(210, 197, 172, 0.45);
+        font-size: 8.5px;
+        letter-spacing: 0.2em;
+        color: #ab9d84;
+      }
+
+      /* ================= 右栏 AI ================= */
+      .ai-pane {
+        display: flex;
+        flex-direction: column;
+        border-left: 1px solid rgba(176, 159, 130, 0.32);
+        height: 900px;
+        min-height: 0;
+        overflow: hidden;
+        background: rgba(247, 242, 232, 0.55);
+      }
+      .ai-head {
+        padding: 24px 24px 15px;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      .ai-kicker {
+        font-size: 9px;
+        letter-spacing: 0.32em;
+        color: #a2947b;
+      }
+      .ai-title {
+        margin-top: 9px;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        color: #2b251d;
+      }
+      .ai-sub {
+        margin-top: 7px;
+        font-size: 9.5px;
+        letter-spacing: 0.1em;
+        color: #a2947b;
+      }
+      .ai-more {
+        width: 24px;
+        height: 24px;
+        display: grid;
+        place-items: center;
+        color: #a2947b;
+        font-size: 13px;
+        letter-spacing: 0.1em;
+      }
+
+      .context-line {
+        padding: 0 24px 14px;
+        font-size: 8.5px;
+        letter-spacing: 0.16em;
+        color: #ab9d84;
+        border-bottom: 1px solid rgba(210, 197, 172, 0.45);
+      }
+      .context-line b {
+        font-weight: 500;
+        color: #7e7058;
+      }
+
+      .chat {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        padding: 14px 24px 0;
+      }
+
+      .msg {
+        margin-bottom: 18px;
+      }
+      .msg-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 9px;
+        letter-spacing: 0.22em;
+        color: #ac9e85;
+      }
+      .msg-head .who {
+        color: #7b6d56;
+      }
+      .msg.ai .who::before {
+        content: "";
+        display: inline-block;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: var(--accent);
+        vertical-align: 3px;
+        margin-right: 6px;
+      }
+      .msg-body {
+        font-size: 12.8px;
+        line-height: 1.98;
+        letter-spacing: 0.015em;
+        color: #3e372c;
+      }
+      .msg.user {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+      .msg.user .msg-head {
+        flex-direction: row-reverse;
+      }
+      .msg.user .msg-body {
+        max-width: 92%;
+        padding: 9px 12px;
+        background: rgba(255, 253, 247, 0.62);
+        border: 1px solid rgba(211, 198, 171, 0.55);
+        font-size: 12.2px;
+        line-height: 1.9;
+        color: #514738;
+      }
+
+      .proposal {
+        margin: 2px 0 18px;
+        padding: 4px 0 4px 15px;
+        border-left: 2px solid var(--accent);
+      }
+      .p-title {
+        font-size: 9px;
+        letter-spacing: 0.24em;
+        color: var(--accent);
+      }
+      .p-sub {
+        margin-top: 7px;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        color: #a2947b;
+      }
+      .proposal ol {
+        margin-top: 9px;
+        padding-left: 16px;
+      }
+      .proposal li {
+        font-size: 11.6px;
+        line-height: 1.9;
+        color: #4a4236;
+        letter-spacing: 0.01em;
+        margin-bottom: 3px;
+      }
+      .proposal li::marker {
+        color: #b5a68d;
+        font-size: 10px;
+      }
+      .p-actions {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        margin-top: 11px;
+      }
+      .p-actions button {
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: #9b8d75;
+        padding-bottom: 2px;
+      }
+      .p-actions .accept {
+        color: var(--accent);
+        border-bottom: 1px solid rgba(156, 61, 44, 0.45);
+      }
+      .p-actions button:hover {
+        color: #4a4236;
+      }
+
+      .read-note {
+        text-align: center;
+        font-size: 8.5px;
+        letter-spacing: 0.24em;
+        color: #b9ab92;
+        margin: 2px 0 6px;
+      }
+
+      .composer {
+        flex: 0 0 auto;
+        margin-top: auto;
+        border-top: 1px solid rgba(210, 197, 172, 0.55);
+        padding: 14px 24px 16px;
+      }
+      .composer-input {
+        height: 42px;
+        font-size: 12.5px;
+        line-height: 1.9;
+        letter-spacing: 0.03em;
+        color: #a99a81;
+      }
+      .composer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+      }
+      .composer-tools {
+        display: flex;
+        gap: 14px;
+      }
+      .composer-tools button {
+        font-size: 9.5px;
+        letter-spacing: 0.1em;
+        color: #9b8d75;
+      }
+      .composer-tools button:hover {
+        color: #5f5545;
+      }
+      .send {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid rgba(156, 61, 44, 0.55);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+      }
+      .send:hover {
+        background: var(--accent-soft);
+      }
+      .composer-hint {
+        margin-top: 9px;
+        font-size: 8.5px;
+        letter-spacing: 0.12em;
+        color: #b6a88f;
+        display: flex;
+        justify-content: space-between;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- ================= 左栏 ================= -->
+      <aside class="sidebar">
+        <header class="side-head">
+          <div class="brand">
+            <span class="seal">墨</span>
+            <div class="brand-text">
+              <span class="brand-name">魔渊写作</span>
+              <span class="brand-sub">MOCHEN</span>
+            </div>
+          </div>
+          <button class="side-icon" aria-label="菜单">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.2"
+            >
+              <path d="M2.5 5h11M2.5 11h11" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="book-block">
+          <div class="book-title">雾港纪事</div>
+          <div class="book-meta">民国 · 悬疑 · 全书 21.6 万字</div>
+          <div class="book-rule"></div>
+        </div>
+
+        <button class="nav-row is-active">
+          <span class="nav-dot"></span>
+          <span>工作台</span>
+        </button>
+
+        <div class="toc">
+          <div class="toc-label">卷 一 · 潮 来</div>
+          <button class="chap is-current">
+            <span class="num">一</span>
+            <span class="name">雾从海上来</span>
+            <span class="meta">3,842 字</span>
+          </button>
+          <button class="chap">
+            <span class="num">二</span>
+            <span class="name">灯船</span>
+            <span class="meta">3,610 字</span>
+          </button>
+          <button class="chap">
+            <span class="num">三</span>
+            <span class="name">空棺</span>
+            <span class="meta">4,128 字</span>
+          </button>
+
+          <div class="toc-label">卷 二 · 潮 退</div>
+          <button class="chap">
+            <span class="num">四</span>
+            <span class="name">渡口的人</span>
+            <span class="meta">未开始</span>
+          </button>
+        </div>
+
+        <div class="desk">
+          <div class="toc-label">案 头</div>
+          <div class="desk-row"><span>人物</span><span>5 位</span></div>
+          <div class="desk-row"><span>设定</span><span>7 条</span></div>
+          <div class="desk-row"><span>伏笔</span><span>3 处 · 未回收</span></div>
+        </div>
+
+        <div class="empty-muse">
+          <div class="em-title">这一页还空着</div>
+          <div class="em-sub">收一句、存一景，<br />都会成为以后的注脚</div>
+          <button class="em-link">记下第一句</button>
+        </div>
+
+        <footer class="side-foot">
+          <span>今日 1,240 字</span>
+          <span>连续第 12 天</span>
+        </footer>
+      </aside>
+
+      <!-- ================= 中间书页 ================= -->
+      <main class="page-pane">
+        <header class="page-head">
+          <div class="crumbs">
+            雾港纪事<span class="slash">／</span>卷一 潮来<span class="slash">／</span><b>第一章</b>
+          </div>
+          <div class="page-tools">
+            <span>专注</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.2"
+            >
+              <path d="M2.5 4.5v11h11" />
+              <path d="M6 10V6M9 10V4M12 10V7" />
+            </svg>
+          </div>
+        </header>
+
+        <div class="page-scroll">
+          <article class="sheet">
+            <div class="running-head">雾港纪事　·　第一章</div>
+            <div class="chapter-eyebrow">第 一 章</div>
+            <h1>雾从海上来</h1>
+            <div class="chapter-sub">民国二十六年 · 霜降</div>
+            <div class="ornament"><i></i></div>
+
+            <p class="lede">
+              民国二十六年，霜降。雾从海面上漫上来的时候，整座雾港像被人从地图上轻轻擦去了一层。
+            </p>
+            <p>
+              陈砚生站在码头第三级石阶上，看那盏还亮着的灯。灯在雾里只剩一团暖黄，像一只不肯闭上的眼睛。他记得父亲说过，雾港的雾不是水汽，是海在呼吸——一呼一吸之间，有些东西被送上来，有些东西被带走。
+            </p>
+            <p>他这次回来，是替父亲收尸的。</p>
+            <p>
+              电报上只有八个字：父病故，速归，勿带人。发报人不肯留名，邮局的先生把电报纸递给他时，手抖了一下，像递过来的不是纸，是一块冰。
+            </p>
+            <p>“陈先生？”身后有人喊他。</p>
+            <p>
+              他回过头。雾里什么也没有，只有一盏灯，正从海面上缓缓移过来。那盏灯比码头上的灯要低，低得像贴着水面在走。他数了数，灯有三盏。父亲的信里写过，灯船只在雾夜出港，一次只挂两盏。
+            </p>
+            <p>第三盏灯，是给死人照路的。</p>
+            <p>
+              陈砚生把手插进大衣口袋，摸到那封没拆的信。信封上是父亲的字，一笔一划，写的是他的名字，收信日期却是七天以后。
+            </p>
+            <p>他忽然不敢拆了。</p>
+
+            <div class="closing">· · ·</div>
+          </article>
+        </div>
+
+        <footer class="page-status">
+          <span>本章 3,842 字 · 第 1 / 4 章</span>
+          <span>自动保存于 14:32</span>
+        </footer>
+      </main>
+
+      <!-- ================= 右栏 AI ================= -->
+      <aside class="ai-pane">
+        <header class="ai-head">
+          <div>
+            <div class="ai-kicker">A I · 编 辑</div>
+            <div class="ai-title">魔渊</div>
+            <div class="ai-sub">和你一起读这一章</div>
+          </div>
+          <button class="ai-more" aria-label="更多">⋯</button>
+        </header>
+
+        <div class="context-line">本章 · <b>3,842 字</b> · 人物 5 · 设定 7 · 伏笔 3</div>
+
+        <div class="chat">
+          <div class="msg user">
+            <div class="msg-head"><span class="who">你</span><span class="time">14:26</span></div>
+            <div class="msg-body">
+              第三章结尾，我让陈砚生当着顾先生的面打开了空棺。这个反转会不会太急？
+            </div>
+          </div>
+
+          <div class="msg ai">
+            <div class="msg-head"><span class="who">魔渊</span><span class="time">14:27</span></div>
+            <div class="msg-body">
+              急的不是反转，是「谁提前知道」。现在棺是空的、棺又不空，两件事挤在同一页里。让陈砚生先摸到一层湿沙，再摸到沙下面那枚铜纽扣——扣子是顾先生西装上的第二颗。悬念从「里面有什么」，换成了「他为什么把扣子放进去」。
+            </div>
+          </div>
+
+          <div class="proposal">
+            <div class="p-title">改 写 提 案</div>
+            <div class="p-sub">第三章 · 结尾 3 段</div>
+            <ol>
+              <li>开棺前补一句雾里的灯影</li>
+              <li>铜纽扣换成顾先生西装上的第二颗</li>
+              <li>收句压到「不敢拆信」之前</li>
+            </ol>
+            <div class="p-actions">
+              <button class="accept">接受全部</button>
+              <button>只看差异</button>
+              <button>暂不</button>
+            </div>
+          </div>
+
+          <div class="msg user">
+            <div class="msg-head"><span class="who">你</span><span class="time">14:30</span></div>
+            <div class="msg-body">第二章那盏多出来的灯，也在这里点一下？</div>
+          </div>
+
+          <div class="msg ai">
+            <div class="msg-head"><span class="who">魔渊</span><span class="time">14:31</span></div>
+            <div class="msg-body">
+              点，但只写一句，别解释。让陈砚生看见灯，手停半拍，再继续开棺——解释留给第四章沈七出场。
+            </div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="composer-input">写下你的想法，或让魔渊再读一遍……</div>
+          <div class="composer-row">
+            <div class="composer-tools">
+              <button>＠ 引用</button>
+              <button>／ 指令</button>
+            </div>
+            <button class="send" aria-label="发送">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 8h9.5" />
+                <path d="M8.5 3.8 12.7 8l-4.2 4.2" />
+              </svg>
+            </button>
+          </div>
+          <div class="composer-hint">
+            <span>Enter 发送 · Shift + Enter 换行</span>
+            <span>带上 7 条设定</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>

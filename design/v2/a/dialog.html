@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>方向 A · 命令面板 — 魔渊写作</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .app {
+        background: #000;
+      }
+      .bg-frame {
+        position: absolute;
+        inset: 0;
+        width: 1440px;
+        height: 900px;
+        border: 0;
+        pointer-events: none;
+      }
+      .pal-row .ic {
+        width: 15px;
+        height: 15px;
+      }
+      .pal-row .em {
+        font-style: normal;
+        background: #dfeafb;
+        border-radius: 2px;
+        padding: 0 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <iframe class="bg-frame" src="main.html" scrolling="no" title="主界面背景"></iframe>
+      <div class="scrim"></div>
+
+      <section class="palette">
+        <div class="pal-search">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+          >
+            <circle cx="7" cy="7" r="4.2" />
+            <path d="M10.2 10.2 14 14" />
+          </svg>
+          <div class="txt">空棺<span class="cursor"></span></div>
+          <span class="esc">ESC</span>
+        </div>
+
+        <div class="pal-body">
+          <div class="pal-list">
+            <div class="pal-group">跳转到章节</div>
+            <div class="pal-row-wrap on">
+              <button class="pal-row on">
+                <svg
+                  class="ic"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M3 2.5h10v11H3z" />
+                  <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" />
+                </svg>
+                <span>第 03 章 · <span class="em">空棺</span></span
+                ><span class="desc">1,842 字 · 正在编辑</span><span class="grow"></span
+                ><span class="kbd"><span>↵</span></span>
+              </button>
+            </div>
+            <div class="pal-row-wrap">
+              <button class="pal-row">
+                <svg
+                  class="ic"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M3 2.5h10v11H3z" />
+                  <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" />
+                </svg>
+                <span>第 04 章 · 渡口的人</span><span class="desc">空白章</span
+                ><span class="grow"></span><span class="kbd"><span>↵</span></span>
+              </button>
+            </div>
+            <div class="pal-row-wrap">
+              <button class="pal-row">
+                <svg
+                  class="ic"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M3 2.5h10v11H3z" />
+                  <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" />
+                </svg>
+                <span>第 02 章 · 灯船</span><span class="desc">3,610 字</span
+                ><span class="grow"></span><span class="kbd"><span>↵</span></span>
+              </button>
+            </div>
+
+            <div class="pal-group">AI 指令</div>
+            <div class="pal-row-wrap">
+              <button class="pal-row">
+                <svg
+                  class="ic"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M8 2v8M5 7l3 3 3-3" />
+                  <path d="M3 12v1.5h10V12" />
+                </svg>
+                <span>对选中段落执行改写</span><span class="desc">改写 / 压节奏 / 扩写</span
+                ><span class="grow"></span><span class="kbd"><span>⌘</span><span>1</span></span>
+              </button>
+            </div>
+            <div class="pal-row-wrap">
+              <button class="pal-row">
+                <svg
+                  class="ic"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <circle cx="8" cy="8" r="5.5" />
+                  <path d="M8 5v3.5l2 1" />
+                </svg>
+                <span>回看本章时间线</span><span class="desc">按事件顺序重排</span
+                ><span class="grow"></span><span class="kbd"><span>⌘</span><span>2</span></span>
+              </button>
+            </div>
+            <div class="pal-row-wrap">
+              <button class="pal-row">
+                <svg
+                  class="ic"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M2.5 4h11M2.5 8h11M2.5 12h7" />
+                </svg>
+                <span>检查本章伏笔回收</span><span class="desc">与全书的 9 条伏笔比对</span
+                ><span class="grow"></span><span class="kbd"><span>⌘</span><span>3</span></span>
+              </button>
+            </div>
+
+            <div class="pal-group">设定与素材</div>
+            <div class="pal-row-wrap">
+              <button class="pal-row">
+                <svg
+                  class="ic"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M8 2.2 13.8 5.5 8 8.8 2.2 5.5 8 2.2Z" />
+                  <path d="m2.2 8.6 5.8 3.3 5.8-3.3" />
+                </svg>
+                <span>灯船</span><span class="desc">设定 · 民俗</span><span class="grow"></span
+                ><span class="kbd"><span>↵</span></span>
+              </button>
+            </div>
+            <div class="pal-row-wrap">
+              <button class="pal-row">
+                <svg
+                  class="ic"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <circle cx="8" cy="4.5" r="2.2" />
+                  <path d="M3.5 13c.4-2.5 2.2-4 4.5-4s4.1 1.5 4.5 4" />
+                </svg>
+                <span>顾先生</span><span class="desc">人物 · 反派</span><span class="grow"></span
+                ><span class="kbd"><span>↵</span></span>
+              </button>
+            </div>
+          </div>
+
+          <aside class="pal-preview">
+            <div class="pv-label">Preview · 第 03 章</div>
+            <div class="pv-title">空棺</div>
+            <div class="pv-meta">
+              <span>1,842 字</span><span>·</span><span>POV 陈砚生</span><span>·</span
+              ><span>DRAFT</span>
+            </div>
+            <div class="pv-line"></div>
+            <div class="pv-text">
+              陈砚生站在码头第三级石阶上，看那盏还亮着的灯。灯在雾里只剩一团暖黄，像一只不肯闭上的眼睛。
+            </div>
+            <div class="pv-line"></div>
+            <div class="pv-row"><span>最后修改</span><b>今天 14:32</b></div>
+            <div class="pv-row"><span>AI 会话</span><b>5 轮 · 3 处变更</b></div>
+            <div class="pv-row"><span>连续性</span><b style="color: #2e7350">无冲突</b></div>
+            <div class="pv-line"></div>
+            <div class="pv-row">
+              <span>路径</span
+              ><b class="mono" style="font-size: 8px; font-weight: 400; color: #8b94a1"
+                >chapters/03.md</b
+              >
+            </div>
+          </aside>
+        </div>
+
+        <div class="pal-foot">
+          <span class="k"><i>↑</i><i>↓</i> 移动</span>
+          <span class="k"><i>↵</i> 打开</span>
+          <span class="k"><i>⇥</i> 切到 AI</span>
+          <span class="grow"></span>
+          <span class="brandline">魔渊 <b>COMMAND</b> · 最近 3 条</span>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>方向 B · 舒展文学 — 新建作品</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1440px;
+        height: 900px;
+        overflow: hidden;
+      }
+      :root {
+        --paper: #fbf7ef;
+        --ink: #2e2820;
+        --ink2: #5f5545;
+        --ink3: #9b8d75;
+        --line: #e4dac6;
+        --line2: #d6cab2;
+        --accent: #9c3d2c;
+        --accent-soft: #f2e3dc;
+        --serif:
+          "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, "STSong", "SimSun", serif;
+      }
+      body {
+        font-family: var(--serif);
+        color: var(--ink);
+        background: #2b241a;
+        -webkit-font-smoothing: antialiased;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+      svg {
+        display: block;
+      }
+
+      .stage {
+        position: absolute;
+        inset: 0;
+        width: 1440px;
+        height: 900px;
+        border: 0;
+        pointer-events: none;
+        filter: saturate(0.92) blur(1.1px);
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(900px 600px at 50% 45%, rgba(58, 48, 34, 0.18), rgba(48, 39, 27, 0.46)),
+          rgba(48, 39, 27, 0.22);
+      }
+
+      .dialog {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 660px;
+        background:
+          radial-gradient(
+            600px 300px at 50% 0%,
+            rgba(255, 255, 252, 0.8),
+            rgba(255, 255, 252, 0) 70%
+          ),
+          var(--paper);
+        border: 1px solid rgba(190, 172, 138, 0.55);
+        box-shadow:
+          0 40px 90px -24px rgba(30, 23, 14, 0.6),
+          0 2px 6px rgba(30, 23, 14, 0.2);
+      }
+      .dialog::before {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border: 1px solid rgba(203, 187, 157, 0.35);
+        pointer-events: none;
+      }
+
+      .dlg-head {
+        padding: 30px 54px 0;
+        text-align: center;
+        position: relative;
+      }
+      .eyebrow {
+        font-size: 9px;
+        letter-spacing: 0.46em;
+        color: #a2947b;
+        text-indent: 0.46em;
+      }
+      .dlg-head h2 {
+        margin-top: 12px;
+        font-size: 25px;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        color: #2a241b;
+        text-indent: 0.18em;
+      }
+      .dlg-sub {
+        margin-top: 11px;
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+        color: #a89a82;
+      }
+      .dlg-close {
+        position: absolute;
+        right: 30px;
+        top: 26px;
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        color: #a2947b;
+        font-size: 14px;
+      }
+      .dlg-close:hover {
+        color: #6a5f4c;
+      }
+
+      .divider {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 13px;
+        margin: 20px 54px 22px;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+      .divider i {
+        width: 4px;
+        height: 4px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        opacity: 0.75;
+      }
+
+      .dlg-body {
+        padding: 0 54px;
+      }
+
+      .field {
+        margin-bottom: 18px;
+      }
+      .field > span {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 9px;
+        letter-spacing: 0.28em;
+        color: #a2947b;
+      }
+      .input {
+        height: 36px;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid var(--line2);
+        font-size: 15px;
+        letter-spacing: 0.04em;
+        color: #2f2920;
+      }
+      .input.is-focus {
+        border-bottom-color: var(--accent);
+        box-shadow: 0 1px 0 rgba(156, 61, 44, 0.25);
+      }
+      .input.is-empty {
+        color: #b3a58c;
+      }
+      .caret {
+        display: inline-block;
+        width: 1px;
+        height: 15px;
+        background: var(--accent);
+        vertical-align: -3px;
+        margin-left: 2px;
+      }
+      .dir-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+      }
+      .dir-row .input {
+        flex: 1;
+        font-size: 12.5px;
+        letter-spacing: 0.02em;
+        color: #5a5040;
+      }
+      .pick {
+        flex: 0 0 auto;
+        padding-bottom: 8px;
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+        color: var(--accent);
+        border-bottom: 1px solid rgba(156, 61, 44, 0.35);
+      }
+      .hint {
+        margin-top: 8px;
+        font-size: 9.5px;
+        letter-spacing: 0.05em;
+        line-height: 1.8;
+        color: #aa9c84;
+      }
+
+      .details {
+        display: flex;
+        align-items: baseline;
+        gap: 9px;
+        margin: 2px 0 20px;
+        padding: 8px 0;
+        border-top: 1px dashed var(--line2);
+        border-bottom: 1px dashed var(--line2);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: #6f6350;
+      }
+      .details em {
+        font-style: normal;
+        color: var(--accent);
+        font-size: 10px;
+      }
+      .details b {
+        font-weight: 500;
+      }
+      .details small {
+        margin-left: auto;
+        font-size: 9px;
+        letter-spacing: 0.04em;
+        color: #ac9e85;
+      }
+
+      .structure-title {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        font-size: 9px;
+        letter-spacing: 0.28em;
+        color: #a2947b;
+        margin-bottom: 4px;
+      }
+      .structure-title small {
+        margin-left: auto;
+        font-size: 8.5px;
+        letter-spacing: 0.06em;
+        color: #b3a58c;
+      }
+
+      .st-item {
+        padding: 7px 0 5px;
+        border-bottom: 1px dotted rgba(200, 185, 158, 0.75);
+      }
+      .st-line {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .st-name {
+        font-size: 12.5px;
+        letter-spacing: 0.08em;
+        color: #38312a;
+      }
+      .st-leader {
+        flex: 1;
+        height: 1px;
+        margin: 0 4px 4px;
+        background: repeating-linear-gradient(90deg, #d9ceba 0 1px, transparent 1px 6px);
+        opacity: 0.8;
+      }
+      .st-path {
+        font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+        font-size: 9px;
+        letter-spacing: -0.01em;
+        color: #a3967e;
+      }
+      .st-flag {
+        font-size: 8px;
+        letter-spacing: 0.06em;
+        color: var(--accent);
+        border: 1px solid rgba(156, 61, 44, 0.28);
+        padding: 1px 4px;
+      }
+      .st-usage {
+        margin-top: 3px;
+        font-size: 9.5px;
+        letter-spacing: 0.04em;
+        line-height: 1.6;
+        color: #a89a82;
+      }
+
+      .dlg-foot {
+        display: flex;
+        align-items: center;
+        padding: 18px 54px 24px;
+      }
+      .foot-note {
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        line-height: 1.8;
+        color: #ab9d84;
+      }
+      .foot-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .cancel {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        color: #8f8168;
+        padding-bottom: 3px;
+        border-bottom: 1px solid transparent;
+      }
+      .cancel:hover {
+        border-bottom-color: rgba(143, 129, 104, 0.5);
+      }
+      .create {
+        height: 36px;
+        padding: 0 24px;
+        background: var(--accent);
+        color: #fdf9f1;
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-indent: 0.18em;
+        box-shadow: 0 2px 8px rgba(116, 45, 33, 0.25);
+      }
+      .create:hover {
+        background: #8a3425;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe class="stage" src="literary-main.html" title="魔渊写作主界面"></iframe>
+    <div class="scrim"></div>
+
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+      <header class="dlg-head">
+        <div class="eyebrow">新 的 一 本</div>
+        <h2 id="dlg-title">新建作品</h2>
+        <p class="dlg-sub">先给它一个名字，剩下的慢慢来</p>
+        <button class="dlg-close" aria-label="关闭">×</button>
+      </header>
+
+      <div class="divider"><i></i></div>
+
+      <div class="dlg-body">
+        <label class="field">
+          <span>书 名</span>
+          <div class="input is-focus">雾港纪事<span class="caret"></span></div>
+        </label>
+
+        <div class="field">
+          <span>作 品 目 录</span>
+          <div class="dir-row">
+            <div class="input">D:\写作\雾港纪事</div>
+            <button class="pick">选择…</button>
+          </div>
+          <p class="hint">目录必须为空。不是空的会被拒绝，不会盖掉任何已有内容。</p>
+        </div>
+
+        <div class="details">
+          <em>＋</em>
+          <b>立项速记</b>
+          <span>（可跳过）</span>
+          <small>填了会生成「创作约定」，以后每轮对话都会带上</small>
+        </div>
+
+        <div class="structure-title">
+          <span>目 录 里 会 有</span>
+          <small>7 项 · 其中 1 项按需生成</small>
+        </div>
+
+        <div class="st-item">
+          <div class="st-line">
+            <span class="st-name">作品设定</span>
+            <span class="st-leader"></span>
+            <code class="st-path">book.json</code>
+          </div>
+          <div class="st-usage">书名、权限模式、章节顺序——以后改设置都写回这一份</div>
+        </div>
+        <div class="st-item">
+          <div class="st-line">
+            <span class="st-name">章节</span>
+            <span class="st-leader"></span>
+            <code class="st-path">chapters/</code>
+          </div>
+          <div class="st-usage">正文按章放，一章一篇 Markdown</div>
+        </div>
+        <div class="st-item">
+          <div class="st-line">
+            <span class="st-name">大纲</span>
+            <span class="st-leader"></span>
+            <code class="st-path">outline/</code>
+          </div>
+          <div class="st-usage">卷纲与章节骨架</div>
+        </div>
+        <div class="st-item">
+          <div class="st-line">
+            <span class="st-name">人物</span>
+            <span class="st-leader"></span>
+            <code class="st-path">characters/</code>
+          </div>
+          <div class="st-usage">人物卡：目标、底线、说话方式</div>
+        </div>
+        <div class="st-item">
+          <div class="st-line">
+            <span class="st-name">剧情</span>
+            <span class="st-leader"></span>
+            <code class="st-path">plot/</code>
+          </div>
+          <div class="st-usage">剧情线与伏笔</div>
+        </div>
+        <div class="st-item">
+          <div class="st-line">
+            <span class="st-name">素材库</span>
+            <span class="st-leader"></span>
+            <code class="st-path">materials/</code>
+          </div>
+          <div class="st-usage">世界观、地点、设定条目</div>
+        </div>
+        <div class="st-item">
+          <div class="st-line">
+            <span class="st-name">创作约定</span>
+            <span class="st-flag">填了立项才有</span>
+            <span class="st-leader"></span>
+            <code class="st-path">outline/创作约定.md</code>
+          </div>
+          <div class="st-usage">你填的立项速记；以后每轮对话都会带上</div>
+        </div>
+      </div>
+
+      <footer class="dlg-foot">
+        <span class="foot-note">创建后会直接打开第一章<br />第一章的空白页，是留给你的</span>
+        <div class="foot-actions">
+          <button class="cancel">取消</button>
+          <button class="create">开始写这一本</button>
+        </div>
+      </footer>
+    </section>
+  </body>
+</html>

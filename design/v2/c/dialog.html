@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>方向 C · 改写指令台 — 魔渊写作</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .bg-frame {
+        position: absolute;
+        inset: 0;
+        width: 1440px;
+        height: 900px;
+        border: 0;
+        pointer-events: none;
+      }
+      .cmd-prompt .quiet {
+        color: #c8cfd9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <iframe class="bg-frame" src="main.html" scrolling="no" title="主界面背景"></iframe>
+
+      <div class="scrim"></div>
+
+      <section class="console">
+        <div class="cmd-head">
+          <div class="cmd-ic">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            >
+              <path d="M10.5 2.5 13.5 5.5 6 13H3v-3z" />
+            </svg>
+          </div>
+          <div>
+            <div class="cmd-title">改写这一段</div>
+            <div class="cmd-sub">选中 L36 · 第 3 章 空棺 · 1 段 / 41 字</div>
+          </div>
+          <div class="grow"></div>
+          <span class="cmd-esc">ESC</span>
+        </div>
+
+        <div class="cmd-body">
+          <aside class="cmd-modes">
+            <button class="cmd-mode">
+              <span class="ic"
+                ><svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M3 13V3h10" />
+                  <path d="M3 9h5V4" />
+                  <path d="M3 13h10V7" /></svg></span
+              >续写<span class="hint">⌘1</span>
+            </button>
+            <button class="cmd-mode on">
+              <span class="ic"
+                ><svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M10.5 2.5 13.5 5.5 6 13H3v-3z" /></svg></span
+              >改写<span class="hint">⌘2</span>
+            </button>
+            <button class="cmd-mode">
+              <span class="ic"
+                ><svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M3 13V3h10" />
+                  <path d="M3 9h5V4" />
+                  <path d="M3 13h10V7" /></svg></span
+              >扩写<span class="hint">⌘3</span>
+            </button>
+            <button class="cmd-mode">
+              <span class="ic"
+                ><svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <path d="M3 4h10M3 8h7M3 12h9" /></svg></span
+              >压缩<span class="hint">⌘4</span>
+            </button>
+            <button class="cmd-mode">
+              <span class="ic"
+                ><svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                >
+                  <circle cx="7" cy="7" r="4.2" />
+                  <path d="M10.2 10.2 14 14" /></svg></span
+              >查设定<span class="hint">⌘5</span>
+            </button>
+            <div class="cmd-mode-note">
+              改写只动选中段落，不碰前后文。生成结果先进入修订浮层，采纳后才写入正文。
+            </div>
+          </aside>
+
+          <div class="cmd-main">
+            <div class="cmd-label">Instruction</div>
+            <div class="cmd-prompt">
+              把「他数了数」改成<span class="hl">三次确认</span>：第一次是习惯，第二次起疑，<span
+                class="hl"
+                >第三遍停在「没数完」</span
+              >。不要补心理活动，留白给读者。灯船的民俗信息保留在原段后半句。<span
+                class="cmd-caret"
+              ></span>
+            </div>
+
+            <div class="cmd-refs">
+              <span class="cmd-ref"
+                ><svg
+                  width="9"
+                  height="9"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                >
+                  <path d="M3 2.5h10v11H3z" /></svg
+                >第 3 章 · L36<span class="x">×</span></span
+              >
+              <span class="cmd-ref"
+                ><svg
+                  width="9"
+                  height="9"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                >
+                  <path d="M8 2.2 13.8 5.5 8 8.8 2.2 5.5 8 2.2Z" />
+                  <path d="m2.2 8.6 5.8 3.3 5.8-3.3" /></svg
+                >灯船 · 民俗<span class="x">×</span></span
+              >
+              <span class="cmd-ref add">+ 引用设定或前文</span>
+            </div>
+
+            <div class="cmd-options">
+              <span class="cmd-opt"><span class="switch on"></span>保留原意</span>
+              <span class="cmd-opt"><span class="switch on"></span>不改设定</span>
+              <span class="cmd-opt"><span class="switch"></span>更文学</span>
+              <span class="grow"></span>
+              <span class="cmd-opt"><span class="model">agnes-3.0-flash</span></span>
+            </div>
+          </div>
+
+          <aside class="cmd-preview">
+            <div class="cp-label">Preview · 修订预览</div>
+            <div class="cp-block">
+              <div class="old">
+                他数了数，灯只有三盏。父亲的信里写过，灯船只出夜航，一次只挂两盏。
+              </div>
+              <div class="new">
+                他数了一遍。三盏。他以为是自己看错，<span class="g"
+                  >又数了一遍。第三遍，他没数完。</span
+                >
+              </div>
+            </div>
+            <div class="cp-stats">
+              <span class="plus">+2 字</span><span class="minus">−1 处</span><span>影响 1 段</span>
+            </div>
+            <div class="cp-info">
+              <b>连续性</b> · 与第 2 章灯船设定一致<br /><b>风格</b> · 接近本章平均句长 18.4 字<br /><b
+                >采纳后</b
+              >
+              · 可在 ⌘Z 回滚
+            </div>
+          </aside>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="hint"><i>ESC</i> 取消</span>
+          <span class="hint"><i>⌘↵</i> 生成</span>
+          <span class="hint"><i>⇥</i> 切模式</span>
+          <span class="grow"></span>
+          <button class="cmd-btn">取消</button>
+          <button class="cmd-btn pri">生成 3 个版本</button>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

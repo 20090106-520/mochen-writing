@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>魔渊写作 · 三套界面方向对照</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        background: #e9e6df;
+      }
+      body {
+        width: 1440px;
+        margin: 0 auto;
+        background: #f4f2ec;
+        color: #1d1b17;
+        font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+        font-size: 13px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button {
+        font: inherit;
+      }
+      .mono {
+        font-family: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .serif {
+        font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+      }
+
+      .page {
+        width: 1280px;
+        margin: 0 auto;
+        padding: 0 0 80px;
+      }
+
+      /* ===== Header ===== */
+      header {
+        padding: 54px 0 30px;
+        border-bottom: 1px solid #d9d4c8;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        color: #8a8274;
+        text-transform: uppercase;
+      }
+      .eyebrow .dot {
+        width: 5px;
+        height: 5px;
+        background: #a8452d;
+        border-radius: 50%;
+      }
+      .eyebrow .line {
+        flex: 1;
+        height: 1px;
+        background: #d9d4c8;
+      }
+      h1 {
+        margin-top: 22px;
+        font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+        font-size: 52px;
+        line-height: 1.18;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        color: #171510;
+      }
+      h1 em {
+        font-style: normal;
+        color: #a8452d;
+      }
+      .lede {
+        margin-top: 16px;
+        max-width: 900px;
+        font-family: "Songti SC", "SimSun", serif;
+        font-size: 15px;
+        line-height: 1.95;
+        color: #5b554a;
+      }
+      .meta-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-top: 22px;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 9px;
+        color: #8f8779;
+        letter-spacing: 0.08em;
+      }
+      .meta-row b {
+        color: #4d473d;
+        font-weight: 400;
+      }
+      .meta-row .pill {
+        border: 1px solid #d6cfc0;
+        border-radius: 2px;
+        padding: 2px 7px;
+      }
+      .meta-row .grow {
+        flex: 1;
+      }
+
+      /* ===== Sections ===== */
+      section {
+        padding-top: 46px;
+      }
+      .sec-head {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .sec-no {
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 9px;
+        color: #a8452d;
+        letter-spacing: 0.1em;
+      }
+      .sec-title {
+        font-family: "Songti SC", "SimSun", serif;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: #1e1b16;
+      }
+      .sec-sub {
+        margin-left: auto;
+        font-size: 9.5px;
+        color: #9a9283;
+        letter-spacing: 0.04em;
+      }
+
+      /* Stats */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid #d9d3c6;
+        border-bottom: 1px solid #d9d3c6;
+      }
+      .stat {
+        padding: 16px 18px 15px;
+        border-right: 1px solid #e2dccf;
+      }
+      .stat:last-child {
+        border-right: 0;
+      }
+      .stat .n {
+        font-family: "Songti SC", "SimSun", serif;
+        font-size: 30px;
+        font-weight: 600;
+        color: #232019;
+        line-height: 1;
+      }
+      .stat .n small {
+        font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: 10px;
+        font-weight: 400;
+        color: #8f8779;
+        margin-left: 3px;
+      }
+      .stat .t {
+        margin-top: 6px;
+        font-size: 9px;
+        color: #9a9283;
+        letter-spacing: 0.06em;
+      }
+      .stat .d {
+        margin-top: 3px;
+        font-size: 10px;
+        color: #655f53;
+      }
+
+      .research-grid {
+        display: grid;
+        grid-template-columns: 1.45fr 1fr;
+        gap: 40px;
+        margin-top: 26px;
+      }
+      .matrix {
+        border-top: 1px solid #d9d3c6;
+      }
+      .mrow {
+        display: grid;
+        grid-template-columns: 88px 120px 1fr 150px;
+        gap: 12px;
+        padding: 8px 6px;
+        border-bottom: 1px solid #e4ded1;
+        align-items: start;
+      }
+      .mrow.head {
+        padding-top: 7px;
+        padding-bottom: 7px;
+        font-size: 8px;
+        letter-spacing: 0.14em;
+        color: #9b9385;
+        text-transform: uppercase;
+      }
+      .mrow .g {
+        font-size: 9px;
+        color: #a8452d;
+        letter-spacing: 0.04em;
+      }
+      .mrow .p {
+        font-size: 11px;
+        color: #2c2821;
+        font-weight: 500;
+      }
+      .mrow .b {
+        font-size: 10px;
+        color: #5e584c;
+        line-height: 1.6;
+      }
+      .mrow .a {
+        font-size: 9px;
+        color: #8a8173;
+        line-height: 1.55;
+      }
+      .mrow .a b {
+        color: #3f3a31;
+        font-weight: 500;
+      }
+      .tag {
+        display: inline-block;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 8px;
+        letter-spacing: 0.06em;
+        padding: 0 4px;
+        border: 1px solid #d5cdbe;
+        border-radius: 2px;
+        color: #7b7364;
+      }
+      .tag.a {
+        color: #31558f;
+        border-color: #b9c7dd;
+      }
+      .tag.b {
+        color: #93412f;
+        border-color: #d8bcb1;
+      }
+      .tag.c {
+        color: #4f6738;
+        border-color: #c3d2b2;
+      }
+
+      .insights {
+        padding-left: 28px;
+        border-left: 1px solid #d9d3c6;
+      }
+      .insights h3 {
+        font-family: "Songti SC", "SimSun", serif;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+      }
+      .insights ol {
+        margin-top: 12px;
+        list-style: none;
+        counter-reset: ins;
+      }
+      .insights li {
+        position: relative;
+        padding: 0 0 12px 24px;
+        counter-increment: ins;
+        font-size: 10.5px;
+        line-height: 1.68;
+        color: #5f594d;
+      }
+      .insights li::before {
+        content: counter(ins, decimal-leading-zero);
+        position: absolute;
+        left: 0;
+        top: 1px;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 8px;
+        color: #a8452d;
+      }
+      .insights li b {
+        color: #2c2821;
+        font-weight: 600;
+      }
+
+      /* ===== Directions ===== */
+      .directions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        margin-top: 22px;
+      }
+      .dir {
+        background: #fbfaf6;
+        border: 1px solid #ded8cb;
+        display: flex;
+        flex-direction: column;
+      }
+      .dir-top {
+        padding: 18px 18px 14px;
+        border-bottom: 1px solid #e6e0d3;
+      }
+      .dir-kicker {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 8px;
+        letter-spacing: 0.12em;
+        color: #918878;
+      }
+      .dir-kicker .k {
+        width: 18px;
+        height: 18px;
+        display: grid;
+        place-items: center;
+        border-radius: 3px;
+        font-size: 9px;
+        color: #fff;
+      }
+      .dir.a .k {
+        background: #31558f;
+      }
+      .dir.b .k {
+        background: #a8452d;
+      }
+      .dir.c .k {
+        background: #5d723f;
+      }
+      .dir h2 {
+        margin-top: 10px;
+        font-family: "Songti SC", "SimSun", serif;
+        font-size: 23px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: #201d17;
+      }
+      .dir .thesis {
+        margin-top: 5px;
+        font-size: 10px;
+        line-height: 1.7;
+        color: #777061;
+        min-height: 34px;
+      }
+      .dir-shot {
+        padding: 12px;
+        background: #e9e6df;
+        border-bottom: 1px solid #ded8cb;
+      }
+      .frame {
+        border: 1px solid #cfc8ba;
+        background: #fff;
+        box-shadow: 0 6px 18px rgba(40, 35, 26, 0.08);
+      }
+      .frame-bar {
+        height: 15px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        padding: 0 5px;
+        background: #e6e2d9;
+        border-bottom: 1px solid #d5cec1;
+      }
+      .frame-bar i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #b9b1a2;
+      }
+      .frame-bar .url {
+        margin-left: 4px;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 5px;
+        color: #a49b8c;
+        letter-spacing: 0.02em;
+      }
+      .frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .dir-shot .mini {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        margin-top: 7px;
+      }
+      .mini .m {
+        border: 1px solid #d2cbbc;
+        background: #fff;
+      }
+      .mini img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .mini .lbl {
+        height: 14px;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #f2efe7;
+        border-top: 1px solid #e2dccf;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 5.5px;
+        color: #8d8475;
+      }
+      .mini a:hover .lbl {
+        color: #a8452d;
+      }
+      .dir-body {
+        padding: 14px 18px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      .dir-body .block .h {
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 7.5px;
+        letter-spacing: 0.14em;
+        color: #9b9284;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      .dir-body .block p {
+        font-size: 10px;
+        line-height: 1.66;
+        color: #5f594d;
+      }
+      .dir-body .block p b {
+        color: #2c2821;
+        font-weight: 600;
+      }
+      .dir-body .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .dir-body .two .h {
+        font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: 9px;
+        font-weight: 600;
+        color: #3b352c;
+        margin-bottom: 2px;
+      }
+      .dir-body .two .p {
+        font-size: 9.5px;
+        line-height: 1.6;
+        color: #746d60;
+      }
+      .dir-body .cost {
+        margin-top: auto;
+        padding-top: 10px;
+        border-top: 1px solid #e8e2d5;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .cost .bar {
+        display: flex;
+        gap: 2px;
+      }
+      .cost .bar i {
+        width: 11px;
+        height: 3px;
+        background: #dfd8ca;
+      }
+      .cost .bar i.on {
+        background: #a8452d;
+      }
+      .dir.a .cost .bar i.on {
+        background: #31558f;
+      }
+      .dir.c .cost .bar i.on {
+        background: #5d723f;
+      }
+      .cost .t {
+        margin-left: auto;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 8px;
+        color: #8f8779;
+        letter-spacing: 0.03em;
+      }
+      .dir-links {
+        display: flex;
+        gap: 6px;
+        margin-top: 2px;
+      }
+      .dir-links a {
+        flex: 1;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #d9d2c4;
+        font-size: 8.5px;
+        color: #6f6759;
+        letter-spacing: 0.03em;
+      }
+      .dir-links a:hover {
+        border-color: #a8452d;
+        color: #a8452d;
+      }
+
+      /* ===== Compare table ===== */
+      .ctable {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      .ctable th,
+      .ctable td {
+        border-top: 1px solid #ded8cb;
+        padding: 10px 12px;
+        vertical-align: top;
+        text-align: left;
+      }
+      .ctable th {
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 8px;
+        letter-spacing: 0.14em;
+        color: #9b9284;
+        font-weight: 400;
+        text-transform: uppercase;
+      }
+      .ctable td {
+        font-size: 10.5px;
+        line-height: 1.65;
+        color: #5c564a;
+      }
+      .ctable td.dim {
+        width: 118px;
+        font-family: "Songti SC", "SimSun", serif;
+        font-size: 12px;
+        color: #2d2921;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        background: #f7f4ed;
+      }
+      .ctable th.a {
+        color: #31558f;
+      }
+      .ctable th.b {
+        color: #a8452d;
+      }
+      .ctable th.c {
+        color: #5d723f;
+      }
+      .ctable tr:last-child td {
+        border-bottom: 1px solid #ded8cb;
+      }
+
+      /* ===== Recommendation ===== */
+      .reco {
+        margin-top: 26px;
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 34px;
+      }
+      .reco-main {
+        border-top: 1px solid #d9d3c6;
+        padding-top: 16px;
+      }
+      .reco-main p {
+        font-family: "Songti SC", "SimSun", serif;
+        font-size: 14px;
+        line-height: 1.95;
+        color: #4f493e;
+      }
+      .reco-main p + p {
+        margin-top: 10px;
+      }
+      .reco-main b {
+        color: #211e18;
+      }
+      .reco-side {
+        border: 1px solid #ded8cb;
+        background: #fbfaf6;
+        padding: 16px 18px;
+      }
+      .reco-side h4 {
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 8px;
+        letter-spacing: 0.14em;
+        color: #9b9284;
+        text-transform: uppercase;
+      }
+      .reco-side ul {
+        list-style: none;
+        margin-top: 10px;
+      }
+      .reco-side li {
+        position: relative;
+        padding-left: 12px;
+        margin-bottom: 7px;
+        font-size: 10px;
+        line-height: 1.6;
+        color: #615a4e;
+      }
+      .reco-side li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 6px;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: #a8452d;
+      }
+
+      /* ===== Sources / note ===== */
+      .note {
+        margin-top: 28px;
+        padding: 14px 16px;
+        border-left: 2px solid #a8452d;
+        background: #f8f4ea;
+        font-size: 9.5px;
+        line-height: 1.75;
+        color: #6b6456;
+      }
+      .note b {
+        color: #3c362d;
+      }
+      .sources {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 26px;
+      }
+      .sources a {
+        font-size: 9px;
+        color: #857c6e;
+        border-bottom: 1px solid #e3ddd1;
+        padding: 4px 0;
+        display: flex;
+        gap: 6px;
+      }
+      .sources a:hover {
+        color: #a8452d;
+      }
+      .sources a span {
+        font-family: "Cascadia Mono", Consolas, monospace;
+        color: #b0a799;
+        font-size: 8px;
+      }
+      .footer-note {
+        margin-top: 30px;
+        padding-top: 14px;
+        border-top: 1px solid #d9d3c6;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 8px;
+        color: #9a9283;
+        letter-spacing: 0.06em;
+      }
+      .footer-note .grow {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div class="eyebrow">
+          <span class="dot"></span><span>Mochen Writing · UI Redesign</span
+          ><span class="line"></span><span>Dec 2026 · v2</span>
+        </div>
+        <h1>把骨架换掉，<br /><em>而不是再换一层皮。</em></h1>
+        <p class="lede">
+          三套 1440×900 的完整方向：工具流 Console、稿纸 Margin、对开
+          Duet。它们不是配色方案，而是三种不同的信息组织方式——决定作者先看到什么、AI
+          站在哪里、什么东西应该消失。
+        </p>
+        <div class="meta-row">
+          <span class="pill">3 DIRECTIONS</span><span class="pill">9 SCREENS</span
+          ><span class="pill">1:1 · 1440×900</span>
+          <span class="grow"></span>
+          <span>基于 <b>22 款产品</b> 与 <b>2 个内容平台</b> 的调研</span>
+        </div>
+      </header>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-no">01 / RESEARCH</span>
+          <h2 class="sec-title">先看别人怎么组织，而不是怎么上色</h2>
+          <span class="sec-sub">网页 / B站 / 论坛</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="n">22</div>
+            <div class="t">PRODUCTS</div>
+            <div class="d">工具 / 笔记 / 写作 / AI / 中文网文</div>
+          </div>
+          <div class="stat">
+            <div class="n">12</div>
+            <div class="t">VIDEOS</div>
+            <div class="d">B站写作软件测评，最高 52 万播放</div>
+          </div>
+          <div class="stat">
+            <div class="n">0</div>
+            <div class="t">DOUYIN RESULTS</div>
+            <div class="d">搜索被全屏登录墙拦截</div>
+          </div>
+          <div class="stat">
+            <div class="n">5</div>
+            <div class="t">INSIGHTS</div>
+            <div class="d">直接落进三套骨架</div>
+          </div>
+        </div>
+
+        <div class="research-grid">
+          <div class="matrix">
+            <div class="mrow head">
+              <span>GROUP</span><span>PRODUCT</span><span>可借用的骨架</span><span>不照搬</span>
+            </div>
+            <div class="mrow">
+              <span class="g">TOOL</span><span class="p">Linear</span
+              ><span class="b">Chrome 后退、密排列表、键盘优先、用对齐和留白分层</span
+              ><span class="a"><b>A</b> · 侧栏压低对比度</span>
+            </div>
+            <div class="mrow">
+              <span class="g">TOOL</span><span class="p">Vercel</span
+              ><span class="b">单色系统、克制的强调色、边界即层级</span
+              ><span class="a"><b>A</b> · 几乎无卡片</span>
+            </div>
+            <div class="mrow">
+              <span class="g">TOOL</span><span class="p">Raycast / Arc</span
+              ><span class="b">命令栏作为导航、浮动 chrome、全幅画布</span
+              ><span class="a"><b>A3 / C</b> · 浮层与指令台</span>
+            </div>
+            <div class="mrow">
+              <span class="g">TOOL</span><span class="p">Figma</span
+              ><span class="b">画布 + 面板 + 选中态上下文工具条，局部操作浮动出现</span
+              ><span class="a"><b>C</b> · 跨栏浮层</span>
+            </div>
+            <div class="mrow">
+              <span class="g">NOTE</span><span class="p">Notion / 飞书 / 语雀</span
+              ><span class="b">页面节奏、极轻工具栏、正文优先、评论贴边</span
+              ><span class="a"><b>B</b> · 内容即界面</span>
+            </div>
+            <div class="mrow">
+              <span class="g">WRITE</span><span class="p">Scrivener / Ulysses</span
+              ><span class="b">Binder 书稿树、三栏、专注模式、Markdown 手感</span
+              ><span class="a"><b>A/B</b> · 章节树仍保留</span>
+            </div>
+            <div class="mrow">
+              <span class="g">WRITE</span><span class="p">Obsidian / Bear / Craft</span
+              ><span class="b">安静排版、低工具存在感、纸感与留白</span
+              ><span class="a"><b>B</b> · 字号与段距</span>
+            </div>
+            <div class="mrow">
+              <span class="g">AI</span><span class="p">ChatGPT</span
+              ><span class="b">工具调用内联在对话里，可展开结果</span
+              ><span class="a"><b>A</b> · 单行工具轨迹</span>
+            </div>
+            <div class="mrow">
+              <span class="g">AI</span><span class="p">Claude</span
+              ><span class="b">Artifacts：对话与产物同屏，产物可编辑</span
+              ><span class="a"><b>C</b> · 同屏浮层修订</span>
+            </div>
+            <div class="mrow">
+              <span class="g">AI</span><span class="p">Cursor</span
+              ><span class="b">diff 就地接受/拒绝，变更可见可回滚</span
+              ><span class="a"><b>A/C</b> · patch 卡</span>
+            </div>
+            <div class="mrow">
+              <span class="g">CN</span><span class="p">作家助手</span
+              ><span class="b">专业码字、数据统计、全端同步</span
+              ><span class="a"><b>A</b> · 目标与字数</span>
+            </div>
+            <div class="mrow">
+              <span class="g">CN</span><span class="p">墨者 / 橙瓜 / 灯果</span
+              ><span class="b">墨者界面好看、橙瓜功能全、拼字与数据</span
+              ><span class="a"><b>避免</b> · 功能堆叠与系统消息</span>
+            </div>
+            <div class="mrow">
+              <span class="g">CHAT</span><span class="p">豆包 / Kimi</span
+              ><span class="b">对话式入口、长上下文、自然语言指令</span
+              ><span class="a"><b>避免</b> · 只剩聊天框</span>
+            </div>
+          </div>
+
+          <aside class="insights">
+            <h3>五条能落地的结论</h3>
+            <ol>
+              <li>
+                <b>Chrome 必须后退。</b>Linear 把侧栏调暗、Notion
+                隐藏工具栏，都是让“正在写的东西”先被看见。当前界面最大的毛病不是丑，是每一块都在抢注意力。
+              </li>
+              <li>
+                <b>AI 不该只有气泡。</b>ChatGPT 内联工具、Claude 同屏产物、Cursor 就地
+                diff——作者要看到“改了什么”，而不是“它说了什么”。
+              </li>
+              <li>
+                <b>章节树不是原罪，卡片才是。</b>Scrivener/Ulysses
+                的树之所以成立，是因为它密、静、可预测。当前左栏的问题是每层都包了壳。
+              </li>
+              <li>
+                <b>中文码字软件的真实抱怨很具体。</b
+                >橙瓜“功能太多”、墨者“好看但云同步收费”、字数显示挡正文、章节一多要一直滚。这些比“高级感”更重要。
+              </li>
+              <li>
+                <b>三栏不是唯一答案。</b>当 AI
+                成为共同作者，正文与对话的关系需要重新组织：并置、贴边、或者同屏浮层，而不是永远各占一格。
+              </li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-no">02 / DIRECTIONS</span>
+          <h2 class="sec-title">三套骨架，三种写作姿势</h2>
+          <span class="sec-sub">点击任一屏可打开 1:1 原稿</span>
+        </div>
+
+        <div class="directions">
+          <!-- A -->
+          <article class="dir a">
+            <div class="dir-top">
+              <div class="dir-kicker"><span class="k">A</span><span>CONSOLE / 工具流</span></div>
+              <h2>把写作当成一项工程</h2>
+              <div class="thesis">
+                极窄图标轨 + 密排章节表 + 右侧对话轨道。无气泡、无头像、无卡片堆叠；工具调用与 diff
+                像构建日志一样展开。
+              </div>
+            </div>
+            <div class="dir-shot">
+              <a class="frame" href="a/main.html" target="_blank">
+                <div class="frame-bar">
+                  <i></i><i></i><i></i><span class="url">mochen / workspace / chapter-03</span>
+                </div>
+                <img src="screenshots/a-main.png" alt="方向 A 主界面" />
+              </a>
+              <div class="mini">
+                <a class="m" href="a/chat.html" target="_blank"
+                  ><img src="screenshots/a-chat.png" alt="方向 A 多轮对话" />
+                  <div class="lbl"><span>CHAT</span><span>打开 ↗</span></div></a
+                >
+                <a class="m" href="a/dialog.html" target="_blank"
+                  ><img src="screenshots/a-dialog.png" alt="方向 A 命令面板" />
+                  <div class="lbl"><span>⌘K</span><span>打开 ↗</span></div></a
+                >
+              </div>
+            </div>
+            <div class="dir-body">
+              <div class="block">
+                <div class="h">Skeleton</div>
+                <p>
+                  顶部全局栏 + 56px 图标轨 + 236px 大纲 + 正文 + 372px AI 轨道。AI
+                  消息是<b>日志流</b>，提案是 <b>patch</b>，命令面板承担跳转与指令。
+                </p>
+              </div>
+              <div class="two">
+                <div>
+                  <div class="h">适合</div>
+                  <div class="p">
+                    多书并行、强大纲、键盘流、设定密集的作者；需要快速扫读与批处理。
+                  </div>
+                </div>
+                <div>
+                  <div class="h">代价</div>
+                  <div class="p">密度高，中文小字号需谨慎；阅读感弱；首屏信息多，新用户会紧。</div>
+                </div>
+              </div>
+              <div class="cost">
+                <div class="bar">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>
+                </div>
+                <span class="t">实现代价 4/5 · 中高</span>
+              </div>
+              <div class="dir-links">
+                <a href="a/main.html" target="_blank">主界面</a
+                ><a href="a/chat.html" target="_blank">多轮对话</a
+                ><a href="a/dialog.html" target="_blank">对话框</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- B -->
+          <article class="dir b">
+            <div class="dir-top">
+              <div class="dir-kicker"><span class="k">B</span><span>MARGIN / 稿纸</span></div>
+              <h2>让正文成为唯一的主角</h2>
+              <div class="thesis">
+                工具栏几乎消失，书稿目录退成纸色文字，AI
+                变成页边批注。没有面板边界，只有字号、行高、留白和一条细细的批注线。
+              </div>
+            </div>
+            <div class="dir-shot">
+              <a class="frame" href="b/main.html" target="_blank">
+                <div class="frame-bar">
+                  <i></i><i></i><i></i><span class="url">mochen / manuscript / 空棺</span>
+                </div>
+                <img src="screenshots/b-main.png" alt="方向 B 主界面" />
+              </a>
+              <div class="mini">
+                <a class="m" href="b/chat.html" target="_blank"
+                  ><img src="screenshots/b-chat.png" alt="方向 B 多轮批注" />
+                  <div class="lbl"><span>MARGINALIA</span><span>打开 ↗</span></div></a
+                >
+                <a class="m" href="b/dialog.html" target="_blank"
+                  ><img src="screenshots/b-dialog.png" alt="方向 B 引用对话框" />
+                  <div class="lbl"><span>CITE</span><span>打开 ↗</span></div></a
+                >
+              </div>
+            </div>
+            <div class="dir-body">
+              <div class="block">
+                <div class="h">Skeleton</div>
+                <p>
+                  52px 顶栏 + 232px 纸色目录 + 640px 正文 + 316px 页边批注。AI
+                  不抢中线，批注引用原文，修订以“原句 / 改句”贴边呈现。
+                </p>
+              </div>
+              <div class="two">
+                <div>
+                  <div class="h">适合</div>
+                  <div class="p">长时间沉浸、文学性写作、单章打磨；希望 AI 像编辑而不是客服。</div>
+                </div>
+                <div>
+                  <div class="h">代价</div>
+                  <div class="p">功能入口深；窄屏要折叠批注；锚点与引用需要新的数据结构。</div>
+                </div>
+              </div>
+              <div class="cost">
+                <div class="bar">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i>
+                </div>
+                <span class="t">实现代价 3/5 · 中</span>
+              </div>
+              <div class="dir-links">
+                <a href="b/main.html" target="_blank">主界面</a
+                ><a href="b/chat.html" target="_blank">多轮对话</a
+                ><a href="b/dialog.html" target="_blank">对话框</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- C -->
+          <article class="dir c">
+            <div class="dir-top">
+              <div class="dir-kicker"><span class="k">C</span><span>DUET / 对开</span></div>
+              <h2>让对话和正文同屏发生</h2>
+              <div class="thesis">
+                左边是纸，右边是屏；中间没有栏，只有一条缝。修订提案可以横跨两边浮起来，直接指向正在改的那一句。
+              </div>
+            </div>
+            <div class="dir-shot">
+              <a class="frame" href="c/main.html" target="_blank">
+                <div class="frame-bar">
+                  <i></i><i></i><i></i><span class="url">mochen / duet / chapter-03</span>
+                </div>
+                <img src="screenshots/c-main.png" alt="方向 C 主界面" />
+              </a>
+              <div class="mini">
+                <a class="m" href="c/chat.html" target="_blank"
+                  ><img src="screenshots/c-chat.png" alt="方向 C 同屏对话" />
+                  <div class="lbl"><span>DUET CHAT</span><span>打开 ↗</span></div></a
+                >
+                <a class="m" href="c/dialog.html" target="_blank"
+                  ><img src="screenshots/c-dialog.png" alt="方向 C 改写指令台" />
+                  <div class="lbl"><span>COMMAND</span><span>打开 ↗</span></div></a
+                >
+              </div>
+            </div>
+            <div class="dir-body">
+              <div class="block">
+                <div class="h">Skeleton</div>
+                <p>
+                  54px 书脊 + 606px 稿纸 +
+                  右侧深色工作台；玻璃顶栏悬浮。修订浮层跨缝出现，提案与原文、对话同时可见。
+                </p>
+              </div>
+              <div class="two">
+                <div>
+                  <div class="h">适合</div>
+                  <div class="p">
+                    边写边聊、强共创、喜欢同屏对照的作者；也适合做产品差异化演示。
+                  </div>
+                </div>
+                <div>
+                  <div class="h">代价</div>
+                  <div class="p">浮层遮挡、双栏注意力、拖拽与窄屏适配；实现和测试成本最高。</div>
+                </div>
+              </div>
+              <div class="cost">
+                <div class="bar">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i
+                  ><i class="on"></i>
+                </div>
+                <span class="t">实现代价 5/5 · 高</span>
+              </div>
+              <div class="dir-links">
+                <a href="c/main.html" target="_blank">主界面</a
+                ><a href="c/chat.html" target="_blank">多轮对话</a
+                ><a href="c/dialog.html" target="_blank">对话框</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-no">03 / COMPARE</span>
+          <h2 class="sec-title">并排看取舍</h2>
+          <span class="sec-sub">同一本书、同一章、同一轮修改</span>
+        </div>
+        <table class="ctable">
+          <tr>
+            <th></th>
+            <th class="a">A · CONSOLE</th>
+            <th class="b">B · MARGIN</th>
+            <th class="c">C · DUET</th>
+          </tr>
+          <tr>
+            <td class="dim">第一眼</td>
+            <td>信息密度、专业感、像开发工具</td>
+            <td>一张稿纸、安静、像出版物</td>
+            <td>左右对开、冲突感、像工作台</td>
+          </tr>
+          <tr>
+            <td class="dim">AI 的位置</td>
+            <td>右侧固定轨道，可切到独立对话工作台</td>
+            <td>页边批注，永远贴着原文</td>
+            <td>右侧深色工作台，与正文同权</td>
+          </tr>
+          <tr>
+            <td class="dim">修订呈现</td>
+            <td>单行工具轨迹 + patch diff + 应用按钮</td>
+            <td>“原句 / 改句”贴边，像编辑校样</td>
+            <td>跨缝浮层，直接指向划线句</td>
+          </tr>
+          <tr>
+            <td class="dim">写作注意力</td>
+            <td>强在扫读与调度，弱在沉浸</td>
+            <td>最强，正文几乎独占视觉</td>
+            <td>强在对照，弱在抗打扰</td>
+          </tr>
+          <tr>
+            <td class="dim">功能可发现性</td>
+            <td>最高，所有入口外露</td>
+            <td>最低，靠选中文本与快捷键</td>
+            <td>中，靠浮层与指令台</td>
+          </tr>
+          <tr>
+            <td class="dim">实现代价</td>
+            <td>中高：容器与消息模型重写</td>
+            <td>中：排版、锚点、引用</td>
+            <td>高：双栏、浮层、拖拽、响应式</td>
+          </tr>
+          <tr>
+            <td class="dim">风险</td>
+            <td>中文小字与冷感；容易像后台</td>
+            <td>功能藏太深；窄屏体验下降</td>
+            <td>遮挡与注意力分散；容易变 demo</td>
+          </tr>
+          <tr>
+            <td class="dim">适合的写作习惯</td>
+            <td>大纲先行、多线并行、键盘流</td>
+            <td>长时间沉浸、逐章打磨、文学向</td>
+            <td>边写边聊、强共创、愿意学习新交互</td>
+          </tr>
+        </table>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-no">04 / RECOMMENDATION</span>
+          <h2 class="sec-title">如果只能选一套</h2>
+          <span class="sec-sub">设计建议，不动代码</span>
+        </div>
+        <div class="reco">
+          <div class="reco-main">
+            <p><b>默认写作态选 B，专业工作台吸收 A，差异化实验留给 C。</b></p>
+            <p>
+              B 解决的是当前产品最根本的问题：三栏各自为政、每块都在说话。它把正文重新变成主角，AI
+              退到页边，但仍然随时可见。对于“写作软件”，这比任何工具感都更接近用户真正待得久的状态。
+            </p>
+            <p>
+              A 的价值在于“重度作者的调度台”。不必成为默认首页，可以做成一个
+              <b>工作台视图</b>：密排章节、工具轨迹、变更面板，给需要批处理和强控制的用户。
+            </p>
+            <p>
+              C
+              是产品记忆点。<b>跨缝修订浮层</b>是这套方案里最有辨识度的一件事，但它不适合做唯一形态。建议先以“同屏模式”或“修订模式”出现，验证遮挡、窄屏与学习成本，再决定是否扩大。
+            </p>
+          </div>
+          <aside class="reco-side">
+            <h4>落地顺序建议</h4>
+            <ul>
+              <li>先做 B 的默认写作态：正文排版、纸色目录、页边批注。</li>
+              <li>把 A 的工具轨迹与 patch 组件复用到 B 的批注里，保证“改了哪里”始终可见。</li>
+              <li>把 C 的跨缝浮层做成 B 的“修订模式”，而不是另起一套产品。</li>
+              <li>三套共用同一套 AI 消息模型：text / tool / patch / choice，避免每套重写。</li>
+              <li>优先解决真实抱怨：字数不挡正文、长章节可快速定位、功能不堆叠。</li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-no">05 / EVIDENCE</span>
+          <h2 class="sec-title">调研口径与限制</h2>
+          <span class="sec-sub">可复核</span>
+        </div>
+        <div class="note">
+          <b>抖音为什么没抓到：</b>用本机浏览器打开抖音 Web 搜索「写作软件
+          界面」，当前自动化浏览器<b>没有继承本机浏览器的抖音登录态</b>，页面立即弹出全屏登录墙（“登录后即可搜索更多精彩视频”）。移除弹窗后，搜索区只显示加载动画；DOM
+          内 0 个 <span class="mono">/video/</span> 链接，正文仅 59 个字符，等待 5
+          秒仍无结果。<b>未登录状态下无法获取任何视频标题、作者、点赞或评论。</b>因此改用 B
+          站补充：搜索页正常返回 99+ 视频，抓到 12 条；《【潘谈】小说码字软件，网文新人必看！》37.5
+          万播放，《写小说成神必备！你需要的写作软件都在这》52 万播放。B 站评论区需要登录，API 返回
+          -352，未获取评论原话；中文用户观点改由晋江论坛与知乎公开帖补足。
+        </div>
+        <div class="sources">
+          <a href="https://linear.app/blog/how-we-redesigned-the-linear-ui" target="_blank"
+            ><span>01</span>Linear · How we redesigned the Linear UI</a
+          >
+          <a href="https://www.notion.com/blog/updating-the-design-of-notion-pages" target="_blank"
+            ><span>02</span>Notion · Updating the design of Notion pages</a
+          >
+          <a href="https://www.raycast.com/blog/launch-week-summary" target="_blank"
+            ><span>03</span>Raycast · Launch Week / Action Bar</a
+          >
+          <a
+            href="https://support.claude.com/en/articles/9487310-what-are-artifacts-and-how-do-i-use-them"
+            target="_blank"
+            ><span>04</span>Claude · Artifacts 同屏产物</a
+          >
+          <a href="https://www.bilibili.com/video/BV1PL411D7kd/" target="_blank"
+            ><span>05</span>B站 · 【潘谈】小说码字软件，网文新人必看</a
+          >
+          <a
+            href="https://search.bilibili.com/all?keyword=%E5%86%99%E4%BD%9C%E8%BD%AF%E4%BB%B6%20%E7%95%8C%E9%9D%A2"
+            target="_blank"
+            ><span>06</span>B站 · 「写作软件 界面」搜索结果</a
+          >
+          <a href="https://bbs.jjwxc.net/showmsg.php?board=17&amp;id=1290305" target="_blank"
+            ><span>07</span>晋江论坛 · 码字软件优缺点讨论</a
+          >
+          <a
+            href="https://bbs.jjwxc.net/showmsg.php?board=3&amp;boardpagemsg=38487&amp;id=2495033"
+            target="_blank"
+            ><span>08</span>晋江论坛 · 墨者 / 橙瓜 / 灯果使用反馈</a
+          >
+        </div>
+      </section>
+
+      <div class="footer-note">
+        <span>MOCHEN WRITING · UI REDESIGN</span><span>·</span
+        ><span>9 screens · 1440 × 900 · 1:1</span><span class="grow"></span
+        ><span>设计稿，未改动 apps/ 源码</span>
+      </div>
+    </div>
+  </body>
+</html>
