@@ -88,19 +88,20 @@ describe("defaultPromptFor · 拼装", () => {
     expect(text).not.toContain("别让连续几句一样长");
   });
 
-  it("结构级去味常驻（2026-10-16 融合技能库三条去味技能）", () => {
+  it("结构级去味归审稿档（2026-10-16 融合技能库三条去味技能 · 2026-12-04 ① 分档）", () => {
     const text = defaultPromptFor({
       title: "雾港",
-      stageName: "正文",
+      stageName: "修订",
       chapter: CHAPTER,
       permissionLabel: "全开",
       workModeLabel: "直接动手",
-      profile: defaultProfile(),
+      profile: findProfile("reviewer")!,
       context: NO_CONTEXT,
       webSearchEnabled: false
     });
     // 这几条是从技能库「把 AI 腔一条条挑掉」「改 AI 味先判删」「别替读者下结论」里合出来的，
-    // 原先是「用户挂入才生效」的技能文本；现在折进常驻约束，正文每一轮都吃到。
+    // 原先是「用户挂入才生效」的技能文本；2026-12-04 ① 后归 revise 档——它是改稿清单，
+    // 不再是写作期常驻；这里用审稿档案装配才拿得到。
     expect(text).toContain("否定排比");
     expect(text).toContain("不是A，是B");
     expect(text).toContain("章末");
@@ -215,14 +216,14 @@ describe("defaultPromptFor · 拼装", () => {
     );
   });
 
-  it("用笔处置常驻（2026-10-20）：报告称「技能库已有对应文本、接常驻即可」，实测前提不成立，本段是新写两条成法", () => {
+  it("用笔处置归审稿档（2026-10-20 · 2026-12-04 ① 分档）：报告称「技能库已有对应文本、接常驻即可」，实测前提不成立，本段是新写两条成法", () => {
     const text = defaultPromptFor({
       title: "雾港",
-      stageName: "正文",
+      stageName: "修订",
       chapter: CHAPTER,
       permissionLabel: "全开",
       workModeLabel: "直接动手",
-      profile: defaultProfile(),
+      profile: findProfile("reviewer")!,
       context: NO_CONTEXT,
       webSearchEnabled: false
     });

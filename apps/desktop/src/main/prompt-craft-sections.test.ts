@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultProfile, type DocRef } from "@mochen/contracts";
+import { findProfile, type DocRef } from "@mochen/contracts";
 // 七段从**真身**（prompt-craft.ts）引：这里守的是那几张正文，不是装配层的转出。
 // defaultPromptFor 仍从装配层引——作用域前言要在一份真的系统提示里数出现次数。
 import { defaultPromptFor } from "./prompt-assembly.js";
@@ -11,7 +11,7 @@ import {
   HUMAN_DIALOGUE_INSTRUCTION,
   NARRATIVE_CRAFT_INSTRUCTION,
   QUALITY_INSTRUCTION,
-  WRITING_CRAFT_LEAD
+  REVISION_CRAFT_LEAD
 } from "./prompt-craft.js";
 
 /**
@@ -119,9 +119,11 @@ describe("写正文七段 · 同一件事只说一处", () => {
     expect(NARRATIVE_CRAFT_INSTRUCTION).not.toContain("用短句");
   });
 
-  it("详略的「展」只归用笔处置，人性化创作只留一句交叉引用", () => {
+  it("详略的「展」只归用笔处置，人性化创作自足不跨档引用", () => {
     expect(HUMAN_CRAFT_INSTRUCTION).not.toContain("多写两拍");
-    expect(HUMAN_CRAFT_INSTRUCTION).toContain("「用笔处置」第 1 条");
+    // 2026-12-04 ①：用笔处置搬到 revise 档，write 档里这句引用会指不到，改自足说法。
+    expect(HUMAN_CRAFT_INSTRUCTION).not.toContain("「用笔处置」第 1 条");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("该详该略自己拿捏");
     expect(DETAIL_AND_BEAT_INSTRUCTION).toContain("多写两拍");
   });
 
@@ -187,27 +189,22 @@ describe("写正文七段 · 作用域只说一次", () => {
     }
   });
 
-  it("公共前言恰好出现一次，且在七段之前", () => {
+  it("改稿前言恰好出现一次，且在七段之前", () => {
+    // 2026-12-04 ① 分档后主笔拿到的是 WRITE_CRAFT_LEAD，七段全量只有审稿拿得到；
+    // 这一族守卫守的是七段形态，所以用 reviewer 装配才能数到旧的那枚公共前言。
     const text = defaultPromptFor({
       title: "雾港",
-      stageName: "正文",
+      stageName: "修订",
       chapter: { relPath: "chapters/01-开局.md", kind: "chapter", title: "开局" } as DocRef,
       permissionLabel: "全开",
       workModeLabel: "直接动手",
-      profile: defaultProfile(),
+      profile: findProfile("reviewer")!,
       context: { items: [], chars: 0, approxTokens: 0 },
       webSearchEnabled: false
     });
-    expect(text.split(WRITING_CRAFT_LEAD).length - 1).toBe(1);
-    expect(text.indexOf(WRITING_CRAFT_LEAD)).toBeLessThan(text.indexOf(AI_FLAVOR_INSTRUCTION));
-    expect(text.indexOf(WRITING_CRAFT_LEAD)).toBeLessThan(text.indexOf(QUALITY_INSTRUCTION));
-    // 前言必须把边界说清：写正文时过，别的时候不必套。少了后半句，它只是又一句口头话。
-    expect(WRITING_CRAFT_LEAD).toContain("不必套");
-    // 先写后改（2026-12-04）：不能一边写一边逐条对照——那样出来的是按清单填的工整稿；
-    // 改稿也只挑最刺眼的，不逐条修满——每条都改到，等于把毛边全磨平。
-    expect(WRITING_CRAFT_LEAD).toContain("先让场景自然发生");
-    expect(WRITING_CRAFT_LEAD).toContain("写完挑最刺眼的改");
-    expect(WRITING_CRAFT_LEAD).not.toContain("逐条改");
+    expect(text.split(REVISION_CRAFT_LEAD).length - 1).toBe(1);
+    expect(text.indexOf(REVISION_CRAFT_LEAD)).toBeLessThan(text.indexOf(AI_FLAVOR_INSTRUCTION));
+    expect(text.indexOf(REVISION_CRAFT_LEAD)).toBeLessThan(text.indexOf(QUALITY_INSTRUCTION));
   });
 
   it("聊天那半句留在对话口径里，文风段只管正文", () => {
@@ -232,7 +229,9 @@ describe("写正文七段 · 交叉引用都指得到", () => {
   }));
 
   it("守卫自己不许空转：七段里确实有几处编号引用", () => {
-    expect(refs.length).toBeGreaterThanOrEqual(3);
+    // 2026-12-04 ①：C-4 删掉人性化创作第 3 条的跨档引用后剩两处（细腻度→对话写法、
+    // 结构级去味→用笔处置），两处都在同一档里，仍够守卫不空转。
+    expect(refs.length).toBeGreaterThanOrEqual(2);
   });
 
   it("每一处引用的段名都真的是一段", () => {

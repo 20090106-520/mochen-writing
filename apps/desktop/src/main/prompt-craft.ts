@@ -1,4 +1,4 @@
-import { aiFlavorPromptList } from "@mochen/contracts";
+import { aiFlavorPromptList, type AgentProfile } from "@mochen/contracts";
 
 /**
  * 写正文那七段（2026-11-12 从 prompt-assembly.ts 拆出）。
@@ -30,6 +30,42 @@ import { aiFlavorPromptList } from "@mochen/contracts";
 export const WRITING_CRAFT_LEAD =
   "下面几段是**写小说正文**的规矩：写进 chapters/ 的稿子，先让场景自然发生，写完挑最刺眼的改；" +
   "跟用户说话、整理设定、列大纲时不必套它们（说话另照「对话回复口径」）。";
+
+/* ────────────────── 三档前言与写档例外（2026-12-04 ①） ────────────────── */
+
+/**
+ * 写这一档的前言（2026-12-04 ①）。旧前言留在 `WRITING_CRAFT_LEAD` 里兼容老调用方，
+ * 默认装配改用这一枚：三句说清「先写、写完只挑最刺眼的、逐条核是审稿那一遍的事」。
+ * 仍保留旧前言末尾的作用域边界——跟用户说话、整理设定、列大纲时不套这套规矩。
+ */
+export const WRITE_CRAFT_LEAD =
+  "下面几段是**写小说正文**的规矩：写进 chapters/ 的稿子，先从场景里自然写出来；" +
+  "写完自己只挑最刺眼的一两处改；逐条核、逐条改是「审稿」那一遍的事，不在这轮。" +
+  "跟用户说话、整理设定、列大纲时不必套它们（说话另照「对话回复口径」）。";
+
+/**
+ * 写档闸线（2026-12-04 ①）：一行四条上限，**不给解释、不给例句**。
+ *
+ * 【为什么必须留在写档】`aiFlavorGate` 在写盘那一刻真会拦（破折号、明喻、贴引号「说」、
+ * 复读句、升华对偶）。主笔不知道线在哪，就会写完被拦、重写，代价比多念一行字大得多。
+ * 四条数字照抄七段与验收表的既有口径（不新编数）；「不用边写边数，写完扫一眼」是说给
+ * 模型的行为指令——知道线在哪≠边写边对表。
+ */
+export const WRITE_GATE_LINE =
+  "写盘闸线（四条上限）：破折号一章最多 3 处；明喻最多 3 处；贴引号的「××说／说道」最多 3 处；" +
+  "复读句（同一句 12 字以上）最多 2 次。不用边写边数，写完扫一眼。";
+
+/** 章末三禁回流写档的一句（2026-12-04 ①）：章尾是读者最后一眼，二十来字换掉最大的观感损失。 */
+export const WRITE_ENDING_FLOOR =
+  "章末三禁回流一句：别写总结性感悟、升华式感叹、伏笔式预告；章尾停在本章已经建立起来的那一拍上。";
+
+/**
+ * 改这一档的前言（2026-12-04 ①）。这一轮不写新稿，清单只用于判断「这一处该不该改」——
+ * 逐条修满等于把毛边全磨平，那正是清单当写作标准用的样子（任务书验收：第二遍只动三五处）。
+ */
+export const REVISION_CRAFT_LEAD =
+  "这一轮不写新稿，只挑最刺眼的改：下面几段是改稿时的对照清单，" +
+  "逐条对照只用来判断「这一处该不该改」，不是把每条都改到——每条都改到，等于把毛边全磨平。";
 
 /**
  * 文风硬约束（2026-10-10）：去 AI 味的生成端控制。
@@ -153,7 +189,7 @@ export const QUALITY_INSTRUCTION =
  * 第 1 条「心理靠演不靠说」与它不冲突：那条管**怎么把情绪写出来**，这条管**能写谁的**。
  * 与扫描端无关：判断越界要读整章、还得知道谁在第几章知道什么，正则扫不动，按同一取舍只进生成端。
  * 腾位置的办法见 `DE_AI_FLAVOR_STRUCTURE_INSTRUCTION` 头注释（⑧⑨ 并条）与 `HUMAN_CRAFT_INSTRUCTION`
- * 第 3 条末尾（详略三测改为交叉引用）。
+ * 第 3 条末尾（详略三测归用笔处置，2026-12-04 ① 后写档不再跨档引用）。
  */
 export const NARRATIVE_CRAFT_INSTRUCTION =
   "叙事手法要求：\n" +
@@ -212,7 +248,7 @@ export const HUMAN_CRAFT_INSTRUCTION =
   "3. 细节选得准、留得少：一段留一到两个**能承担意义**的细节（透出人物、关系或冲突的）就够；" +
   "其余可以是无意义的质感，但别堆——堆细节跟堆形容词一样是机器味。同一个物件可以反复出现，但每次要变" +
   "（茶盏、茶渍、碎盏）——那是回响，不是复读。" +
-  "详略按「用笔处置」第 1 条；该省的直接跳（走路、掏钱、开门这些读者能推出来的过程）。\n" +
+  "该详该略自己拿捏：该省的直接跳（走路、掏钱、开门这些读者能推出来的过程）。\n" +
   "4. 句子跟着情绪走：紧张处用短句、断句、动作句，舒缓处才用长句——不是随机错落，是跟着情绪；" +
   "词要长在人物身上（码头工说「缆绳」不叫「绳索」）；" +
   "也不必句句漂亮——真人写的也有平句、笨句、毛边，通篇精雕反而露机器味。";
@@ -281,3 +317,43 @@ export const DETAIL_AND_BEAT_INSTRUCTION =
   "一个具体的动作、一句话、一件没接完的物件，而且它得让处境、关系或读者的悬念动一下。" +
   "不在章尾开新线（抛一个前文没提过的悬念、冒出一个没出现过的人）——那是把线头挂在结尾，不是收束；" +
   "也别把这一拍写成总结或感叹（章末四禁另外管这个）。写不到就回头改。";
+
+/**
+ * 三档分派的**唯一真身**（2026-12-04 ①）：按档案的 `craftTier` 决定这一轮念哪几段。
+ *
+ * 【按语句类型分，不是按七段砍一半】`write` 给方法与正向写法（四段主体 + 文风词表），
+ * `revise` 给禁令与验收上限（结构级去味 + 用笔处置全量）；`none` 一段不给——世界 / 总编 /
+ * 角色不写正文，此前每轮白扛三千七百字。
+ * 【写档两处例外】词表整份留着（禁的是词，不是配额，最便宜的写作期约束）；
+ * 闸线只留数字、章末三禁只回流一句——`aiFlavorGate` 真会拦，主笔不知道线在哪会写完被拦。
+ * 【顺序】沿用旧装配顺序（文风 → 结构 → 细腻 → 叙事 → 人性 → 对话 → 用笔），写档缺的两段自然跳过。
+ * 【为什么是查表不是 id 判断】档案表是纯配置，加第七枚档案只改 `agent-profile.ts`。
+ */
+export function craftSectionsFor(tier: AgentProfile["craftTier"]): string[] {
+  switch (tier) {
+    case "none":
+      return [];
+    case "write":
+      return [
+        WRITE_CRAFT_LEAD,
+        AI_FLAVOR_INSTRUCTION,
+        WRITE_GATE_LINE,
+        QUALITY_INSTRUCTION,
+        NARRATIVE_CRAFT_INSTRUCTION,
+        HUMAN_CRAFT_INSTRUCTION,
+        HUMAN_DIALOGUE_INSTRUCTION,
+        WRITE_ENDING_FLOOR
+      ];
+    case "revise":
+      return [
+        REVISION_CRAFT_LEAD,
+        AI_FLAVOR_INSTRUCTION,
+        DE_AI_FLAVOR_STRUCTURE_INSTRUCTION,
+        QUALITY_INSTRUCTION,
+        NARRATIVE_CRAFT_INSTRUCTION,
+        HUMAN_CRAFT_INSTRUCTION,
+        HUMAN_DIALOGUE_INSTRUCTION,
+        DETAIL_AND_BEAT_INSTRUCTION
+      ];
+  }
+}

@@ -99,6 +99,8 @@ export interface AgentProfile {
   readonly tools: readonly AgentToolName[];
   readonly context: ContextScope;
   readonly writeScope: WriteScope;
+  /** 这一枚档案吃哪一档写作规矩（2026-12-04 ①）：none 不给 / write 只给方法 / revise 给全量清单。 */
+  readonly craftTier: "none" | "write" | "revise";
 }
 
 const READ_TOOLS = [
@@ -139,7 +141,8 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       worldbuilding: true,
       pinned: true
     },
-    writeScope: { kind: "kinds", kinds: ["material", "outline"] }
+    writeScope: { kind: "kinds", kinds: ["material", "outline"] },
+    craftTier: "none"
   },
   {
     id: "chief-editor",
@@ -157,7 +160,8 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       worldbuilding: true,
       pinned: true
     },
-    writeScope: { kind: "kinds", kinds: ["outline", "plot"] }
+    writeScope: { kind: "kinds", kinds: ["outline", "plot"] },
+    craftTier: "none"
   },
   {
     id: "character",
@@ -175,7 +179,8 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       worldbuilding: true,
       pinned: true
     },
-    writeScope: { kind: "kinds", kinds: ["character"] }
+    writeScope: { kind: "kinds", kinds: ["character"] },
+    craftTier: "none"
   },
   {
     id: "lead-writer",
@@ -193,7 +198,8 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       worldbuilding: false,
       pinned: true
     },
-    writeScope: { kind: "current-chapter" }
+    writeScope: { kind: "current-chapter" },
+    craftTier: "write"
   },
   {
     id: "continuer",
@@ -213,7 +219,8 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       worldbuilding: false,
       pinned: true
     },
-    writeScope: { kind: "current-chapter", appendOnly: true }
+    writeScope: { kind: "current-chapter", appendOnly: true },
+    craftTier: "write"
   },
   {
     id: "reviewer",
@@ -232,7 +239,8 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       pinned: true
     },
     // 审稿只批注：write_doc 不在 tools 里，写入范围也归零
-    writeScope: { kind: "none" }
+    writeScope: { kind: "none" },
+    craftTier: "revise"
   }
 ];
 

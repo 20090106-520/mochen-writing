@@ -33,7 +33,8 @@ import {
   HUMAN_DIALOGUE_INSTRUCTION,
   NARRATIVE_CRAFT_INSTRUCTION,
   QUALITY_INSTRUCTION,
-  WRITING_CRAFT_LEAD
+  WRITING_CRAFT_LEAD,
+  craftSectionsFor
 } from "./prompt-craft.js";
 // 感官通道读数（2026-11-16 拆到 prompt-sense-channels.ts，理由见那边的文件头）。
 import { senseChannelSentence } from "./prompt-sense-channels.js";
@@ -591,26 +592,10 @@ export function defaultPromptFor(context: PromptContext): string {
     // 对话回复口径（2026-11-10）：排在这里而不是文风那几段中间——先定「怎么跟人说话」，
     // 再定「怎么写小说」。放后面会被七八段写作约束淹没，模型照着写正文的架势回话。
     DIALOGUE_REPLY_INSTRUCTION,
-    // 写正文那几段的公共前言（2026-11-12）：一句说清「下面这些只管写进 chapters/ 的稿子」。
-    // 原先这句话在五个段头各写一遍（「（写小说正文时遵守）」），仍没说清「那聊天时呢」。
-    WRITING_CRAFT_LEAD,
-    // 文风硬约束（2026-10-10）：去 AI 味，词表与体检同源。
-    AI_FLAVOR_INSTRUCTION,
-    // 结构级去味（2026-10-16）：词库管词与句，这一段管结构——融合技能库三条去味技能，常驻。
-    DE_AI_FLAVOR_STRUCTURE_INSTRUCTION,
-    // 细腻度段（三段）：去味之外教它怎么写好——五感、具体名词、对话节拍、续写衔接。
-    QUALITY_INSTRUCTION,
-    // 叙事手法（2026-10-18）：补心理/动作/环境/换场/节奏五样展开方式——治「潦草、跳、没描写」。
-    NARRATIVE_CRAFT_INSTRUCTION,
-    // 人性化创作（2026-10-18 二段）：补片段内容/逻辑思维/细节把控/语言表达四个**正向**维度——
-    // 前四段九成是禁止清单（管下限），这一段给方法（提上限）。
-    HUMAN_CRAFT_INSTRUCTION,
-    // 对话写法（2026-10-19 三段）：四稿实测拉满人工创作特征的那三条（标签上限／闲话跑题／
-    // 说错改口）＋段落打散。排在人性和创作那段之后，不抢已有五段的次序。
-    HUMAN_DIALOGUE_INSTRUCTION,
-    // 用笔处置（2026-10-20 五段）：补“用笔层”的两条处置动作——详略三测（删／压／展，折进技能库
-    // `deslop-structure` 的删除优先＋电报体自检）与章末最后一拍（正向，与同段的“章末四禁”互补）。
-    DETAIL_AND_BEAT_INSTRUCTION,
+    // 写作规矩按档案分两遍（2026-12-04 ①）：写档只给方法与闸线，改档才给全量清单，
+    // 世界 / 总编 / 角色一段不给。分档真身在 prompt-craft.ts 的 craftSectionsFor，
+    // 这里只按档案的 craftTier 接进来——不加 `profile.id === "..."` 这类判断。
+    ...craftSectionsFor(context.profile.craftTier),
     // 本书套话回流（三段）：这一轮上下文里已用滥的写法点名避开。没命中就不加这段。
     ...(bookFlavor === "" ? [] : [bookFlavor]),
     // 各章开头防套路（四段）：已有起手式点名摆出，新内容换进法。少于两章不加。
