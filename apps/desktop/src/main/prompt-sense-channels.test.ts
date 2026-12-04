@@ -45,6 +45,7 @@ describe("感官通道读数（2026-10-21 十段：五通道每千字密度，�
     expect(text).toContain("本书感官通道读数");
     expect(text).toContain("视觉 210.5");
     expect(text).toContain("听觉 105.3");
+    expect(text).not.toContain("一章挑两三处");
   });
 
   it("五枚恒定全列：零命中也写 0.0，不按大小裁剪、不排序", () => {

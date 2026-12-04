@@ -149,6 +149,37 @@ describe("写正文七段 · 同一件事只说一处", () => {
   });
 });
 
+describe("写正文七段 · 配额不许平均发", () => {
+  it("感官、场次、闲话都不按章摊派，也不按每场发", () => {
+    // 2026-12-04：这些「每场/每段都…」的配额，单看是质量要求，合起来就是清单：
+    // 每场两种感官、每场一个转折、每场对话都塞闲话——模型照做，整章均匀得像表格。
+    // 人写长篇是挑着写的：有的场浓、有的场淡，有的对话全是正事；也不按「一章几处」摊。
+    expect(QUALITY_INSTRUCTION).toContain("不必按章摊派");
+    expect(QUALITY_INSTRUCTION).not.toContain("一章挑两三处");
+    expect(QUALITY_INSTRUCTION).not.toContain("每场戏至少");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("要紧的场次都要有事发生");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("过场可以不翻盘");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("连着几场都不翻");
+    expect(HUMAN_CRAFT_INSTRUCTION).not.toContain("每场戏都要有事发生");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("无意义的质感");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("无关紧要的日子可以一句跳");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("可以硬切");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("不必每章排一遍快慢表");
+    expect(DE_AI_FLAVOR_STRUCTURE_INSTRUCTION).toContain("天气、环境也可起手");
+    expect(DE_AI_FLAVOR_STRUCTURE_INSTRUCTION).not.toContain("开篇不写天气");
+    expect(DETAIL_AND_BEAT_INSTRUCTION).toContain("不必逐段过");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("但不必每场都塞");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("也不必按章摊派");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).not.toContain("一章挑一两场");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).not.toContain("一场对话里至少");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("段落长度跟着内容走");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).not.toContain("长段短段交替");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("也可以只写「他说」");
+    expect(QUALITY_INSTRUCTION).toContain("不必句句绕");
+    expect(DETAIL_AND_BEAT_INSTRUCTION).toContain("写时不必逐条套");
+  });
+});
+
 describe("写正文七段 · 作用域只说一次", () => {
   it("段头不再各带一个「（写小说正文时遵守）」", () => {
     for (const [name, text] of Object.entries(SECTIONS)) {
@@ -172,6 +203,11 @@ describe("写正文七段 · 作用域只说一次", () => {
     expect(text.indexOf(WRITING_CRAFT_LEAD)).toBeLessThan(text.indexOf(QUALITY_INSTRUCTION));
     // 前言必须把边界说清：写正文时过，别的时候不必套。少了后半句，它只是又一句口头话。
     expect(WRITING_CRAFT_LEAD).toContain("不必套");
+    // 先写后改（2026-12-04）：不能一边写一边逐条对照——那样出来的是按清单填的工整稿；
+    // 改稿也只挑最刺眼的，不逐条修满——每条都改到，等于把毛边全磨平。
+    expect(WRITING_CRAFT_LEAD).toContain("先让场景自然发生");
+    expect(WRITING_CRAFT_LEAD).toContain("写完挑最刺眼的改");
+    expect(WRITING_CRAFT_LEAD).not.toContain("逐条改");
   });
 
   it("聊天那半句留在对话口径里，文风段只管正文", () => {
@@ -226,9 +262,9 @@ describe("写正文七段 · 字数预算", () => {
     }
   });
 
-  it("七段合计不超过 3800 字（2026-11-12 实测 3786）", () => {
-    // 3774 → 3786 是「并三条泛话、补一条视角」之后的净账：加进来的第 6 条「视角」163 字，
-    // 靠删重复腾出 151 字。以后再加规矩，仍得先删旧的——这条预算就是那根尺。
+  it("七段合计不超过 3800 字（2026-12-04 拆配额后仍在 3700 多）", () => {
+    // 3774 → 3786 是「并三条泛话、补一条视角」之后的净账；2026-12-04 拆平均配额后
+    // 停在 3700 多字，仍没靠扩容解决。以后再加规矩，还是得先删旧的——这条预算就是那根尺。
     const total = Object.values(SECTIONS).reduce((sum, text) => sum + [...text].length, 0);
     expect(total).toBeLessThanOrEqual(BUDGET_TOTAL);
   });

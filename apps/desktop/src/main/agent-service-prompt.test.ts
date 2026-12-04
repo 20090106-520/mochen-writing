@@ -112,6 +112,7 @@ describe("defaultPromptFor · 拼装", () => {
     // 2026-10-16 §一百零八：核对话技能（dialogue-voice）时补的两条未覆盖方法——
     // 「给每人定一句他绝不会说的话」的忌讳法，与「别靠语气词凑区别」这条纠偏。
     expect(text).toContain("他绝不会说");
+    expect(text).toContain("写完再拿去对");
     expect(text).toContain("语气词");
   });
 
@@ -128,13 +129,14 @@ describe("defaultPromptFor · 拼装", () => {
     });
     // ① 心理靠演不靠说（给情绪命名即违规）
     expect(text).toContain("别给情绪命名");
-    // ② 动作拆节拍
-    expect(text).toContain("拆成 2–4 个");
+    expect(text).toContain("不必凑成三拍");
     // ③ 环境映心情 + 点名禁空泛环境套话（与扫描端新词同批）
     expect(text).toContain("夜色深沉");
     expect(text).toContain("寒风刺骨");
-    // ④ 换场要有过渡锚
+    // ④ 换场可以硬切，但切过去第一句要交代在哪、什么时候（不要求每场都写锚）
     expect(text).toContain("过渡锚");
+    expect(text).toContain("可以硬切");
+    expect(text).toContain("别让读者迷路");
     // ⑤ 快慢要分
     expect(text).toContain("通篇一个速度");
   });
@@ -156,15 +158,27 @@ describe("defaultPromptFor · 拼装", () => {
     expect(text).toContain("人性化创作");
     // ① 逻辑思维：动机要推得出来、上一场的结果要带进下一场
     expect(text).toContain("他此刻想要什么、怕什么");
+    expect(text).toContain("人物做决定时");
     expect(text).toContain("上一场的结果");
-    // ② 片段内容：动笔前先定这一场的「那件事」，并禁概述式推进
-    expect(text).toContain("每场戏都要有事发生");
+    // ② 片段内容：一场戏得有一件「那件事」，并禁概述式推进。
+    // 2026-12-04：从「每场戏都要有事发生」改成「要紧的场次」——场场都翻盘，
+    // 一章读起来像赶进度；过场允许不翻盘，才是长篇的呼吸。
+    expect(text).toContain("要紧的场次都要有事发生");
+    expect(text).toContain("一场戏得有一件「那件事」");
+    expect(text).toContain("过场可以不翻盘");
     expect(text).toContain("概述式推进");
+    expect(text).toContain("无关紧要的日子可以一句跳");
     // ③ 细节把控：与 QUALITY 的「写具体」分工不同——那条管写什么，这条管**留哪些、删哪些**
+    // 2026-12-04：不再要求「每个细节都承担意义」——那会把整段写成谜语；允许无意义的质感，只禁堆。
     expect(text).toContain("细节选得准、留得少");
+    expect(text).toContain("无意义的质感");
     // ④ 语言表达（正向）：长短跟着情绪走，且允许毛边（真人写的有平句有笨句）
     expect(text).toContain("句子跟着情绪走");
     expect(text).toContain("毛边");
+    // ⑤ 反工整（2026-12-04）：允许一句不推进事的闲笔、一场只加气味的过场——
+    // 每段都完整、每个细节都有用，是「按清单写」的机器味，不是人味。
+    expect(text).toContain("一句不推进事的闲笔");
+    expect(text).toContain("一场只加气味的过场");
   });
 
   it("对话写法常驻（2026-10-19 三段）：四稿实测把人工创作特征从 59% 拉到 100% 的那三条", () => {
@@ -182,14 +196,20 @@ describe("defaultPromptFor · 拼装", () => {
     // 59.15% 跳到 100%——但此前它们只写在临时改的那版文案里，**一条都没落进仓**，
     // 重开应用用默认文案跑，模型根本看不到。这一段是把它们变成常驻。
     expect(text).toContain("对话写法要求");
-    // ① 贴引号的「××说」写死上限（扫描端同一枚数字、退稿闸判退线 = 上限＋1）
+    // ① 贴引号的「××说」写死上限（扫描端同一枚数字、退稿闸判退线 = 上限＋1）；
+    // 2026-12-04：不再强求每个标签都配动作——「他说」这种裸标签是人写的常态，加副词才假。
     expect(text).toContain("一章最多三处");
-    // ② 对话要有闲话与跑题
+    expect(text).toContain("也可以只写「他说」");
+    // ② 对话要有闲话与跑题（但不必每场都塞；连「一章一两场」也不摊，碰上合适就留）
     expect(text).toContain("闲话");
+    expect(text).toContain("但不必每场都塞");
+    expect(text).toContain("也不必按章摊派");
     // ③ 允许说错／说重／改口
     expect(text).toContain("改口");
-    // ④ 段落长度打散、不许每段都收在台词上
+    // ④ 段落长度跟着内容走，不许每段都收在台词上；也不许每段都落一句金句
+    expect(text).toContain("段落长度跟着内容走");
     expect(text).toContain("不许每段都收在台词上");
+    expect(text).toContain("也不许每段都落一句金句");
     // 落点在人性化创作那段之后：排在它后面，不抢已有五段的次序。
     expect(text.indexOf("对话写法要求（正文里的对话）")).toBeGreaterThan(
       text.indexOf("人性化创作：")
@@ -207,18 +227,23 @@ describe("defaultPromptFor · 拼装", () => {
       context: NO_CONTEXT,
       webSearchEnabled: false
     });
-    // ① 详略三测（删／压／展）——对每一段跑一遍的**处置动作**，不是 NARRATIVE_CRAFT ⑤ 那种感受层面的
+    // ① 详略处置（删／压／展）——改稿时的**处置动作**，不是 NARRATIVE_CRAFT ⑤ 那种感受层面的
     //    「快慢」；与技能库 deslop-structure 的「删除优先」＋「电报体自检」同源（技能挂入才生效，这里折成常驻）。
-    expect(text).toContain("详略三测");
+    expect(text).toContain("详略处置");
+    expect(text).toContain("不必逐段过");
     expect(text).toContain("删的是废话");
     expect(text).toContain("电报体");
+    // 2026-12-04：写的时候不逐条套，改稿也只挑最碍眼的几段——逐段修满会把毛边磨平。
+    expect(text).toContain("写时不必逐条套");
+    expect(text).toContain("挑最碍眼的几段过");
+    expect(text).not.toContain("逐段过一遍");
     // ② 章末最后一拍（正向）——与 DE_AI_FLAVOR_STRUCTURE 第 ⑥ 条「章末四禁」（负向）互补：
     //    四禁管不许怎么写，这一条管该落在哪、该动什么。
     expect(text).toContain("章末最后一拍");
     expect(text).toContain("不在章尾开新线");
     expect(text).toContain("让处境、关系或读者的悬念动一下");
     // 落点在对话写法那段之后：排在它后面，不抢已有六段的次序。
-    expect(text.indexOf("用笔处置：动笔时")).toBeGreaterThan(
+    expect(text.indexOf("用笔处置：写时")).toBeGreaterThan(
       text.indexOf("对话写法要求（正文里的对话）")
     );
   });
@@ -443,6 +468,7 @@ describe("细腻度段 + 本书套话回流（2026-10-10 三段：给 AI 的写�
     };
     const text = build(withOpenings);
     expect(text).toContain("换一种进法");
+    expect(text).toContain("不必凑花样");
     expect(text).toContain("夜色像墨一样漫开");
     // 只有一章：谈不上套路，不注入。
     const one = { ...withOpenings, openings: ["夜色像墨一样漫开。"] };

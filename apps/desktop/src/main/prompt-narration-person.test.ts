@@ -41,6 +41,8 @@ describe("叙述人称读数（2026-11-15：引号外的代词数，只摆不判
     expect(text).toContain("本书叙述人称");
     expect(text).toContain("一个「我」都没有");
     expect(text).toContain("第三人称代词 100 处");
+    // 2026-12-04：别把「他想」当第三人称内心的标准句式——能演就别直接报。
+    expect(text).toContain("能演就别直接写「他想」");
   });
 
   it("只有第一人称 ⇒ 说清「只有『我』」，叮嘱别滑成他/她", () => {
@@ -109,6 +111,7 @@ describe("叙述人称 · 本章漂移", () => {
     const text = build(withItems(thirdPersonBook, item("我往前走。".repeat(100), true)));
     expect(text).toContain("这一章已写的部分里「我」出现了 100 次");
     expect(text).toContain("改回「他/她」");
+    expect(text).toContain("用动作、细节带出来");
   });
 
   it("前面是第一人称、本章草稿一个「我」都没有 ⇒ 提醒别滑成他/她", () => {

@@ -35,6 +35,7 @@ describe("closingsSentence · 章尾回声（2026-11-15）", () => {
     const text = build(["他把门带上。", "雨还没停。"]);
     expect(text).toContain("前面各章的结尾分别是：「他把门带上。」、「雨还没停。」");
     expect(text).toContain("换一种收法");
+    expect(text).toContain("不必凑花样");
     expect(text).toContain("别每章都收在总结或感叹上");
   });
 

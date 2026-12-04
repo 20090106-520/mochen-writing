@@ -49,7 +49,7 @@ describe("对白段落形态（2026-11-16）", () => {
     expect(build(text)).toContain("这本书的台词基本单独成段");
   });
 
-  it("两档都有 ⇒ 报出比例，叮嘱照比例分行", () => {
+  it("两档都有 ⇒ 报出比例，但不要求照比例分行", () => {
     const text = [
       ...Array.from({ length: 5 }, () => "「走吧。」"),
       ...Array.from({ length: 5 }, () => "「走吧。」他说。")
@@ -58,7 +58,11 @@ describe("对白段落形态（2026-11-16）", () => {
     expect(sentence).toContain("含对白的段落 10 段");
     expect(sentence).toContain("纯对白段（引号外只有标点）5 段（约 50%）");
     expect(sentence).toContain("台词与动作／神态同段 5 段");
-    expect(sentence).toContain("照这个比例分行");
+    // 2026-12-04：两种形态都有时，不再按百分比给新章发配额——一章可以偏一头，
+    // 场场照着 50/50 凑，反而是另一种机器味。
+    expect(sentence).toContain("不必照比例凑");
+    expect(sentence).toContain("一章可以偏一头");
+    expect(sentence).not.toContain("照这个比例分行");
   });
 
   it("样本不足 ⇒ 不注入空段", () => {

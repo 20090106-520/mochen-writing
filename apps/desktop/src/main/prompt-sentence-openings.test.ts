@@ -54,6 +54,9 @@ describe("句首趋同自查（2026-10-21 九段：点名本书用滥的句子�
     expect(text).toContain("本书句首提醒");
     expect(text).toContain("「他没」（3 次）");
     expect(text).toContain("「她站」（2 次）");
+    // 2026-12-04：只提醒「别在一段里连用」，不再开一张「从动作/物件/声音/别人的话起」的花样清单——
+    // 每句都换起法，本身就是另一种机器味。
+    expect(text).toContain("不必为了换而换");
     // 3 次在前、2 次在后。
     expect(text.indexOf("「他没」")).toBeLessThan(text.indexOf("「她站」"));
   });

@@ -21,6 +21,9 @@ export default tseslint.config(
       ".mochen-tmp/**",
       ".superpowers/**",
       ".superdesign/**",
+      // design/ 是设计参考与预览稿（kit 组件、preview.js、截图）：
+      // 不进构建产物、生产代码零引用，却会让 --max-warnings=0 的门禁报 26 个问题。
+      "design/**",
       // CodeArts 编辑工具的临时目录（检查点备份 / accept 快照）：会持续生成 .vue/.ts，
       // 且它自带 .gitignore、永不进版本控制——lint 它只会把工具产物当源码报错。
       ".codeartsdoer/**",

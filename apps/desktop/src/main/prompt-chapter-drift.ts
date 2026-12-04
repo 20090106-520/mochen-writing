@@ -29,8 +29,8 @@ export function chapterDriftSentence(finishedText: string, draftText: string): s
   return (
     "本章腔调偏离（拿这一章已写的部分，与这次上下文里已完稿正文的常态比）：" +
     shown.join("；") +
-    `。最该调的是「${drift.worst.label}」——${drift.worst.advice}` +
+    `。差得最多的是「${drift.worst.label}」——${drift.worst.advice}` +
     "如果这一章本来就要换节奏（打斗、独白、收束），把这个偏离当成这一次的例外；" +
-    "否则照上面的改法收回来，别让这一章读起来像另一个人写的。"
+    "不别扭就随它去——读起来像另一个人写的了，再回头收一收，不必为了对齐数字把这一章改僵。"
   );
 }

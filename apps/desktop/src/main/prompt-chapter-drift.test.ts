@@ -20,13 +20,15 @@ const LONG_DRAFT =
   );
 
 describe("chapterDriftSentence", () => {
-  it("这一章比本书常态长得多 ⇒ 报出偏离项与具体改法", () => {
+  it("这一章比本书常态长得多 ⇒ 报出偏离项与可参考的调法，但不催着改", () => {
     const text = chapterDriftSentence(BASELINE, LONG_DRAFT);
     expect(text).toContain("本章腔调偏离");
     expect(text).toContain("句长均值");
     expect(text).toContain("本书常态");
     expect(text).toContain("句子被你拉长了");
     expect(text).toContain("例外");
+    expect(text).not.toContain("最该调的是");
+    expect(text).toContain("随它去");
   });
 
   it("与常态一致 ⇒ 返回空串，不注入空段", () => {
@@ -45,7 +47,7 @@ describe("chapterDriftSentence", () => {
 const CHAPTER: DocRef = { relPath: "chapters/01-开局.md", kind: "chapter", title: "开局" };
 
 describe("defaultPromptFor 接线", () => {
-  it("有当前章时把偏离段接在提示词里", () => {
+  it("有当前章时把偏离段接进提示词，且腔调摘要不摆成验收表", () => {
     const finished = {
       kind: "chapter" as const,
       relPath: "chapters/00.md",
@@ -77,5 +79,7 @@ describe("defaultPromptFor 接线", () => {
       webSearchEnabled: false
     });
     expect(text).toContain("本章腔调偏离");
+    expect(text).toContain("不是验收表");
+    expect(text).not.toContain("写完拿这几条对一遍");
   });
 });
