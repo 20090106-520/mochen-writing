@@ -6,7 +6,8 @@ import {
   draftSampleCountSchema,
   draftTextOf,
   rankDrafts,
-  readDraft
+  readDraft,
+  sentenceBurstiness
 } from "../src/index.js";
 
 /**
@@ -55,6 +56,22 @@ function mixed(tag: string, count: number): string {
     return index % 2 === 0
       ? `${head}${tag}第${index}件小事，说完也就过去了。`
       : `${head}${tag}第${index}件小事，说完也就过去了，谁也没进去看。`;
+  }).join("");
+}
+
+/**
+ * 偶数句短、奇数句长的两组稿子（句数够算突发度、spread 又都不撞 0.3 的过匀闸）。
+ * 长尾一 mild 一 wild：两者 burstiness 都为正，wild 明显更大，用来测最末一级相对比较。
+ */
+const TAIL_MILD = "，谁也没回头看第二眼，连院外的风都停了";
+const TAIL_WILD =
+  "，谁也没回头看第二眼，连院外的风都停了，屋里静得能听见灯芯响，桌子上那盏灯还亮着";
+function alternating(tag: string, count: number, longTail: string): string {
+  return Array.from({ length: count }, (_, index) => {
+    const head = HEAD_CHARS[index % HEAD_CHARS.length]!;
+    return index % 2 === 0
+      ? `${head}${tag}第${index}件小事，说完就过去了。`
+      : `${head}${tag}第${index}件小事，说完就过去了${longTail}。`;
   }).join("");
 }
 
@@ -110,6 +127,7 @@ describe("readDraft · 读数就是退稿闸那一份判据", () => {
     expect(reading.topTerms).toEqual(verdict.topTerms);
     expect(reading.startRepeat).toEqual(verdict.startRepeat);
     expect(reading.flatRhythm).toEqual(verdict.flatRhythm);
+    expect(reading.burstiness).toBe(sentenceBurstiness(text));
     expect(reading.structureOver).toEqual(verdict.structureOver);
     // repeatOverCount 是「有几处在打转」（条数），不是摊的总次数。
     expect(reading.repeatOverCount).toBe(verdict.repeatOver.length);
@@ -187,6 +205,54 @@ describe("rankDrafts · 只给序不给总分", () => {
     expect(readDraft(1, flatRhythm).flatRhythm).not.toBeNull();
     expect(readDraft(0, nullRhythm).hits).toBe(readDraft(1, flatRhythm).hits);
     expect(ranked.map((reading) => reading.index)).toEqual([1, 0]);
+  });
+});
+
+describe("rankDrafts · 最末一级活性轴（2026-12-04，④）", () => {
+  it("前四级全平、flatRhythm 都 null 时，句长错落的稿子排第一", () => {
+    // 两稿 hits / pass / startRepeat / repeatOverCount 全同，且 spread 都过 0.3 的闸，
+    // 第五级是 null 对 null——旧实现直接落到 index，错落稿（index 0）反而被压住。
+    const even = alternating("甲", 12, TAIL_MILD);
+    const varied = alternating("乙", 12, TAIL_WILD);
+    const left = readDraft(0, even);
+    const right = readDraft(1, varied);
+    expect(left.flatRhythm).toBeNull();
+    expect(right.flatRhythm).toBeNull();
+    expect(left.hits).toBe(right.hits);
+    expect(left.pass).toBe(right.pass);
+    expect(right.burstiness!).toBeGreaterThan(left.burstiness!);
+    expect(rankDrafts([even, varied]).map((reading) => reading.index)).toEqual([1, 0]);
+  });
+
+  it("null 不是最匀：不足 10 句者排在有值者之后；都 null 则保持原序", () => {
+    const shortText = alternating("甲", 6, TAIL_MILD);
+    const longText = alternating("乙", 12, TAIL_MILD);
+    expect(readDraft(0, shortText).burstiness).toBeNull();
+    expect(readDraft(1, longText).burstiness).not.toBeNull();
+    expect(rankDrafts([shortText, longText]).map((reading) => reading.index)).toEqual([1, 0]);
+
+    const anotherShort = alternating("丙", 8, TAIL_MILD);
+    expect(readDraft(0, shortText).burstiness).toBeNull();
+    expect(readDraft(1, anotherShort).burstiness).toBeNull();
+    expect(rankDrafts([shortText, anotherShort]).map((reading) => reading.index)).toEqual([0, 1]);
+  });
+
+  it("不许越级：错落但词命中多的稿子仍排在词命中少的后面", () => {
+    const dirty =
+      alternating("甲", 12, TAIL_WILD) + "他嘴角勾起，眼底闪过一点旧事，随后什么也没说。";
+    const clean = alternating("乙", 12, TAIL_MILD);
+    expect(readDraft(0, dirty).hits).toBeGreaterThan(readDraft(1, clean).hits);
+    expect(readDraft(0, dirty).burstiness!).toBeGreaterThan(readDraft(1, clean).burstiness!);
+    expect(rankDrafts([dirty, clean]).map((reading) => reading.index)).toEqual([1, 0]);
+  });
+
+  it("读数不外泄：burstiness 只进 DraftReading，不进 aiFlavorGate 判定", () => {
+    const text = alternating("甲", 12, TAIL_WILD);
+    const verdict = aiFlavorGate(text);
+    expect(Object.keys(verdict)).not.toContain("burstiness");
+    expect(readDraft(0, text).burstiness).toBe(sentenceBurstiness(text));
+    expect(verdict.pass).toBe(true);
+    expect(verdict.flatRhythm).toBeNull();
   });
 });
 

@@ -36,6 +36,7 @@ function reading(over: Partial<DraftReading> = {}): DraftReading {
     topTerms: ["仿佛", "不禁", "缓缓"],
     startRepeat: { char: "他", count: 7, total: 10, ratio: 0.7 },
     flatRhythm: { mean: 12, spread: 2 },
+    burstiness: 0.31,
     structureOver: [],
     repeatOverCount: 2,
     ...over

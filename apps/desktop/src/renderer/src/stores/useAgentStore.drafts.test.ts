@@ -35,6 +35,7 @@ function reading(index: number): DraftCandidate["reading"] {
     topTerms: [],
     startRepeat: null,
     flatRhythm: null,
+    burstiness: null,
     structureOver: [],
     repeatOverCount: 0
   };

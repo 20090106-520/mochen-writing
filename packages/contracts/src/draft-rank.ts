@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { aiFlavorGate, type SentenceRhythm, type SentenceStartRepeat } from "./ai-flavor.js";
+import { sentenceBurstiness } from "./text-vitality.js";
 
 /**
  * 每轮多稿采样与「本仓判据」打分（P0-②，2026-10-19）。
@@ -35,8 +36,9 @@ export const draftSampleCountSchema = z.union([z.literal(1), z.literal(2), z.lit
 });
 
 /**
- * 一稿的读数。字段全部**直接取自** `aiFlavorGate(text)`，只有 `index` 是外加的位次
- * （这一稿是第几次生成，0 起算）——`DraftCandidate.index` 与它同一个数。
+ * 一稿的读数。除 `burstiness`（取自 `sentenceBurstiness(text)`）外，字段全部**直接取自**
+ * `aiFlavorGate(text)`；`index` 是外加的位次（这一稿是第几次生成，0 起算）——
+ * `DraftCandidate.index` 与它同一个数。
  *
  * `repeatOverCount` 是「同一句原样摊了三遍以上」的句子**条数**（不是摊的总次数）：
  * 排的是「有几处在打转」，不是「打转得多厉害」——后者会把一句摊十遍的稿子
@@ -57,6 +59,8 @@ export interface DraftReading {
   startRepeat: SentenceStartRepeat | null;
   /** 句长过匀；null = 没触发（或样本太少、压根没截断）。 */
   flatRhythm: SentenceRhythm | null;
+  /** 句长突发度；null = 不足 10 句算不出。只作排序最末一级，不是判据。 */
+  burstiness: number | null;
   /** 撞了结构上限的条目名目。 */
   structureOver: string[];
   /** 复读句条数（同一句原样 ≥3 次的那几句）。 */
@@ -75,6 +79,7 @@ export function readDraft(index: number, text: string): DraftReading {
     topTerms: [...verdict.topTerms],
     startRepeat: verdict.startRepeat,
     flatRhythm: verdict.flatRhythm,
+    burstiness: sentenceBurstiness(text),
     structureOver: [...verdict.structureOver],
     repeatOverCount: verdict.repeatOver.length
   };
@@ -100,7 +105,9 @@ export function draftTextOf(parts: readonly string[]): string {
  * 4. `startRepeat` 为 null 者在前——句首复读一旦触发就是「十句九句他开头」级别的节奏病；
  * 5. `flatRhythm`：null（算不出或没触发）视为**不可比**，排在同分的**有值者之后**；
  *    有值时 `spread` **大者在前**（spread 越大＝长短越错落，越不像机器）；
- * 6. `index` 升序兜底——两条键完全一样时保持原序（稳定）。
+ * 6. `burstiness`：句长突发度，**大者在前**（越错落越像人）；null（不足 10 句算不出）
+ *    排在有值者之后，都 null 则不比；
+ * 7. `index` 升序兜底——两条键完全一样时保持原序（稳定）。
  *
  * 同分**保持原序**而不是再比别的：这里是「推荐次序」不是排名，同分就该按生成顺序摆。
  * `flatRhythm === null` 与「spread 很小」是两件事（前者是样本不够、或压根没触发，后者是句句等长），
@@ -110,12 +117,21 @@ export function draftTextOf(parts: readonly string[]): string {
  * 「波动越大越不像机器」——两者指的是相反的方向。按**用意**取降序：这里排的是「推荐度」，
  * 两条都因为句长过匀被判退（`flatRhythm` 非 null ⇒ `pass === false`）的稿子之间，
  * 波动大的那条更接近人写的，就该排在前面；真按升序走会变成「推荐最像机器的先看」，与推荐二字相反。
+ *
+ * 【第 6 级为什么不早不晚（2026-12-04，④）】`flatRhythm` 只在句长过匀触发时才非 null，
+ * 两稿都干净时第 5 级是 null 对 null，旧实现直接落到 `index`——推荐位等于「第 0 稿」，
+ * 干净稿之间没有任何「谁更像人」的信号。故补一枚 `sentenceBurstiness`（`text-vitality.ts`
+ * 已导出，内部复用 `sentenceRhythmOf`，不另切句），放在 `flatRhythm` **之后**、`index` **之前**：
+ * 词命中多、句首复读、没过闸这些真病必须先走完，错落稿不能越过它们爬上来；
+ * 它只是同一轮 N 稿之间的**相对比较**，不是绝对判据，也不与熵／字多样性聚合成「活跃总分」
+ * （那得先编一套权重——编出来的数）。null 排后沿用第 5 级纪律：算不出 ≠ 最匀。
  */
 export function rankDrafts(texts: readonly string[]): DraftReading[] {
   const readings = texts.map((text, index) => readDraft(index, text));
   return readings.sort(compareReadings);
 }
 
+/** 逐级比较；新增的活性轴固定在最末一级，前六级全平才轮到它。 */
 function compareReadings(left: DraftReading, right: DraftReading): number {
   if (left.repeatOverCount !== right.repeatOverCount)
     return left.repeatOverCount - right.repeatOverCount;
@@ -130,6 +146,11 @@ function compareReadings(left: DraftReading, right: DraftReading): number {
     if (leftSpread === null) return 1;
     if (rightSpread === null) return -1;
     return rightSpread - leftSpread;
+  }
+  if (left.burstiness !== right.burstiness) {
+    if (left.burstiness === null) return 1;
+    if (right.burstiness === null) return -1;
+    return right.burstiness - left.burstiness;
   }
   return left.index - right.index;
 }
