@@ -44,8 +44,26 @@ export function patchSettingsWithSkin(
   };
   return {
     ...settings,
-    light: { ...settings.light, preset: skin.id, skin: skin.id, ...skin.light, ...visual },
-    dark: { ...settings.dark, preset: skin.id, skin: skin.id, ...skin.dark, ...visual }
+    light: {
+      ...settings.light,
+      preset: skin.id,
+      skin: skin.id,
+      ...skin.light,
+      /* 分级文字是「这套皮肤自带」的可选字段：换到不带它的皮肤时必须显式清掉，
+         否则会残留上一套（纸白）的灰，表面看着换了、字色没换。 */
+      textSecondary: skin.light.textSecondary,
+      textTertiary: skin.light.textTertiary,
+      ...visual
+    },
+    dark: {
+      ...settings.dark,
+      preset: skin.id,
+      skin: skin.id,
+      ...skin.dark,
+      textSecondary: skin.dark.textSecondary,
+      textTertiary: skin.dark.textTertiary,
+      ...visual
+    }
   };
 }
 
@@ -102,13 +120,31 @@ export function reconcileStoredSkin(settings: AppearanceSettings): {
       replacedSkinId: unknown
     };
   }
-  const reconcileVisual = (theme: AppearanceSettings["light"]): AppearanceSettings["light"] => {
+  const reconcileVisual = (
+    theme: AppearanceSettings["light"],
+    scheme: "light" | "dark"
+  ): AppearanceSettings["light"] => {
     const skin = findAppearanceSkin(theme.skin);
-    if (!skin || (theme.art === skin.art && theme.ornament === skin.ornament)) return theme;
-    return { ...theme, art: skin.art, ornament: skin.ornament };
+    if (!skin) return theme;
+    /* 分级文字跟着皮肤走：老 JSON 里没有这两个字段，不补的话运行时只会退回全局混色，
+       皮肤自己写的那两组值永远上不了屏（2026-12-01 萤川）。 */
+    const tones = scheme === "dark" ? skin.dark : skin.light;
+    const same =
+      theme.art === skin.art &&
+      theme.ornament === skin.ornament &&
+      theme.textSecondary === tones.textSecondary &&
+      theme.textTertiary === tones.textTertiary;
+    if (same) return theme;
+    return {
+      ...theme,
+      art: skin.art,
+      ornament: skin.ornament,
+      textSecondary: tones.textSecondary,
+      textTertiary: tones.textTertiary
+    };
   };
-  const light = reconcileVisual(settings.light);
-  const dark = reconcileVisual(settings.dark);
+  const light = reconcileVisual(settings.light, "light");
+  const dark = reconcileVisual(settings.dark, "dark");
   if (light === settings.light && dark === settings.dark) {
     return { settings, replacedSkinId: null };
   }

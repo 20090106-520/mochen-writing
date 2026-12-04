@@ -129,6 +129,9 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     // 算法那份真身在 agent-runtime，而渲染层禁 import 它（判据见 contracts/ipc.ts 的 proposalDiff）。
     diffChange: (backupRelPath, docRelPath) =>
       invoke(IPC_CHANNELS.changesDiff, backupRelPath, docRelPath),
+    // 两条备份互相比（2026-12-01）：只递两个句柄与篇名，读哪两份、怎么比都在主进程。
+    diffChangePair: (backupARelPath, backupBRelPath, docRelPath) =>
+      invoke(IPC_CHANNELS.changesDiffPair, backupARelPath, backupBRelPath, docRelPath),
     restoreChange: (backupRelPath, expectedFingerprint) =>
       invoke(IPC_CHANNELS.changesRestore, backupRelPath, expectedFingerprint),
     // 保留上限三枚（2026-10-06 批次 5-⑧）。这里只转发：夹范围、判 persisted、挑删哪些
@@ -143,6 +146,11 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
         filename,
         title ?? "保存文件"
       ) as Promise<boolean>,
+    // 设置备份（2026-12-03）：两条都只递 JSON 文本；模型连接与加密密钥由主进程读写。
+    settingsBackupExport: (bundleJson, filename) =>
+      invoke(IPC_CHANNELS.settingsBackupExport, bundleJson, filename),
+    settingsBackupImportProvider: (sectionJson) =>
+      invoke(IPC_CHANNELS.settingsBackupImportProvider, sectionJson),
     // 组装导出内容（2026-10-05 批次 5-②）：EPUB 要 node:zlib，只能在主进程跑。
     // 这里只做字面转发，不校验形状——与本文件其余方法同一条口径。
     buildExport: (docs, meta, options) =>
@@ -163,16 +171,21 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     quitFlushDone: (reply) => invoke(IPC_CHANNELS.appFlushQuitDone, reply),
     // 更新检查（2026-10-10）：更新源由主进程读 env，渲染层递不了 URL——这里只转发。
     updateCheck: () => invoke(IPC_CHANNELS.updateCheck),
-    // 回收站三条（2026-10-10）：只递 relPath / trashName，盘上路径由主进程按当前书拼。
+    // 回收站四条（2026-10-10；彻底删除 2026-12-01）：只递 relPath / trashName，盘上路径由主进程按当前书拼。
     // 「删了能不能找回」的判定全在主进程 doc-trash.ts，preload 不加第二份。
     trashDoc: (relPath) => invoke(IPC_CHANNELS.docTrash, relPath),
     listTrash: () => invoke(IPC_CHANNELS.trashList),
     restoreTrash: (trashName) => invoke(IPC_CHANNELS.trashRestore, trashName),
+    purgeTrash: (trashName) => invoke(IPC_CHANNELS.trashPurge, trashName),
     // 整书备份三条（2026-10-10）：只递档位 / 备份目录名，盘上路径由主进程按当前书拼。
     // 「备不备、备到哪、恢复到哪」的判定全在主进程 book-backup.ts，preload 不加第二份。
     createBookBackup: (mode) => invoke(IPC_CHANNELS.bookBackupCreate, mode),
     listBookBackups: () => invoke(IPC_CHANNELS.bookBackupList),
     restoreBookBackup: (name) => invoke(IPC_CHANNELS.bookBackupRestore, name),
+    // 整本备份文件（2026-12-02）：导出无参（落点由保存框定）；恢复只递 merge / overwrite，
+    // 文件路径由主进程的选文件框定——preload 不拼路径、也不加判定。
+    exportBookArchive: () => invoke(IPC_CHANNELS.bookArchiveExport),
+    restoreBookArchive: (mode) => invoke(IPC_CHANNELS.bookArchiveRestore, mode),
     // TXT 导入两条（2026-10-11）：预览无参（选文件框、读字节、切章全在主进程）；
     // 提交只递标题+正文清单，`chapters/<标题>.md` 由主进程拼。preload 不加判定。
     importTxtPreview: () => invoke(IPC_CHANNELS.importPreview),

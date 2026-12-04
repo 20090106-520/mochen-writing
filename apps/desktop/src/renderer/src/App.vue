@@ -22,6 +22,7 @@ import { useAppearanceStore } from "./stores/useAppearanceStore";
 import { useSkinBrowseStore } from "./stores/useSkinBrowse";
 import { useBookStore } from "./stores/useBookStore";
 import { useReferenceMenuStore } from "./stores/useReferenceMenuStore";
+import { useFindReplaceStore } from "./stores/useFindReplaceStore";
 import { resolveColorScheme } from "./utils/appearance-scheme";
 import {
   applyReducedMotion,
@@ -44,6 +45,7 @@ import NotesPanel from "./components/NotesPanel.vue";
 import WordCountPanel from "./components/WordCountPanel.vue";
 import ChapterInventoryPanel from "./components/ChapterInventoryPanel.vue";
 import ExportDialog from "./components/ExportDialog.vue";
+import TrashPanel from "./components/TrashPanel.vue";
 import PromptTemplatePanel from "./components/PromptTemplatePanel.vue";
 import OutlinePanel from "./components/OutlinePanel.vue";
 import NotificationToast from "./components/NotificationToast.vue";
@@ -51,13 +53,17 @@ import TooltipLayer from "./components/TooltipLayer.vue";
 import OnboardingGuide from "./components/OnboardingGuide.vue";
 import WritingGoalPanel from "./components/WritingGoalPanel.vue";
 import StoryBiblePanel from "./components/StoryBiblePanel.vue";
+import CommandPalette from "./components/CommandPalette.vue";
 import { useWritingGoalStore } from "./stores/useWritingGoalStore";
+import { createWritingBaseline } from "./utils/goal-baseline";
+import { onDocWritten } from "./utils/doc-write-bus";
 import { threadKeyFor, useAgentStore } from "./stores/useAgentStore";
 
 const layout = useLayoutStore();
 const appearance = useAppearanceStore();
 const book = useBookStore();
 const referenceMenu = useReferenceMenuStore();
+const findReplace = useFindReplaceStore();
 // 皮肤广场的浏览态（筛选 / 整窗预览 / 并排对比）。这里只读它**预览中了哪一套**，
 // 因为「把皮肤刷到 <html> 上」的作者只有下面这一个 applyTheme（5-㊷）。
 const skinBrowse = useSkinBrowseStore();
@@ -152,6 +158,10 @@ useGlobalHotkeys({
   openPalette: () => {
     if (centerChatIsMounted()) referenceMenu.summon("/");
   },
+  openCommandPalette: () => {
+    // 再按一次 Ctrl+K = 收起（与面板里 Esc 同义）；不另开第二个布尔。
+    commandPaletteOpen.value = !commandPaletteOpen.value;
+  },
   panelShortcut,
   // 与 openPalette 读的是同一个函数、同一件事：这里不存在第二份判据。
   referenceMenuHasLanding: centerChatIsMounted,
@@ -178,7 +188,14 @@ function centerChatIsMounted(): boolean {
  * 而第二次实现正是本缺陷的成因：落点没了，`findReplace.visible` 却还成立，于是吃掉一次 Esc。
  */
 function findReplaceHasLanding(): boolean {
-  return centerChatIsMounted() && !rightCollapsed.value && book.rightPaneMode === "manuscript";
+  return (
+    centerChatIsMounted() &&
+    !rightCollapsed.value &&
+    book.rightPaneMode === "manuscript" &&
+    // 宿主挂载与否由 DocumentPane 自己报到（2026-12-02）。只读 layout 会在
+    // 组件因运行时错误没挂上时仍答「有落点」，Ctrl+F 推一个看不见的 visible 并吃掉 Esc。
+    findReplace.hostMounted
+  );
 }
 
 /**
@@ -196,6 +213,8 @@ const notesOpen = ref(false);
 const tplPanelOpen = ref(false);
 const bibleOpen = ref(false);
 const outlineOpen = ref(false);
+/** 命令面板（2026-12-01）：Ctrl+K 的落点。恒挂在工作区，没有「落点不存在」的判定。 */
+const commandPaletteOpen = ref(false);
 // 2026-10-07：中栏头部那枚「0% 写作目标环」按用户裁定退役（见 CenterColumn 的 emit 注释），
 // 目标面板本体与这一个开关都留着——**它仍有真写者**：`panelShortcut("goals")`（Ctrl+Shift+G）。
 // 记这一笔是因为「面板只能从那枚环点开」的假设一旦留在注释里，下一个人会顺手把这个 ref 也删掉。
@@ -217,7 +236,8 @@ const fullscreenFlags = computed<FullscreenFlags>(() => ({
   goals: goalPanelOpen.value,
   wordCount: layout.panelVisibility.wordCount,
   chapterStatus: layout.panelVisibility.chapterStatus,
-  export: layout.panelVisibility.export
+  export: layout.panelVisibility.export,
+  trash: layout.panelVisibility.trash
 }));
 
 function closeFullscreenPanel(key: FullscreenPanelKey): void {
@@ -248,6 +268,9 @@ function closeFullscreenPanel(key: FullscreenPanelKey): void {
       return;
     case "export":
       layout.closePanel("export");
+      return;
+    case "trash":
+      layout.closePanel("trash");
       return;
     default: {
       const unhandled: never = key;
@@ -280,6 +303,8 @@ let unwatchHasBook: (() => void) | null = null;
 let unwatchActiveDoc: (() => void) | null = null;
 // 设定库深处入口（2026-11-20）：上下文条的「设定库」钮走 layoutStore 的自增请求。
 let unwatchBibleRequests: (() => void) | null = null;
+// 「稿子写进盘了」的订阅退订函数（2026-12-03）：保存 / 关标签 / 退出兜底共用一个口子。
+let stopDocWritten: (() => void) | null = null;
 
 /**
  * 没打开作品时把右栏收起来（2026-10-11）。判据的真身是
@@ -398,6 +423,7 @@ onBeforeUnmount(() => {
   unwatchHasBook?.();
   unwatchActiveDoc?.();
   unwatchBibleRequests?.();
+  stopDocWritten?.();
 });
 
 /**
@@ -421,28 +447,44 @@ const agent = useAgentStore();
 
 // ---- 写作目标：监听保存完成事件以累计字数 ----
 const goalStore = useWritingGoalStore();
-let lastSavedContent = "";
+/**
+ * 每篇文稿「上一次已保存正文」的记账（真身 utils/goal-baseline）。
+ *
+ * 旧实现换稿时把基准清成空串，于是打开一篇已有正文的章、敲一个字触发首次保存，
+ * 增量就是整章字数——今日字数与连续天数被一篇全文灌满（见 goal-baseline.ts 文件头）。
+ * 现在基准按文稿各记一份，只在「干净载入」与「确认写盘成功」两处推进。
+ */
+const goalBaseline = createWritingBaseline();
 
-// 重置 lastSavedContent 当切换文档时
+// 换书先清账：两本书可以有同名的 chapters/01.md，旧基准不能带进新书。
 watch(
-  () => book.activeDocTab,
-  () => {
-    lastSavedContent = "";
-  }
+  () => book.rootPath,
+  () => goalBaseline.clear()
 );
 
-// 监听 book.saving：从 true 变 false 表示保存完成
+// 干净稿（打开 / 新建 / 外部回填）就是这一篇的基准；脏稿保持上一次保存的正文。
 watch(
-  () => book.saving,
-  (saving, wasSaving) => {
-    if (wasSaving && !saving && book.activeDocTab) {
-      // 保存刚完成
-      const currentContent = book.draft;
-      goalStore.recordWriting(book.activeDocTab, currentContent, lastSavedContent);
-      lastSavedContent = currentContent;
-    }
-  }
+  () => [book.activeDocTab, book.draft, book.dirty] as const,
+  ([relPath, draft, dirty]) => {
+    if (relPath === null || dirty) return;
+    goalBaseline.remember(relPath, draft);
+  },
+  { immediate: true }
 );
+
+/**
+ * 「某篇稿子真的写进盘了」→ 记今日字数（2026-12-03）。
+ *
+ * 【为什么不再监听 book.saving】那条布尔只有手动/自动保存会翻。关标签与退出兜底
+ * 走 `flushDocBeforeDrop`，压根不经过 `saveActive`，于是那次落盘的字一个都没进目标。
+ * 现在保存 / 关标签 / 退出共用 `writeDocTracked` 这一个写盘口：它在 `ok:true` 之后广播
+ * 带 relPath 与正文的事件，这里只接线，不再猜「刚才写的是哪一篇」。
+ * 事件只在成功时发，失败/冲突不会走到这里；没有基准时 recordWriting 自己按 0 增量处理。
+ */
+stopDocWritten = onDocWritten(({ relPath, content }) => {
+  goalStore.recordWriting(relPath, content, goalBaseline.get(relPath));
+  goalBaseline.remember(relPath, content);
+});
 
 /**
  * 写作时长的信号源（2026-10-09 扫描总单「假控件与死路清单」第 1 行）。
@@ -572,6 +614,7 @@ function onTemplateApply(text: string): void {
       @close="layout.closePanel('chapterStatus')"
     />
     <ExportDialog :visible="layout.panelVisibility.export" @close="layout.closePanel('export')" />
+    <TrashPanel :visible="layout.panelVisibility.trash" @close="layout.closePanel('trash')" />
     <PromptTemplatePanel
       :visible="tplPanelOpen"
       @close="tplPanelOpen = false"
@@ -585,5 +628,7 @@ function onTemplateApply(text: string): void {
          恒挂、无 v-if：它自己靠事件委托接管 DOM 上的 title，不随视图切换重建。 -->
     <TooltipLayer />
     <OnboardingGuide v-if="layout.showOnboarding" />
+    <!-- 命令面板（Ctrl+K）：挂在最后，压在其他浮层之上；Esc 由 useModalFocus 在层内收掉。 -->
+    <CommandPalette v-if="commandPaletteOpen" @close="commandPaletteOpen = false" />
   </div>
 </template>

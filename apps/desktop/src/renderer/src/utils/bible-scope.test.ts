@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BIBLE_CREATABLE_TYPES,
   BIBLE_SCOPES,
   BIBLE_TYPE_LABEL,
   bibleScopeEmptyText,
@@ -74,11 +75,12 @@ describe("① 档位筛法：五档，其中「已归档」是独立的一档", 
     expect(entriesForScope("archived", withTwo).map((e) => e.id)).toEqual(["e_old", "e_old_char"]);
   });
 
-  it("档位表五档、顺序是「全部 人物 地点 时间线 已归档」，每档都有非空标签", () => {
+  it("档位表六档、顺序是「全部 人物 地点 物品 时间线 已归档」，每档都有非空标签", () => {
     expect(BIBLE_SCOPES.map((s) => s.id)).toEqual([
       "all",
       "character",
       "location",
+      "item",
       "timeline",
       "archived"
     ]);
@@ -88,8 +90,17 @@ describe("① 档位筛法：五档，其中「已归档」是独立的一档", 
   });
 
   it("档位 id 与 BibleScope 联合是同一批（加一档必须两处一起改）", () => {
-    const ids: BibleScope[] = ["all", "character", "location", "timeline", "archived"];
+    const ids: BibleScope[] = ["all", "character", "location", "item", "timeline", "archived"];
     expect(BIBLE_SCOPES.map((s) => s.id as BibleScope).sort()).toEqual([...ids].sort());
+  });
+
+  it("新建类型只给四档类型，不带「全部 / 已归档」", () => {
+    expect(BIBLE_CREATABLE_TYPES.map((t) => t.id)).toEqual([
+      "character",
+      "location",
+      "item",
+      "timeline"
+    ]);
   });
 });
 
@@ -151,7 +162,7 @@ describe("③ 空态：库里真没有时说的是「怎么开始」，不是三
   });
 
   it("每条分岔出来的两行都不是空串（空态不能只有一行字）", () => {
-    const scopes: BibleScope[] = ["all", "character", "location", "timeline", "archived"];
+    const scopes: BibleScope[] = ["all", "character", "location", "item", "timeline", "archived"];
     for (const scope of scopes) {
       for (const libraryEmpty of [true, false]) {
         for (const query of ["", "  ", "人物"]) {

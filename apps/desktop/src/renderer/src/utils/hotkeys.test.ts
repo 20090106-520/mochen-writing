@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveHotkey, type HotkeyFocus, type HotkeyMods } from "./hotkeys";
+import { DEFAULT_HOTKEY_BINDINGS } from "./hotkey-bindings";
 
 function focus(overrides: Partial<HotkeyFocus> = {}): HotkeyFocus {
   return {
@@ -148,6 +149,19 @@ describe("resolveHotkey · 全局 Ctrl 族", () => {
     expect(resolveHotkey(focus(), "0", mods({})).action).toBe("none");
     // 合成期间一律不截键（护栏 1 仍然最高）。
     expect(resolveHotkey(focus({ isComposing: true }), "=", mods({ ctrl: true })).action).toBe(
+      "none"
+    );
+  });
+
+  it("Ctrl+S ⇒ save-doc：写作应用的肌肉记忆，编辑态里也放行", () => {
+    expect(resolveHotkey(focus({ hasBook: true }), "s", mods({ ctrl: true })).action).toBe(
+      "save-doc"
+    );
+    expect(
+      resolveHotkey(focus({ textInputIsFocused: true, hasBook: true }), "s", mods({ ctrl: true }))
+        .action
+    ).toBe("save-doc");
+    expect(resolveHotkey(focus({ isComposing: true }), "s", mods({ ctrl: true })).action).toBe(
       "none"
     );
   });
@@ -374,6 +388,62 @@ describe("resolveHotkey · 修饰键必须参与判定", () => {
         mods({ ctrl: true })
       ).action
     ).toBe("none");
+  });
+});
+
+describe("resolveHotkey · 可自定义的 13 枚全局键（2026-12-04）", () => {
+  it("不传 bindings ⇒ 默认表（旧调用方与既有单测零改动）", () => {
+    expect(resolveHotkey(focus(), "f", mods({ ctrl: true })).action).toBe("open-find-replace");
+    expect(resolveHotkey(focus(), "f", mods({ ctrl: true, shift: true }))).toEqual({
+      action: "panel-shortcut",
+      panel: "search"
+    });
+  });
+
+  it("传改过的表 ⇒ 新键生效，旧键不再命中（改键不是复制一枚）", () => {
+    const custom = {
+      ...DEFAULT_HOTKEY_BINDINGS,
+      "open-find-replace": { key: "g", shift: false }
+    };
+    expect(resolveHotkey(focus({ bindings: custom }), "g", mods({ ctrl: true })).action).toBe(
+      "open-find-replace"
+    );
+    expect(resolveHotkey(focus({ bindings: custom }), "f", mods({ ctrl: true })).action).toBe(
+      "none"
+    );
+  });
+
+  it("面板键改键仍折回 panel-shortcut + 面板 id；固定键位不受改键影响", () => {
+    const custom = {
+      ...DEFAULT_HOTKEY_BINDINGS,
+      "panel:notes": { key: "m", shift: true }
+    };
+    expect(
+      resolveHotkey(focus({ bindings: custom }), "m", mods({ ctrl: true, shift: true }))
+    ).toEqual({
+      action: "panel-shortcut",
+      panel: "notes"
+    });
+    expect(
+      resolveHotkey(focus({ bindings: custom }), "n", mods({ ctrl: true, shift: true })).action
+    ).toBe("none");
+    // Ctrl+1..9 / Ctrl+PageUp/Down / 缩放 / Ctrl+J 仍走固定分支。
+    expect(
+      resolveHotkey(
+        focus({ bindings: custom, hasBook: true, tabCount: 3 }),
+        "2",
+        mods({ ctrl: true })
+      )
+    ).toEqual({ action: "jump-tab", tabIndex: 1 });
+    expect(resolveHotkey(focus({ bindings: custom }), "=", mods({ ctrl: true })).action).toBe(
+      "zoom-in"
+    );
+  });
+
+  it("可改表里的动作仍受输入法合成闸门约束（护栏 1 在绑定匹配之前）", () => {
+    expect(resolveHotkey(focus({ isComposing: true }), "f", mods({ ctrl: true })).action).toBe(
+      "none"
+    );
   });
 });
 

@@ -1,3 +1,4 @@
+import { settingsBackupApiStub } from "./settings-backup-api-stub";
 /**
  * 改稿历史与回滚的**行为**测试（2026-10-05）。
  *
@@ -66,6 +67,7 @@ const DIFF = [
   " 他没有回头。"
 ].join("\n");
 const diffChange = vi.fn<RendererApi["diffChange"]>(async () => ({ ok: true, diff: DIFF }));
+const diffChangePair = vi.fn<RendererApi["diffChangePair"]>(async () => ({ ok: true, diff: DIFF }));
 
 /** 桩的默认回滚：动盘上那两份变量，好让「右栏现读回来」断言有东西可读。 */
 async function 回滚到改前(): Promise<Awaited<ReturnType<RendererApi["restoreChange"]>>> {
@@ -173,6 +175,7 @@ const api = {
   listChanges,
   readChange,
   diffChange,
+  diffChangePair,
   restoreChange,
 
   // 2026-10-06 批次 5-⑧：`satisfies RendererApi` 要求这三个通道在场，但**这个 store 一个都不用**。
@@ -230,9 +233,12 @@ const api = {
   trashDoc: async () => ({ ok: true, trashName: "fixture" }),
   listTrash: async () => ({ ok: true, entries: [] }),
   restoreTrash: async () => ({ ok: true, relPath: "chapters/fixture.md" }),
+  purgeTrash: async () => ({ ok: true }),
   createBookBackup: async () => ({ ok: true, name: null, fileCount: 0 }),
   listBookBackups: async () => ({ ok: true, entries: [] }),
   restoreBookBackup: async () => ({ ok: true, destName: "恢复目录" }),
+  exportBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
+  restoreBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   updateCheck: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
@@ -282,7 +288,8 @@ const api = {
   // 读另一本书的设定（2026-11-24）：这条用例不碰跨书导入；谁调了当场喊出来。
   biblePeek: async () => {
     throw new Error("不该在这条用例里读别的书的设定");
-  }
+  },
+  ...settingsBackupApiStub
 } satisfies RendererApi;
 
 beforeEach(() => {

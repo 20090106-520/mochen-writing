@@ -9,11 +9,20 @@
   display: grid;
   place-items: center;
   padding: 30px;
-  /* 背板原来是 28% + blur(2px)：把后面整个界面压成一片死灰，纵深全丢了，弹窗不像"浮起来"。
-     降到 20% 并把模糊加到 10px，读起来是"界面还在玻璃后面"，而不是"界面被关掉了"。
+  /* 【2026-12-01 对话框材质】背板从「一层平色 + 10px 模糊」改成两层：
+     中间薄、四周厚的一圈暗角（radial），叠在 22% 的纸色纱上。
+     平色纱只负责「界面退后」，暗角负责「视线收进中间」——
+     少了它，四角与中间一样亮，弹窗读起来只是界面上的另一块板，而不是「一整个层」。
+     模糊抬到 14px：10px 时背后的标题仍可辨认，眼睛会不断被它拽走。
      暗色那份覆写在 theme-runtime.css（html[data-theme="dark"]），这边只管浅色。 */
-  background: color-mix(in srgb, var(--theme-foreground) 20%, transparent);
-  backdrop-filter: blur(10px) saturate(1.05);
+  background:
+    radial-gradient(
+      120% 100% at 50% 42%,
+      transparent 42%,
+      color-mix(in srgb, var(--theme-foreground) 10%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--theme-foreground) 22%, transparent);
+  backdrop-filter: blur(14px) saturate(1.08);
   /* 【2026-11-10 差点犯的错，留档】这里不要加 CSS 入场 animation——
      六个 workspace-dialog 全走 useDialogMotion（GSAP）入场，CSS animation 与它
      抢 opacity/transform 就是「抖一下」。useDialogMotion.ts 头注写明：
@@ -23,8 +32,16 @@
 .workspace-dialog {
   display: flex;
   flex-direction: column;
-  width: min(560px, calc(100vw - 48px));
-  max-height: min(860px, calc(100vh - 48px));
+  /* 2026-12-02 界面基准：宽度分三档——确认 480 / 表单 560 / 报表 720。
+     默认 560（Material 的默认档）；确认条挂 .is-confirm，报表类挂 .is-report。
+     一档一个数，不再让每张对话框各写一条 width。 */
+  width: min(var(--dialog-width, 560px), calc(100vw - 48px));
+  /* 【2026-12-01 真机截图】此前上限是 860px / 100vh-48px：在 1440×902 的窗口里，
+     新建作品与添加模型两块量到 842px 高——上下各只剩 28px，读起来是一条竖着的
+     面板，而不是浮在界面之上的一张纸（遮罩几乎看不到，入场的位移也看不出来）。
+     收到 760px / 100vh-96px：上下至少各留 70px，超出的内容在 `.dialog-content`
+     里滚动（那一条本来就带 scrollbar-gutter，滚动条进出不推内容）。 */
+  max-height: min(760px, calc(100vh - 96px));
   overflow: hidden;
   /* 2026-11-08 表面统一：外框与浮层家族同一条发丝线；圆角抬到 16px（浮层 12 / 对话框 16 两档）。
      【2026-11-20 · 批次②】圆角改走面板那一档：写死 16px 的话，换「直角」皮肤时
@@ -32,10 +49,21 @@
      兜底 16px = 今天的像素，默认皮肤下一字不变。 */
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-panel);
-  background: var(--surface-main, #ffffff);
-  /* 原来写死 rgba(27,29,31,…) —— 换主题不跟、深色下也偏淡。统一收进 --shadow-lg，
-     高程三档与明暗分家都在 appearanceThemeRuntime 一处算。 */
-  box-shadow: var(--shadow-lg);
+  /* 【2026-12-01】对话框是整屏最高的一档纸面：浅色取 --surface-dialog（= 主面，比 raised 亮），
+     深色由 theme-runtime 抬到比卡片再高半级。此前这里被运行时那张 :where 表按 raised 覆盖，
+     于是浮得最高的那一层，反而是全屏最灰的一块纸。 */
+  background: var(--surface-dialog, var(--surface-main, #ffffff));
+  /* 原来写死 rgba(27,29,31,…) —— 换主题不跟、深色下也偏淡。统一收进高程 token；
+     对话框那一档（--shadow-dialog）比浮层更远、并带一圈发丝环，边缘不再糊进遮罩。 */
+  box-shadow: var(--shadow-dialog, var(--shadow-lg));
+}
+
+.workspace-dialog.is-confirm {
+  --dialog-width: 480px;
+}
+
+.workspace-dialog.is-report {
+  --dialog-width: 720px;
 }
 
 .workspace-dialog > header {
@@ -43,28 +71,34 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 22px 14px;
+  gap: 20px;
+  padding: 20px 24px 15px;
   border-bottom: 1px solid var(--line-soft);
 }
 
+/* 【2026-12-01 真机截图】对话框里最小那档提示字从 11px（0.785714rem）抬到 12px。
+   截图里「目录必须为空…」「上次的设定」「建好之后…」这三块是整张纸上最淡的部分：
+   11px + 次要灰（浅色皮肤下 --text-secondary 与 --text-tertiary 还是同一个值）
+   在 560px 宽的面板上读起来像脚注，而它们交代的恰恰是「点了会发生什么」。
+   11px 这一档继续留给键位表那种「表内元信息」（.hotkeys-*），不进对话框。 */
 .dialog-eyebrow {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
   color: var(--text-tertiary);
   font-size: 0.714286rem;
   font-weight: 650;
   line-height: 1.4;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .workspace-dialog h2 {
-  margin-top: 3px;
+  margin-top: 2px;
   color: var(--text-primary);
   font-size: 1.428571rem;
   font-weight: 620;
-  letter-spacing: -0.02em;
+  line-height: 1.26;
+  letter-spacing: -0.018em;
   /* 两行标题（「导入 TXT」「保存冲突」一类）逐行平衡，不出现孤字行。 */
   text-wrap: balance;
 }
@@ -72,14 +106,18 @@
 .dialog-close {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-tertiary);
   font-size: 1.571429rem;
   line-height: 1;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 120ms) var(--ease-out-soft, ease),
+    color var(--dur-fast, 120ms) var(--ease-out-soft, ease),
+    transform var(--dur-fast, 120ms) var(--ease-out-soft, ease);
 }
 
 .dialog-close:hover {
@@ -87,12 +125,17 @@
   color: var(--text-primary);
 }
 
+/* 关闭键也要有「按下去」的那一下：它与两枚主/次按钮在同一屏，只有它按了没反应会显得是块贴图。 */
+.dialog-close:active {
+  transform: scale(0.94);
+}
+
 .dialog-content {
   min-height: 0;
   overflow-y: auto;
   /* 滚动条出现/消失时不把内容横推一格：体检报告、回收站这类长列表会在两种状态间来回切。 */
   scrollbar-gutter: stable;
-  padding: 18px 22px 20px;
+  padding: 16px 24px 20px;
   /* 玻璃开着时对话框是半透明底，全局那条 --theme-line 的 thumb 压在玻璃上几乎看不见。
      这里单独抬一档（secondary 文字兑水），hover 再亮一档；标准属性与 webkit 两条都给。 */
   scrollbar-width: thin;
@@ -111,17 +154,19 @@
   background-clip: padding-box;
 }
 
+/* 正文说明从 12px 抬到 13px：对话框里大多数句子是「这样做会发生什么」，
+   12px 在 560px 宽的面板上读起来像脚注，用户会跳过去。行高同步到 1.7。 */
 .dialog-description {
-  margin-bottom: 15px;
+  margin-bottom: 16px;
   color: var(--text-secondary);
   font-size: 0.857143rem;
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .dialog-content textarea {
   width: 100%;
   min-height: 180px;
-  padding: 12px;
+  padding: 12px 14px;
   resize: vertical;
   border: 1px solid var(--theme-line);
   border-radius: var(--radius-control);
@@ -157,9 +202,9 @@
   display: flex;
   flex: 0 0 auto;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding: 12px 22px 18px;
+  padding: 14px 24px 18px;
   border-top: 1px solid var(--line-soft);
   /* 2026-11-20 材质刀：这一行原先另铺一层 `background: var(--surface-main)`，
      于是「玻璃弹窗」读成「一块玻璃 + 一条纸色横带」（真机截图：新建作品对话框
@@ -174,11 +219,21 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
+  /* 动作条是对话框里唯一「一定能点」的地方：36px 高、13px 字。
+     34px / 11px 在 560px 的面板上比说明文字还轻，读起来像链接而不是动作。 */
+  min-height: 36px;
+  padding: 0 18px;
   border-radius: var(--radius-control);
-  font-size: 0.785714rem;
+  font-size: 0.928571rem;
+  font-weight: 540;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 120ms) var(--ease-out-soft, ease),
+    border-color var(--dur-fast, 120ms) var(--ease-out-soft, ease),
+    color var(--dur-fast, 120ms) var(--ease-out-soft, ease),
+    filter var(--dur-fast, 120ms) var(--ease-out-soft, ease),
+    box-shadow var(--dur-fast, 120ms) var(--ease-out-soft, ease),
+    transform var(--dur-fast, 120ms) var(--ease-out-soft, ease);
 }
 
 .dialog-primary-button {
@@ -186,9 +241,42 @@
   color: var(--neutral-solid-contrast);
 }
 
-.dialog-primary-button:disabled,
+/* 主按钮此前只有 disabled 态，没有 hover：鼠标移上去整块不变，点击前没有反馈。
+   用 brightness 而不是写死颜色，浅色（深底）与深色（accent 底）都能亮一档；
+   同时补一层随高度扩散的投影，hover / active 之间读起来是「抬起来 / 按下去」，
+   而不是同一块颜色亮一下又暗一下。 */
+.dialog-primary-button:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: 0 5px 14px -6px var(--shadow-color);
+}
+
+.dialog-primary-button:active:not(:disabled) {
+  filter: brightness(0.95);
+  transform: translateY(1px);
+  box-shadow: 0 1px 2px var(--shadow-color);
+}
+
 .dialog-secondary-button:disabled {
-  opacity: 0.5;
+  /* 0.45 而不是 0.5：禁用态要一眼看出来，但文字仍要能读清「是什么动作」。 */
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 【2026-12-01 真机截图】主按钮的禁用态不再靠 opacity。
+   深墨底按 45% 兑进薄荷纸，算出来是一块 #8E9A92 的脏灰——截图里「创建并打开」
+   「保存并启用」读起来像一块抹布，而不是一枚「还没到能按的时候」的按钮；
+   字是白字兑了 45%，压在灰上也只有 2:1 一线。
+   ⇒ 改成纸面：底走 --surface-muted（比对话框纸深半档）、字回三级灰，
+     形状由 inset 描边保住——不加 border，免得和并排那枚 34px 的次按钮差出一行。
+     危险按钮的禁用态一并落到这里：不能按的删除不该还是红的。 */
+.dialog-primary-button:disabled,
+.dialog-primary-button.is-danger:disabled {
+  /* 12% 的墨兑进纸色 = 一块「浅一档的实心块」，不是描边按钮：
+     并排那枚次按钮是「浅纸 + 1px 描边」，两者靠块面读法分开，不靠字色
+     （浅色皮肤下 --text-secondary 与 --text-tertiary 恰好是同一个值，字色分不开）。 */
+  background: color-mix(in srgb, var(--text-primary) 12%, var(--surface-main));
+  box-shadow: none;
+  color: var(--text-tertiary);
   cursor: not-allowed;
 }
 
@@ -198,8 +286,17 @@
   color: var(--text-secondary);
 }
 
-.dialog-secondary-button:hover {
-  background: var(--sidebar-surface);
+.dialog-secondary-button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--theme-line) 70%, var(--text-tertiary));
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.dialog-secondary-button:active:not(:disabled) {
+  transform: translateY(1px);
+  background: var(--surface-selected);
+  /* 按下时底换成 state 档、字色必须自己写明：基规则那一枚是次要灰，压在 selected 上不达标。 */
+  color: var(--text-primary);
 }
 
 .dialog-primary-button.is-danger {
@@ -207,8 +304,10 @@
   color: var(--danger-contrast);
 }
 
-.dialog-primary-button.is-danger:hover {
-  background: var(--danger);
+/* 危险主操作悬停时把投影也染成危险色：与普通「保存」并排时，
+   一眼分得出哪一枚会删东西——这是颜色之外的第二条线索。 */
+.dialog-primary-button.is-danger:hover:not(:disabled) {
+  box-shadow: 0 5px 16px -6px color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 /* —— 设置浮层：外观页 —— */
@@ -306,6 +405,26 @@
   min-width: 96px;
 }
 
+/* 单列下拉与双列同构（2026-12-02）：外观页「界面字体 / 正文字体」两行此前只有
+   `<span>标签</span><select>`，按 flex column 排成「标签一行 + 700px 宽下拉一行」；
+   与下面那对 96px 的双列控件并排看，同页三种下拉宽度。现在标签贴左、控件贴右，
+   宽度给到 220px——中文档位名最长也就「宋体 / 系统默认」这几个字。 */
+.appearance-field.appearance-select-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.appearance-field.appearance-select-row .appearance-select {
+  min-width: 220px;
+  max-width: 100%;
+}
+
+.appearance-select-row > .appearance-field-label {
+  flex: 0 0 auto;
+}
+
 .appearance-toggle-row {
   flex-direction: row;
   align-items: center;
@@ -316,8 +435,10 @@
   appearance: none;
   position: relative;
   flex: 0 0 auto;
-  width: 34px;
-  height: 20px;
+  /* 2026-12-02：与模型页的启停开关同一枚形状（40×22、滑块 18）。
+     此前这里 34×20、滑块 14，两个页面的「开关」并排看差一圈。 */
+  width: 40px;
+  height: 22px;
   border: 1px solid var(--theme-line);
   border-radius: 999px;
   background: var(--surface-hover);
@@ -332,8 +453,8 @@
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--text-secondary);
   transition: transform 0.15s ease;
@@ -345,7 +466,7 @@
 }
 
 .appearance-toggle:checked::after {
-  transform: translateX(14px);
+  transform: translateX(18px);
   background: var(--accent-contrast);
 }
 
@@ -534,7 +655,8 @@
   align-items: start;
   column-gap: 8px;
   row-gap: 3px;
-  padding: 10px 0;
+  /* 折叠标题是一整行的入口：12px 高的一行点起来比它旁边的输入框窄太多。 */
+  padding: 12px 0;
   color: var(--text-primary);
   font-size: 0.928571rem;
   font-weight: 590;
@@ -572,7 +694,7 @@
   /* 原来 padding-left: 20px 是给那个独立成行的「＋」让位的；标记进栅格之后不需要了。 */
   grid-column: 2;
   grid-row: 2;
-  color: var(--text-faint);
+  color: var(--text-tertiary);
   font-size: 0.785714rem;
   font-weight: 400;
   line-height: 1.5;
@@ -601,9 +723,11 @@
    它是**能不能建成功**的前提，该贴着那一格说，不是塞在角落。 */
 .new-book-hint {
   margin-top: 6px;
-  color: var(--text-faint);
+  /* 「目录必须为空」是能不能建成功的前提，不是脚注：三级色抬到 tertiary，
+     与另一行提示（remembered-text）同一档，不再比正文先消失。 */
+  color: var(--text-tertiary);
   font-size: 0.785714rem;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 /* —— 删除作品确认条（2026-11-24，DeleteBookConfirm）：正文行 ——
@@ -646,8 +770,9 @@
 
 .new-book-remembered-button {
   flex: 0 0 auto;
-  min-height: 26px;
-  padding: 0 10px;
+  /* 26px 是「鼠标要瞄两次」的那一档；行内小动作的下限是 28px（hit-target-ladder）。 */
+  min-height: 28px;
+  padding: 0 12px;
   border: 1px solid var(--theme-line);
   border-radius: var(--radius-control);
   background: var(--surface-raised);
@@ -657,11 +782,18 @@
   cursor: pointer;
   transition:
     background-color 120ms ease,
-    color 120ms ease;
+    color 120ms ease,
+    transform 120ms ease;
 }
 
 .new-book-remembered-button:hover {
   background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.new-book-remembered-button:active {
+  transform: translateY(1px);
+  background: var(--surface-selected);
   color: var(--text-primary);
 }
 
@@ -678,11 +810,13 @@
   background: color-mix(in srgb, var(--surface-raised) 40%, transparent);
 }
 
+/* 这一块的标题是「这张表在说什么」，不是一枚徽标：跟正文同档（12px / 650），
+   比下面 11px 的路径说明重一档，读者才知道该从哪一行开始读。 */
 .new-book-structure-title {
-  margin: 0 0 7px;
+  margin: 0 0 8px;
   color: var(--text-secondary);
   font-size: 0.785714rem;
-  font-weight: 620;
+  font-weight: 650;
   letter-spacing: 0.01em;
 }
 
@@ -720,9 +854,9 @@
 
 .new-book-structure-usage {
   grid-column: 2;
-  color: var(--text-faint);
+  color: var(--text-tertiary);
   font-size: 0.785714rem;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .new-book-structure-flag {
@@ -787,7 +921,8 @@
   cursor: pointer;
   transition:
     border-color 120ms var(--ease-out-soft, ease),
-    background 120ms var(--ease-out-soft, ease);
+    background 120ms var(--ease-out-soft, ease),
+    transform 120ms var(--ease-out-soft, ease);
 }
 
 .provider-card:hover {
@@ -795,9 +930,15 @@
   color: var(--text);
 }
 
+.provider-card:active {
+  transform: translateY(1px);
+}
+
+/* 与对话框整族同一条焦点环口径（实色 2px + 2px 偏移）：此前这里 offset 是 1，
+   键盘一路 Tab 过去时，只有这几张卡的光环贴着边缘，像另一套控件。 */
 .provider-card:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .provider-card.is-chosen {
@@ -850,8 +991,8 @@
 }
 
 .provider-advanced > summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .provider-advanced-title {

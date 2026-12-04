@@ -132,8 +132,8 @@ describe("layout store", () => {
     expect(shouldAutoCollapseRightPane(NARROW_AUTO_COLLAPSE_WIDTH - 1)).toBe(true);
     expect(shouldAutoCollapseRightPane(NARROW_AUTO_COLLAPSE_WIDTH)).toBe(false);
     expect(shouldAutoCollapseRightPane(1920)).toBe(false);
-    // 判据是「中栏还剩得下」，所以阈值必须大于 左 262 + 右 395。
-    expect(NARROW_AUTO_COLLAPSE_WIDTH).toBeGreaterThan(262 + 395);
+    // 判据是「中栏还剩得下」，所以阈值必须大于 左 248 + 右 360。
+    expect(NARROW_AUTO_COLLAPSE_WIDTH).toBeGreaterThan(248 + 360);
   });
 
   it("窄窗一进来右栏就是收起的；宽窗不受影响", () => {
@@ -403,28 +403,28 @@ describe("layout store", () => {
   });
 
   /**
-   * 2026-10-14 设计稿对表批次：窄窗三判据里的「左栏 262」这一条，真机从来没生效过。
+   * 2026-10-14 设计稿对表批次：窄窗三判据里的「左栏 248」这一条，真机从来没生效过。
    *
    * 病因不在 CSS（`styles.css` 那条 @media 写得没错），在于 App 把同一个变量以**内联**
    * 自定义属性写在 `.desktop-shell` 自己身上，而栅格读的正是这个元素——内联压过 @media，
    * 且 `leftPaneWidth` 只在 store 创建时按当时视口算一次，resize 通路只重夹不重算。
-   * 下面三段各钉一条边界，缺任何一段都会退回原来那个「拖窄了左栏卡在 286」的真机表现。
+   * 下面三段各钉一条边界，缺任何一段都会退回原来那个「拖窄了左栏卡在 272」的真机表现。
    */
-  it("窗口从宽拖窄：左栏跟着收到 262，不再卡在创建那一刻的 286", () => {
+  it("窗口从宽拖窄：左栏跟着收到 248，不再卡在创建那一刻的 272", () => {
     installRuntime(1400);
     const store = useLayoutStore();
     store.setPaneCollapsed("right", true);
     store.desktopShell = shell(1400, 0);
     store.reconcilePaneWidths();
-    expect(store.leftPaneWidth).toBe(286);
+    expect(store.leftPaneWidth).toBe(272);
 
     store.desktopShell = shell(1100, 0);
     store.reconcilePaneWidths();
-    expect(store.leftPaneWidth, "≤1220 视口下左栏该收窄到 262").toBe(262);
+    expect(store.leftPaneWidth, "≤1220 视口下左栏该收窄到 248").toBe(248);
 
     store.desktopShell = shell(1400, 0);
     store.reconcilePaneWidths();
-    expect(store.leftPaneWidth, "拖回宽窗要跟着回 286，收窄是一次档位不是一次性决定").toBe(286);
+    expect(store.leftPaneWidth, "拖回宽窗要跟着回 272，收窄是一次档位不是一次性决定").toBe(272);
   });
 
   it("按**真实布局宽度**重算左栏档，不按 window.innerWidth（与右栏折叠同一条口径）", () => {
@@ -434,7 +434,7 @@ describe("layout store", () => {
     store.setPaneCollapsed("right", true);
     store.desktopShell = shell(1100, 0);
     store.reconcilePaneWidths();
-    expect(store.leftPaneWidth).toBe(262);
+    expect(store.leftPaneWidth).toBe(248);
   });
 
   it("左栏固定：拖拽条只拖右栏，左栏宽度不被任何拖拽通路改写（2026-11-09 用户裁定）", () => {
@@ -446,7 +446,7 @@ describe("layout store", () => {
     store.startPaneResize({ preventDefault: vi.fn() } as unknown as PointerEvent);
     store.handleResizeMove({ clientX: 320 } as PointerEvent);
     store.stopPaneResize();
-    expect(store.leftPaneWidth, "左栏是固定导航轴，拖拽只作用于右栏").toBe(286);
+    expect(store.leftPaneWidth, "左栏是固定导航轴，拖拽只作用于右栏").toBe(272);
     expect(store.rightPaneWidth, "右栏照旧可拖").not.toBe(defaultRightPaneWidth(1400));
   });
 
@@ -459,11 +459,11 @@ describe("layout store", () => {
       key: "ArrowLeft",
       preventDefault: vi.fn()
     } as unknown as KeyboardEvent);
-    expect(store.leftPaneWidth).toBe(286);
+    expect(store.leftPaneWidth).toBe(272);
 
     store.desktopShell = shell(1100, 0);
     store.reconcilePaneWidths();
-    expect(store.leftPaneWidth, "≤1220 视口下左栏该收窄到 262").toBe(262);
+    expect(store.leftPaneWidth, "≤1220 视口下左栏该收窄到 248").toBe(248);
   });
 
   it("tracks pointer resizing and removes global listeners on completion", () => {
@@ -481,10 +481,10 @@ describe("layout store", () => {
     expect(runtime.addEventListener).toHaveBeenCalledTimes(3);
 
     // 分隔条在 clientX 450：右栏宽 = shell 右缘 1100 − 450 = 650，再夹到
-    // 1000 − 左 262（1200 视口属窄档）− 中栏最小 320 = 418（中栏不能被挤没）。
+    // 1000 − 左 248（1200 视口属窄档）− 中栏最小 320 = 432（中栏不能被挤没）。
     store.handleResizeMove({ clientX: 450 } as PointerEvent);
-    expect(store.rightPaneWidth).toBe(418);
-    expect(store.leftPaneWidth, "左栏固定，不随拖拽改").toBe(262);
+    expect(store.rightPaneWidth).toBe(432);
+    expect(store.leftPaneWidth, "左栏固定，不随拖拽改").toBe(248);
     store.stopPaneResize();
 
     expect(store.resizingPane).toBe(false);

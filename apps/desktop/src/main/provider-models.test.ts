@@ -49,6 +49,9 @@ function settingsStub(
       // 配了地址就算「有模型可选」，这样「连不上」与「没配置」仍是两件事。
       profiles: baseURL === "" ? [] : [{ id: "p-1", connectionId: CONN, model: "m", enabled: true }]
     }),
+    reload: async () => {
+      throw new Error("枚举模型不重读配置");
+    },
     connectionTarget: async (id: string) =>
       id === CONN && baseURL !== "" ? { baseURL, authHeader, key } : null,
     config: async () => {

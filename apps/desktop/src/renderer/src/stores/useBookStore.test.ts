@@ -1,3 +1,4 @@
+import { settingsBackupApiStub } from "./settings-backup-api-stub";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { computed, toRaw } from "vue";
@@ -11,7 +12,6 @@ import {
 } from "@mochen/contracts";
 import { useBookStore } from "./useBookStore";
 import { SKILL_API_STUBS } from "./skill-api-stub";
-
 const result: BookOpenResult = {
   rootPath: "/book",
   meta: {
@@ -84,6 +84,7 @@ const api = {
   listChanges: offLimits("listChanges"),
   readChange: offLimits("readChange"),
   diffChange: offLimits("diffChange"),
+  diffChangePair: offLimits("diffChangePair"),
   restoreChange: offLimits("restoreChange"),
 
   // 2026-10-06 批次 5-⑧ 新增的三个（保留上限）。写 store 用不到它们，
@@ -128,9 +129,12 @@ const api = {
   trashDoc: async () => ({ ok: true, trashName: "fixture" }),
   listTrash: async () => ({ ok: true, entries: [] }),
   restoreTrash: async () => ({ ok: true, relPath: "chapters/fixture.md" }),
+  purgeTrash: async () => ({ ok: true }),
   createBookBackup: async () => ({ ok: true, name: null, fileCount: 0 }),
   listBookBackups: async () => ({ ok: true, entries: [] }),
   restoreBookBackup: async () => ({ ok: true, destName: "恢复目录" }),
+  exportBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
+  restoreBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   updateCheck: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
@@ -185,7 +189,8 @@ const api = {
   // 读另一本书的设定（2026-11-24）：这条用例不碰跨书导入；谁调了当场喊出来。
   biblePeek: async () => {
     throw new Error("不该在这条用例里读别的书的设定");
-  }
+  },
+  ...settingsBackupApiStub
 } satisfies RendererApi;
 
 function docReads() {

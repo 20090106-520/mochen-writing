@@ -3,6 +3,7 @@ import { resolveEscape, type EscapeFocusState } from "./escape-policy";
 
 function state(overrides: Partial<EscapeFocusState> = {}): EscapeFocusState {
   return {
+    modalIsOpen: false,
     hasFocusedProposal: false,
     focusedProposalPending: false,
     guidanceIsDirty: false,
@@ -121,6 +122,45 @@ describe("resolveEscape 收设置浮层优先级（缺陷①）", () => {
 
   it("浮层没开、回合在跑：照旧打断", () => {
     expect(resolveEscape(state({ settingsIsOpen: false, turnRunning: true }))).toBe("interrupt");
+  });
+});
+
+describe("resolveEscape 收弹层（2026-12-02 统一收口）", () => {
+  it("弹层开着：先关最上面那层，绝不越级打断", () => {
+    expect(resolveEscape(state({ modalIsOpen: true, turnRunning: true }))).toBe("close-modal");
+  });
+
+  it("弹层压在审批卡之上：仍然先关弹层（背后的卡不可见）", () => {
+    expect(
+      resolveEscape(
+        state({
+          modalIsOpen: true,
+          hasFocusedProposal: true,
+          focusedProposalPending: true
+        })
+      )
+    ).toBe("close-modal");
+  });
+
+  it("弹层与设置 / 菜单 / 皮肤层同开：弹层是最高一层，先关它", () => {
+    expect(
+      resolveEscape(
+        state({
+          modalIsOpen: true,
+          settingsIsOpen: true,
+          referenceMenuIsOpen: true,
+          skinOverlayIsOpen: true
+        })
+      )
+    ).toBe("close-modal");
+  });
+
+  it("弹层没开时旧裁决一条都不变（反向：多一个字段不能改变上面几段）", () => {
+    expect(resolveEscape(state({ modalIsOpen: false, settingsIsOpen: true }))).toBe(
+      "close-overlay"
+    );
+    expect(resolveEscape(state({ modalIsOpen: false, turnRunning: true }))).toBe("interrupt");
+    expect(resolveEscape(state({ modalIsOpen: false }))).toBe("none");
   });
 });
 

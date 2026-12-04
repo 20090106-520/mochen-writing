@@ -41,7 +41,11 @@ export function applyDocRef(
     kind: parsed.data.kind,
     title: parsed.data.title,
     ...(parsed.data.excerpt === undefined ? {} : { excerpt: parsed.data.excerpt }),
-    ...(parsed.data.chars === undefined ? {} : { chars: parsed.data.chars })
+    ...(parsed.data.chars === undefined ? {} : { chars: parsed.data.chars }),
+    // opening / closing 也是 scan 顺路带出的原料（上下文装配的「别每章同一套起手式」用它）。
+    // 这里漏掉不会报错，只会让刚建/刚改标题的那一章在 AI 上下文里永远没有首末句（2026-12-02 实测）。
+    ...(parsed.data.opening === undefined ? {} : { opening: parsed.data.opening }),
+    ...(parsed.data.closing === undefined ? {} : { closing: parsed.data.closing })
   };
   // ② 同一篇已在树里：以盘上刚算出的新值为准，只留一条。
   const rest = docs.filter((doc) => doc.relPath !== parsed.data.relPath);

@@ -190,7 +190,12 @@ describe("消费点：CSS 与 Vue scoped 一律读 token，不许再写魔数", 
   it("九枚整屏面板归一到同一档，不许再给某一枚单独抬层", () => {
     const expected = [
       "ChapterInventoryPanel.vue",
-      "ExportDialog.vue",
+      // 命令面板（2026-12-01）与整屏面板同一档：它盖住三栏，且要压住对话框。
+      "CommandPalette.vue",
+      // 导出对话框的样式 2026-12-01 搬到独立样式表（原文件已贴 800 行预算）。
+      "export-dialog.css",
+      // 回收站（2026-12-01）与其它整屏面板同一档遮罩。
+      "trash-panel.css",
       "NotesPanel.vue",
       "OutlinePanel.vue",
       "PromptTemplatePanel.vue",

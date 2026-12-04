@@ -64,6 +64,9 @@ watch(
   { immediate: true }
 );
 
+/** 覆盖是不可撤销的整书替换：第一次点只把按钮改成「再点一次确认」，第二次才真跑。 */
+const confirmOverwrite = ref(false);
+
 /** 整书备份形态：开门现取清单，与回收站同一口径。 */
 const backup = useBackupStore();
 watch(
@@ -71,6 +74,7 @@ watch(
   (open) => {
     if (open) {
       backup.clearError();
+      confirmOverwrite.value = false;
       void backup.list();
     }
   },
@@ -112,6 +116,21 @@ function backupNow(): void {
 
 function restoreBackup(name: string): void {
   void backup.restore(name);
+}
+
+function exportArchive(): void {
+  confirmOverwrite.value = false;
+  void backup.exportArchive();
+}
+
+/** 合并直接跑；覆盖要走两步，避免一次误点就把整本书换掉。 */
+function restoreArchive(mode: "merge" | "overwrite"): void {
+  if (mode === "overwrite" && !confirmOverwrite.value) {
+    confirmOverwrite.value = true;
+    return;
+  }
+  confirmOverwrite.value = false;
+  void backup.restoreArchive(mode);
 }
 </script>
 
@@ -189,6 +208,33 @@ function restoreBackup(name: string): void {
               >
                 立即备份整本书
               </button>
+              <button
+                class="dialog-secondary-button"
+                type="button"
+                :disabled="backup.busy"
+                @click="exportArchive"
+              >
+                导出备份文件…
+              </button>
+            </div>
+            <!-- 从文件恢复（2026-12-02）：合并只补缺失，覆盖整书替换；覆盖两步确认。 -->
+            <div class="dialog-actions" style="margin: 0 0 10px">
+              <button
+                class="dialog-secondary-button"
+                type="button"
+                :disabled="backup.busy"
+                @click="restoreArchive('merge')"
+              >
+                从文件恢复·合并
+              </button>
+              <button
+                class="dialog-secondary-button"
+                type="button"
+                :disabled="backup.busy"
+                @click="restoreArchive('overwrite')"
+              >
+                {{ confirmOverwrite ? "再点一次确认覆盖" : "从文件恢复·覆盖" }}
+              </button>
             </div>
             <table v-if="backup.entries.length > 0" class="stats-table">
               <thead>
@@ -221,6 +267,10 @@ function restoreBackup(name: string): void {
             <p class="stats-note">
               备份存在书目录的 .mochen/backups/ 里（保留最近 20 份）；恢复会把内容复制到书旁的
               新目录，当前这本书一个字都不会动。
+            </p>
+            <p class="stats-note">
+              「导出备份文件」会打成一个 zip（正文 + 设定 + 改稿历史，不含书内的自动备份）。
+              从文件恢复时：合并只补本书没有的文件；覆盖会用文件里的内容替换整本书，需要点两次确认。
             </p>
           </div>
           <SideNavTermsReport v-else-if="notice.kind === 'terms'" :open="true" @close="close" />

@@ -14,7 +14,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { NEW_BOOK_STRUCTURE } from "./new-book-structure";
+import { BOOK_TEMPLATES } from "@mochen/contracts";
+import { NEW_BOOK_STRUCTURE, TEMPLATE_STRUCTURE, structureForTemplate } from "./new-book-structure";
 
 const REPO = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const scanSource = readFileSync(path.join(REPO, "packages/fs-store/src/scan.ts"), "utf8");
@@ -95,6 +96,35 @@ describe("新建作品 · 目录结构预览不许漂", () => {
     for (const item of NEW_BOOK_STRUCTURE) {
       expect(item.label.length, `${item.path} 没有名字`).toBeGreaterThan(0);
       expect(item.usage.length, `${item.path} 没有说明`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("结构模板预览与建书真身一致（2026-12-02）", () => {
+  it("三套模板的额外文件路径与 contracts 的 bookTemplateFiles 逐条相同", () => {
+    for (const template of BOOK_TEMPLATES) {
+      const preview = TEMPLATE_STRUCTURE[template.id].map((item) => item.path).sort();
+      const real = template.files.map((file) => file.relPath).sort();
+      expect(preview, `${template.id} 的预览与建书文件对不上`).toEqual(real);
+    }
+  });
+
+  it("未选模板＝基础结构；选了就把那一套接在后面，且不重复", () => {
+    expect(structureForTemplate(null)).toBe(NEW_BOOK_STRUCTURE);
+    const serial = structureForTemplate("serial");
+    expect(serial.slice(0, NEW_BOOK_STRUCTURE.length)).toEqual([...NEW_BOOK_STRUCTURE]);
+    expect(serial.length).toBe(NEW_BOOK_STRUCTURE.length + TEMPLATE_STRUCTURE.serial.length);
+    const paths = serial.map((item) => item.path);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it("模板行也必须有名字与说明，且标成条件件", () => {
+    for (const items of Object.values(TEMPLATE_STRUCTURE)) {
+      for (const item of items) {
+        expect(item.label.length).toBeGreaterThan(0);
+        expect(item.usage.length).toBeGreaterThan(0);
+        expect(item.conditional).toBe(true);
+      }
     }
   });
 });

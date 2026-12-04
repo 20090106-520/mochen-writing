@@ -36,17 +36,17 @@ describe("新建作品对话框 · 立项速记", () => {
   it("提交时把六格归一后交给 createBook：空串不落盘、跳过时不传", () => {
     expect(DIALOG).toContain("normalizeBookProject(projectDraft)");
     expect(DIALOG).toMatch(
-      /book\.createBook\(\s*directory\.value,\s*title\.value\.trim\(\),\s*normalizeBookProject\(projectDraft\)\s*\)/u
+      /book\.createBook\(\s*directory\.value,\s*title\.value\.trim\(\),\s*\{[\s\S]*?project: normalizeBookProject\(projectDraft\),[\s\S]*?template: template\.value \?\? undefined[\s\S]*?\}\s*\)/u
     );
   });
 });
 
 describe("useBookStore.createBook · 立项透传", () => {
-  it("签名收可选 project，省略时请求体里不出现这一项", () => {
+  it("签名收可选 extras，省略时请求体里不出现立项与模板", () => {
     expect(STORE).toMatch(
-      /async createBook\(directory: string, title: string, project\?: BookProject\)/u
+      /async createBook\(\s*directory: string,\s*title: string,\s*extras\?: BookCreateExtras\s*\)/u
     );
-    expect(STORE).toContain("...(project === undefined ? {} : { project })");
+    expect(STORE).toContain("extras?.project === undefined ? {} : { project: extras.project }");
     expect(STORE).toContain("window.mochen.createBook(input)");
   });
 });
@@ -97,7 +97,7 @@ describe("新建作品对话框 · 上次的设定（2026-11-20）", () => {
 
 describe("新建作品对话框 · 建好之后的目录结构（2026-11-20）", () => {
   it("结构表从 utils/new-book-structure.ts 来，不在组件里另抄一份", () => {
-    expect(DIALOG).toContain("NEW_BOOK_STRUCTURE");
+    expect(DIALOG).toContain("structureForTemplate");
     expect(DIALOG).toContain("new-book-structure");
   });
 

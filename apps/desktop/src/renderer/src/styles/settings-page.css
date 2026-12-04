@@ -154,6 +154,114 @@ html[data-translucent-sidebar="true"] .settings-sidebar {
   font-size: 0.928571rem;
 }
 
+/* 设置项级搜索结果（2026-12-03）。列表贴着搜索框，样式克制：它是一条「跳转捷径」，
+   不是第二个侧栏——所以只给一张浅底、不画分组标题。 */
+.settings-find-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 232px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  scrollbar-width: thin;
+}
+
+.settings-find-result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.928571rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-find-result:hover {
+  background: var(--hover);
+}
+
+.settings-find-result-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-find-result-tab {
+  flex: 0 0 auto;
+  color: var(--text-soft);
+  font-size: 0.785714rem;
+}
+
+/* 命中后那一下高亮（1.8 秒后自己褪掉）：让「跳到了哪一行」有个落点，
+   而不是只把滚动位置换了个地方。用 inset 阴影不占布局，也不动元素的圆角。 */
+.settings-search-hit {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+  transition:
+    background 0.2s var(--ease-out-soft),
+    box-shadow 0.2s var(--ease-out-soft);
+}
+
+/* 写作页 · 正文预览（2026-12-03）
+   粘在内容区顶部：用户滚到「正文字号」「正文宽度」时样例还看得见，改一格当场有反馈。
+   底色取 --surface-card（不透明），下面的正文滚过时不会透上来。
+   样例读的是正文那一组变量（--editor-leading / --editor-font-size / --editor-measure），
+   与 DocumentPane 挂在正文宿主上的同名同值——预览不是第二套排版。 */
+.writing-preview-card {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raise-3);
+  padding: 16px 18px 18px;
+  background: var(--surface-card);
+}
+
+.writing-preview-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.writing-preview-head .settings-item-text {
+  flex: 1 1 auto;
+}
+
+.writing-preview-readout {
+  flex: 0 0 auto;
+  color: var(--text-soft);
+  font-size: 0.785714rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.writing-preview-prose {
+  margin: 14px 0 0;
+  max-width: var(--editor-measure, none);
+  color: var(--text);
+  font-family: var(--editor-font);
+  font-size: var(--editor-font-size, 1.07143rem);
+  line-height: var(--editor-leading, 1.95);
+  overflow-wrap: anywhere;
+}
+
+/* 样例必须与正文读稿面同一套段距 / 缩进变量（2026-12-04）：
+   否则「段距 宽松」在设置页看着松、回正文却没变，预览就成了第二套排版。 */
+.writing-preview-prose p {
+  margin: var(--editor-paragraph-gap, 1em) 0;
+  text-indent: var(--editor-indent, 0);
+}
+
 .settings-content {
   min-height: 0;
   overflow-y: auto;
@@ -284,6 +392,31 @@ html[data-translucent-sidebar="true"] .settings-sidebar {
   cursor: not-allowed;
 }
 
+/* 破坏性操作的二次确认条（2026-12-03）：删连接 / 删模型 / 清密码共用一条。
+   骨架借 `.settings-item`（说明在左、两步在右），只补一层危险色的底与上边——
+   它不是普通设置行，而是「点下去就会掉东西」的那一步，视觉上要认得出来。 */
+.settings-confirm-row {
+  border-top: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  background: color-mix(in srgb, var(--danger) 6%, transparent);
+}
+
+.settings-confirm-row .settings-item-text strong {
+  color: var(--danger);
+}
+
+.settings-confirm-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+/* 设置备份页的选文件框（2026-12-03）：按钮负责出现在用户眼前，真正的 input 只作桥。
+   不用 `hidden` 属性——它和 `display:none` 一样不渲染，但保留在 DOM 里才点得到；
+   这条只服务「导入设置」一枚，随该面板一起存在。 */
+.settings-file-input {
+  display: none;
+}
+
 /* 组尾说明行（卡外的第三句小字）：与组标题同宽，不进卡片边框。 */
 .settings-group-note {
   margin: 10px 0 0;
@@ -299,7 +432,10 @@ html[data-translucent-sidebar="true"] .settings-sidebar {
    这一套给按钮自己的面/边/左对齐，网格自适应三列，窄了自动换行。 */
 .agent-mode-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  /* 2026-12-02：240 → 220。1440 窗口里这一列实际只有约 710px（左栏 + 设置侧栏 +
+     两侧 100px 内边距），3×240 + 20 放不下，权限三档于是排成 2+1、第三张孤零零吊着；
+     220 让三张刚好并排，四档那组仍由下面的 :has 锁成 2×2。 */
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
   max-width: var(--settings-measure);
 }
@@ -423,7 +559,9 @@ html[data-translucent-sidebar="true"] .settings-sidebar {
   padding: 6px 8px;
   border: 1px solid var(--line-soft);
   border-radius: 8px;
-  background: var(--surface-card);
+  /* 用 background-color 而不是简写：简写会把全局 select 的自绘箭头一起清掉，
+     此前这一枚是整页唯一「没有下拉箭头」的 select。 */
+  background-color: var(--surface-card);
   color: var(--text-primary);
   font-size: 0.928571rem;
 }
@@ -615,6 +753,9 @@ html[data-translucent-sidebar="true"] .settings-sidebar {
   padding: 8px 10px;
 }
 
+/* 【2026-12-01 真机截图】模型对话框里那些「讲后果」的说明（密钥只进主进程…
+   连接本地模型该怎么填…）此前是 11px：截图里它们和输入框的占位符混成一片，
+   读的人会直接跳过。抬到 12px，与对话框里同族的提示同一档。 */
 .provider-field-note {
   color: var(--text-tertiary);
   font-size: 0.785714rem;
@@ -930,13 +1071,15 @@ html[data-translucent-sidebar="true"] .settings-sidebar {
 
 .appearance-current-skin-go {
   flex: 0 0 auto;
-  padding: 4px 10px;
+  /* 25 → 26：它是一枚按钮，接到本仓小控件档（--control-h-sm）。 */
+  min-height: var(--control-h-sm);
+  padding: 0 10px;
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--surface-main);
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.785714rem;
+  font-size: var(--control-font-sm);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -963,6 +1106,16 @@ html[data-translucent-sidebar="true"] .settings-sidebar {
 .webdav-config-card {
   display: grid;
   gap: 8px;
+}
+
+/* 卡内标题与说明补到 18px 竖线（2026-12-02）：`.settings-item` 自带 14px 18px，
+   而 h3 / 组说明是卡子的直接子项，只剩 `.settings-card` 那 6px 0 —— 真机量到
+   标题从 x=629 起、地址标签从 x=647 起，同一张卡里两种左边距。 */
+.webdav-config-card > .settings-group-title,
+.webdav-config-card > .settings-group-note,
+.webdav-ops-card > .settings-group-title,
+.webdav-ops-card > .settings-group-note {
+  padding-inline: 18px;
 }
 
 .webdav-field {

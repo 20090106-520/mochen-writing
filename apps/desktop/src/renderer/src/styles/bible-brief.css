@@ -125,6 +125,7 @@
   background: transparent;
   color: var(--text-tertiary, #999);
   font: inherit;
+  /* 三枚是动作（挂上/取下），不是徽章：按信息文本一档 11px。 */
   font-size: 0.714286rem;
   line-height: 1.5;
   cursor: pointer;

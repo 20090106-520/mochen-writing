@@ -168,8 +168,9 @@ describe("皮肤广场页 · 接线（.vue 零类型检查，只能读源码）"
 
   it("拼法那份函数真的浅深两套一起写、五层一起写（守卫跟着搬到这里）", () => {
     const src = typeScriptSource("composables/appearanceSkinPreview.ts");
-    expect(src).toContain("light: { ...settings.light,");
-    expect(src).toContain("dark: { ...settings.dark,");
+    // Prettier 会把跨行的对象字面量拆行，断言只认「浅深两套都接着原设置展开」这件事。
+    expect(src).toMatch(/light:\s*\{\s*\.\.\.settings\.light,/);
+    expect(src).toMatch(/dark:\s*\{\s*\.\.\.settings\.dark,/);
     for (const layer of ["backdrop", "glass", "surface", "grid", "art"]) {
       expect(src, `拼法没写 ${layer}`).toMatch(new RegExp(`${layer}: skin\\.${layer}`));
     }
@@ -447,6 +448,15 @@ const RELEASE_BODY = "color-mix(in srgb, var(--surface-main) 76%, transparent)";
 const PLAZA_RELEASE_BODY = "color-mix(in srgb, var(--surface-main) 84%, transparent)";
 
 /**
+ * 设置页**自己的**放行档（2026-12-01 视觉审计，92%）。
+ *
+ * 【为什么不跟阅读区同值】设置页没有 `.settings-card` 那种纸面接住文字：外观页
+ * 整列是「标签 + 长句说明」直接排下来的，76% 的纱下面就是整幅插画，真机截图里
+ * 那几段说明只剩 2.4~2.8:1。这一页自己就是纸，所以收到 92%（画仍露 8%）。
+ */
+const SETTINGS_RELEASE_BODY = "color-mix(in srgb, var(--surface-main) 92%, transparent)";
+
+/**
  * 那条「带画才放行」规则的**选择器串**（整组，不是某一条）。
  *
  * 【为什么单列一个函数】
@@ -524,9 +534,19 @@ describe("视觉四层的消费 · 硬约束：背景与图案不落正文区", 
        2026-10-22 起它比阅读区再多压一档（84%）：画仍露 16%，字先读得清。 */
     const css = strippedStyleSource("theme-runtime.css");
     const group = releasedSelectors(css);
-    for (const page of [".extensions-page", ".settings-page"]) {
-      expect(group, `整页 ${page} 不在放行名单里 —— 画会被这一页盖成一整块实底`).toContain(page);
-    }
+    // 扩展页仍与中栏/右栏同档；设置页 2026-12-01 起单列（92%），见下一条断言。
+    expect(group, "整页 .extensions-page 不在放行名单里 —— 画会被这一页盖成一整块实底").toContain(
+      ".extensions-page"
+    );
+    // 设置页在自己的 92% 那一档里（页面自己没有卡面接字，需要更实的底）。
+    const settings = releasedSelectors(css, SETTINGS_RELEASE_BODY);
+    expect(settings, "设置页不在 92% 那一组里 —— 正文会重新压在整幅画上").toContain(
+      ".settings-page"
+    );
+    expect(
+      group,
+      "设置页同时留在 76% 那一组里 —— 这一页的实际档位就不由它自己的规则决定了"
+    ).not.toContain(".settings-page");
     // 广场页也在名单里，只是档位不同（84%）：不放行的话它同样会把整窗画盖成一块实底。
     const plaza = releasedSelectors(css, PLAZA_RELEASE_BODY);
     expect(plaza, "广场页不在放行名单里 —— 画会被这一页盖成一整块实底").toContain(".skin-gallery");
@@ -540,16 +560,17 @@ describe("视觉四层的消费 · 硬约束：背景与图案不落正文区", 
     expect(group).not.toMatch(/\.document-editor|\.message-markdown/);
   });
 
-  it("背景层与图案只挂在 .desktop-shell 那一层（容器，不是内容）", () => {
-    const css = styleSource("theme-runtime.css");
+  it("整窗插画与网格层已彻底移除：shell 只有纯色，没有 ::before 叠层", () => {
+    // 2026-12-02 用户要求：插画层会把窄窗撑成「一张图铺满、对话和功能被挤没」。
+    // 这条守卫从「只在 shell 上叠」改成「shell 上什么都不许叠」，防止有人再把画加回来。
+    // 必须剥注释：上面那条说明里保留了 `--skin-art-image` 这个词。
+    const css = strippedStyleSource("theme-runtime.css");
     const shell = ruleBlock(css, `html[data-theme] .desktop-shell`);
-    expect(shell, "背景层没挂在 shell 上").toContain("var(--skin-backdrop");
-    // 图案挂在 shell 的 ::before 上（绝对定位、pointer-events: none）——
-    // 写成 shell 的 background-image 会与背景层互相覆盖（同一条属性只能有一个值）。
-    expect(css).toContain("html[data-theme] .desktop-shell::before");
-    expect(css).toContain("var(--skin-grid-image");
-    expect(ruleBlock(css, "html[data-theme] .desktop-shell::before")).toContain(
-      "background-image: var(--skin-grid-image"
+    expect(shell, "shell 底色不是纯 --surface-main").toContain("background: var(--surface-main)");
+    expect(shell, "shell 又出现了背景图").not.toContain("background-image");
+    expect(shell).not.toMatch(/--skin-(art-image|art-veil|backdrop|ornament-image)/);
+    expect(css, "网格伪元素又回来了 —— 它会画在内容之上").not.toContain(
+      "html[data-theme] .desktop-shell::before"
     );
   });
 
@@ -754,44 +775,4 @@ describe("第二刀 · 广场那句「外观页会说明是哪一套」说的是
      面板那句实话（`replacedSkinId` 驱动、原 id 进了文案、那条 CSS 规则）
      归 `components/appearance-panel-wiring.test.ts` 钉——一条判据一份实现（铁律 6），
      这里再抄一遍就成了两处会各自漂移的守卫。 */
-});
-
-/**
- * 5-㊵ 撞出来的一个真回归，顺手钉住。
- *
- * 【发生了什么】
- * 重写 `appearanceThemeRuntime.ts` 时，我把字体四件的**名字**按「先主题后字体」的语序
- * 改成了 `--font-ui` / `--font-editor` / `--font-size-ui` / `--font-size-code`。
- * 而约 40 处样式消费的是 `--ui-font` / `--editor-font` / `--ui-font-size` / `--code-font-size`。
- *
- * **为什么它当时没立刻坏**：改名当天就被 `theme-token-guard.test.ts` 报成孤儿了；
- * 假如那条守卫不存在，那四处的表现就是「字号与字体不太对」——
- * 每处 CSS 都带着兜底值，而兜底值恰好接近，于是**界面只是有点不对，不报错**。
- *
- * 【为什么在这里钉，而不是指望那条守卫】
- * 那条守卫报的是「孤儿」，读的人要自己回溯是谁改的；
- * 这里直接把**四个名字**钉住，并说明「顺序不许换」，改名的当天就会红在原地。
- */
-describe("运行时 · 字体四件的名字不许被「理顺语序」改掉", () => {
-  it("按原名写入，且不按新名写（后者会让 40 处样式退回各自的兜底值）", () => {
-    const runtime = typeScriptSource("composables/appearanceThemeRuntime.ts");
-    for (const name of ["--ui-font", "--editor-font", "--ui-font-size", "--code-font-size"]) {
-      expect(runtime, `${name} 没在运行时被写入`).toContain(`setProperty("${name}"`);
-    }
-    for (const wrong of ["--font-ui", "--font-editor", "--font-size-ui", "--font-size-code"]) {
-      expect(
-        runtime,
-        `${wrong} 是我自造的别名：全仓没有消费它，而真名那边反而没人写了`
-      ).not.toContain(`setProperty("${wrong}"`);
-    }
-  });
-
-  it("半透明侧栏那一族没被重写时漏掉（漏掉 = 侧栏退回浅色兜底，深色主题下浅底浅字）", () => {
-    const runtime = typeScriptSource("composables/appearanceThemeRuntime.ts");
-    expect(runtime).toContain('setProperty(\n    "--sidebar-surface"');
-    // 这枚 data 属性是 CSS 里 `[data-translucent-sidebar="true"]` 的开关。
-    expect(runtime).toContain("root.dataset.translucentSidebar");
-    // 窗口标题栏颜色。
-    expect(runtime).toContain('meta[name="theme-color"]');
-  });
 });

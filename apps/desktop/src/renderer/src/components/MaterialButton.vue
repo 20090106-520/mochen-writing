@@ -17,7 +17,7 @@ const anchor = computed<HTMLElement | null>(() => button.value ?? null);
 <template>
   <button
     ref="button"
-    class="icon-button"
+    class="icon-button editor-tool-button"
     type="button"
     aria-label="素材库"
     title="素材库：给 AI 读的参考材料，可导入文本、让 AI 整理入库"

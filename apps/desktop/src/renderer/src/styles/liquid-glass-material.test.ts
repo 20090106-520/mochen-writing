@@ -147,9 +147,7 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
       ".volume-outline",
       ".submission-check"
     ]) {
-      const block = blocksOf(liquid, selector).find((item) =>
-        item.includes("var(--sidebar) 90%")
-      );
+      const block = blocksOf(liquid, selector).find((item) => item.includes("var(--sidebar) 90%"));
       expect(block, `找不到 ${selector} 的纸色玻璃规则`).toBeDefined();
       expect(block).toContain("transparent 40px");
       expect(block).toContain("background-size: 100% 100%");
@@ -160,9 +158,7 @@ describe("液态玻璃 · 总闸之外不许有第二个玻璃", () => {
       ...blocksOf(liquid, ".permission-menu .permission-keys"),
       ...blocksOf(liquid, ".review-menu .list-keys")
     ].join("\n");
-    expect(keys).toContain(
-      "color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary))"
-    );
+    expect(keys).toContain("color-mix(in srgb, var(--text-secondary) 72%, var(--text-primary))");
 
     const hands = [
       ...blocksOf(liquid, ".review-score-hand"),

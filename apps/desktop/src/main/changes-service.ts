@@ -44,6 +44,15 @@ export interface ChangesService {
    * `ok:true` 且 `diff === ""` 是「逐行相同」这种成功；算不出来才回 `ok:false` 并带上点名的一句话。
    */
   diff(backupRelPath: string, docRelPath: string): Promise<ChangeDiffResult>;
+  /**
+   * 两条备份之间的逐行对比（2026-12-01）：先选的那份 → 后选的那份。
+   * 比的是两份**历史快照**，与盘上此刻的正文无关；`docRelPath` 只进 diff 头。
+   */
+  diffPair(
+    backupARelPath: string,
+    backupBRelPath: string,
+    docRelPath: string
+  ): Promise<ChangeDiffResult>;
   restore(
     backupRelPath: string,
     expectedFingerprint: string
@@ -102,6 +111,24 @@ export function createChangesService(deps: {
       // 方向固定「改前 → 现在」，与提案卡那套同一读法：+ 是现在才有的行，- 是现在已经没有的行。
       return { ok: true, diff: unifiedDiff(before.content, after.content, docRelPath) };
     },
+    // 两条历史快照互比：两份都读得到才比；任一份读不到都回 ok:false 并点名，
+    // 与 `diff` 的「文稿读不到」同一档（备份被保留策略滚掉是预期内的事，不该抛成红色错误条）。
+    diffPair: async (backupARelPath, backupBRelPath, docRelPath) => {
+      const root = rootOrThrow();
+      let before: { content: string };
+      let after: { content: string };
+      try {
+        before = await readChange(root, backupARelPath);
+      } catch (err) {
+        return { ok: false, message: `第一条备份读不出来：${(err as Error).message}` };
+      }
+      try {
+        after = await readChange(root, backupBRelPath);
+      } catch (err) {
+        return { ok: false, message: `第二条备份读不出来：${(err as Error).message}` };
+      }
+      return { ok: true, diff: unifiedDiff(before.content, after.content, docRelPath) };
+    },
     // 回滚也会先给当前内容再存一份，所以回滚这条路**也要**按同一上限收口，
     // 否则「回滚攒出一堆回滚」能从上限外侧绕过去（5-⑦ 真机量出来的空壳就是这么来的）。
     restore: async (backupRelPath, expectedFingerprint) =>
@@ -137,6 +164,12 @@ export function registerChangesIpc(handle: Handler, changes: ChangesService): vo
   );
   handleTrusted(handle, IPC_CHANNELS.changesDiff, (_event, backupRelPath, docRelPath) =>
     changes.diff(backupRelPath as string, docRelPath as string)
+  );
+  handleTrusted(
+    handle,
+    IPC_CHANNELS.changesDiffPair,
+    (_event, backupARelPath, backupBRelPath, docRelPath) =>
+      changes.diffPair(backupARelPath as string, backupBRelPath as string, docRelPath as string)
   );
   handleTrusted(handle, IPC_CHANNELS.changesRestore, (_event, backupRelPath, expectedFingerprint) =>
     changes.restore(backupRelPath as string, expectedFingerprint as string)

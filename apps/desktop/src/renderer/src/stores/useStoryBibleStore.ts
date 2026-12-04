@@ -25,9 +25,16 @@ import {
   type BibleEntryType
 } from "@mochen/contracts";
 import { useBookFileData } from "../composables/useBookFileData";
+import {
+  bibleTrashEntryOf,
+  normalizeBibleTrash,
+  sortTrashLatestFirst,
+  type BibleTrashEntry
+} from "../utils/bible-trash";
 
 /** 类型与形状校验的真身住 contracts；这里转导出，面板与工具沿原来的 import 路径照用。 */
 export type { BibleEntry, BibleEntryType };
+export type { BibleTrashEntry };
 
 /** 迁移来源：P0-7 之前那份不带书标识的全局数据。盘上有东西时绝不碰它。 */
 const LEGACY_STORAGE_KEY = "mochen.story-bible.v1";
@@ -49,6 +56,20 @@ export const useStoryBibleStore = defineStore("story-bible", () => {
     empty: () => [],
     normalize: normalizeBibleEntries
   });
+
+  /**
+   * 设定回收站（2026-12-01）：删 = 搬进 `story-bible-trash.json`，还原 = 原样搬回来。
+   * 与 `entries` 共用同一条随书落盘通路（useBookFileData），换书先落盘、读不懂停写这两条
+   * 判定一个字都没变；这边只多一份数据与三个动作。
+   */
+  const trashEntries = ref<BibleTrashEntry[]>([]);
+  const { saveError: trashSaveError } = useBookFileData<BibleTrashEntry[]>({
+    key: "story-bible-trash",
+    data: trashEntries,
+    empty: () => [],
+    normalize: normalizeBibleTrash
+  });
+  const recentTrashEntries = computed(() => sortTrashLatestFirst(trashEntries.value));
 
   /** 所有未归档条目，按更新时间倒序。（档位过滤与搜索住在 `utils/bible-scope.ts`，这里不再自己写一份；
    * 原先那两个 `getEntriesByType` / `searchEntries` 一个全仓零调用、一个与 utils 口径重复，已摘掉。） */
@@ -82,9 +103,11 @@ export const useStoryBibleStore = defineStore("story-bible", () => {
       updatedAt: now,
       tags: extra?.tags ?? [],
       ...(extra?.color !== undefined ? { color: extra.color } : {}),
+      // 别名对所有类型都收：物品/地点也会被正文用简称喊到（「那把刀」），
+      // 正文联动靠它命中，所以不再只挂在人物上。
+      ...(extra?.aliases !== undefined ? { aliases: extra.aliases } : {}),
       ...(type === "character"
         ? {
-            ...(extra?.aliases !== undefined ? { aliases: extra.aliases } : {}),
             ...(extra?.role !== undefined ? { role: extra.role } : {})
           }
         : {}),
@@ -110,9 +133,39 @@ export const useStoryBibleStore = defineStore("story-bible", () => {
     Object.assign(entry, partial, { updatedAt: Date.now() });
   }
 
+  /**
+   * 删 = 移进回收站，不是真删。条目原样放进去（含关系、别名、类型专属字段），
+   * 还原时逐字搬回来；真正的永久删除只在回收站里由用户二次确认。
+   */
   function removeEntry(id: string): void {
     const idx = entries.value.findIndex((e) => e.id === id);
-    if (idx !== -1) entries.value.splice(idx, 1);
+    if (idx === -1) return;
+    const [entry] = entries.value.splice(idx, 1);
+    if (entry === undefined) return;
+    trashEntries.value = [
+      ...trashEntries.value.filter((item) => item.entry.id !== id),
+      bibleTrashEntryOf(entry)
+    ];
+  }
+
+  /** 从回收站还原一条；同 id 已在设定库时拒绝，绝不造出两条同 id 的卡。 */
+  function restoreTrashEntry(id: string): string | null {
+    const index = trashEntries.value.findIndex((item) => item.entry.id === id);
+    if (index === -1) return "回收站里没有这条设定了。";
+    if (entries.value.some((entry) => entry.id === id)) {
+      return "设定库里已经有一条同 id 的条目，先处理它再还原这条。";
+    }
+    const [item] = trashEntries.value.splice(index, 1);
+    if (item !== undefined) entries.value.push(item.entry);
+    return null;
+  }
+
+  /** 彻底删除一条（不可还原）。 */
+  function purgeTrashEntry(id: string): boolean {
+    const next = trashEntries.value.filter((item) => item.entry.id !== id);
+    if (next.length === trashEntries.value.length) return false;
+    trashEntries.value = next;
+    return true;
   }
 
   function archiveEntry(id: string): void {
@@ -150,9 +203,14 @@ export const useStoryBibleStore = defineStore("story-bible", () => {
     saveError,
     activeEntries,
     archivedEntries,
+    trashEntries,
+    recentTrashEntries,
+    trashSaveError,
     addEntry,
     updateEntry,
     removeEntry,
+    restoreTrashEntry,
+    purgeTrashEntry,
     archiveEntry,
     restoreEntry,
     importEntries

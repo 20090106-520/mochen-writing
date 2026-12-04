@@ -168,6 +168,19 @@ export function markdownToSimpleHtml(markdown: string): string {
   // 之后再想拼 `<table>` 就得从标签里往外抠文本了。
   html = html.replace(/(?:^\|.*\|[ \t]*\n?)+/gm, (block) => renderTableBlock(block));
 
+  // 引用块（2026-12-02）：行首 `>` 经 escapeHtml 之后是 `&gt;`。
+  // 连续引用行合成一个 <blockquote>，必须排在段落规则**之前**——否则每行会被包成
+  // `<p>&gt; …</p>`，屏上原样露出一个大于号（右栏预览此前就是这样）。
+  // 行内已经处理过粗体/斜体/行内代码；这里只剥行首标记，不再动内容。
+  html = html.replace(/^(?:&gt;[ \t]?.*(?:\n|$))+/gm, (block) => {
+    const inner = block
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .map((line) => line.replace(/^&gt;[ \t]?/, ""))
+      .join("\n");
+    return `<blockquote>${inner}</blockquote>\n`;
+  });
+
   // 段落：连续非空文本行合并为 <p>。跳过行首是 `<` 的（前面规则自己生成的标签）与空行。
   html = html.replace(/^(?!<[a-z/]|$)(.+)$/gm, (_m, text) => `<p>${text}</p>`);
 

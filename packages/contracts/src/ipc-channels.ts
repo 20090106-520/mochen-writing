@@ -173,12 +173,23 @@ export const IPC_CHANNELS = {
    * 与 `agent:diff` 同一口径：**主进程算，渲染层不 import agent-runtime**。
    */
   changesDiff: "changes:diff",
+  /**
+   * 两条备份之间的逐行对比（2026-12-01）：版本快照的「对照两个版本」。
+   * 与 `changes:diff` 同一口径——主进程算，渲染层不 import agent-runtime。
+   */
+  changesDiffPair: "changes:diff-pair",
   agentLoadSession: "agent:load-session",
   agentListSessions: "agent:list-sessions",
   agentContextPreview: "agent:context-preview",
   appearanceGet: "appearance:get",
   appearanceSave: "appearance:save",
   saveFileExport: "file:save-export",
+  /**
+   * 设置备份两条（2026-12-03）：导出时主进程把模型连接与加密后的密钥一起写进包；
+   * 导入时只回传包里那段密文，由主进程解密并写回 credential-store——明文密钥始终不过 IPC。
+   */
+  settingsBackupExport: "settings:backup-export",
+  settingsBackupImportProvider: "settings:backup-import-provider",
   buildExport: "file:build-export",
   appNotify: "app:notify",
   /**
@@ -208,13 +219,15 @@ export const IPC_CHANNELS = {
    */
   updateCheck: "app:update-check",
   /**
-   * 书稿回收站三条（2026-10-10）。与 `doc:trash` 同一条铁律：渲染层只递 relPath / trashName，
-   * 路径由主进程按当前书根拼——「删了还能找回」靠的是移进 `<书>/.mochen/trash/`，
-   * 不是 unlink。三条都与 docs 快照联动：删/还原后渲染层自己走 `doc:refresh` 重算那一篇。
+   * 书稿回收站四条（2026-10-10；彻底删除 2026-12-01）。与 `doc:trash` 同一条铁律：
+   * 渲染层只递 relPath / trashName，路径由主进程按当前书根拼——「删了还能找回」靠的是
+   * 移进 `<书>/.mochen/trash/`，不是 unlink；四条都与 docs 快照联动：删/还原后渲染层自己走
+   * `doc:refresh` 重算那一篇。
    */
   docTrash: "doc:trash",
   trashList: "trash:list",
   trashRestore: "trash:restore",
+  trashPurge: "trash:purge",
   /**
    * 整书备份三条（2026-10-10）。备份 = 把整本书（`.mochen/` 除外）复制一份到
    * `<书>/.mochen/backups/book-<时间戳>/`——普通目录，Explorer 直开直拷，不赌 zip 的
@@ -223,6 +236,13 @@ export const IPC_CHANNELS = {
   bookBackupCreate: "book-backup:create",
   bookBackupList: "book-backup:list",
   bookBackupRestore: "book-backup:restore",
+  /**
+   * 整本备份导出成单个文件 / 从文件恢复（2026-12-02）。与上面三条同一族，但面向「书外」：
+   * 导出弹保存框写一个 zip；恢复弹选文件框，再按 `merge` / `overwrite` 二选一写入当前书。
+   * 保存/选择的位置都在主进程，渲染层递不了路径。
+   */
+  bookArchiveExport: "book-archive:export",
+  bookArchiveRestore: "book-archive:restore",
   /**
    * TXT 导入两条（2026-10-11）。选文件与读字节只能在主进程（渲染层没有任意读盘的能力，
    * 这正是沙箱的意义），所以「预览」由主进程一次做完：弹选文件框 → 读字节 → 探编码 → 切章。

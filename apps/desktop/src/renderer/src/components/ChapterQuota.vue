@@ -12,11 +12,14 @@ const props = defineProps<{
   chars: number;
   /** 这一篇的书内相对路径：目标按路径存，换章自动换目标。 */
   relPath: string;
+  /** 章节 / 分卷：只影响文案，目标与差额算法是同一套。 */
+  scope?: "chapter" | "volume";
 }>();
 
 const goal = useWritingGoalStore();
 const target = computed(() => goal.chapterTargetOf(props.relPath));
 const quota = computed(() => chapterQuota(props.chars, target.value));
+const isVolume = computed(() => props.scope === "volume");
 
 /** change 而不是 input：每敲一个数字都写一次盘会把目标文件刷成流水，改完再提交一次就够。 */
 function commit(event: Event): void {
@@ -26,7 +29,7 @@ function commit(event: Event): void {
 
 <template>
   <span class="chapter-quota" :class="{ 'is-over': quota.over }">
-    目标
+    {{ isVolume ? "本卷目标" : "目标" }}
     <input
       class="quota-input"
       type="number"
@@ -34,10 +37,15 @@ function commit(event: Event): void {
       step="500"
       :value="quota.target > 0 ? quota.target : ''"
       placeholder="未设"
-      aria-label="本章目标字数"
-      title="这一章打算写多少字（只存本机，不改正文）"
+      :aria-label="isVolume ? '本卷目标字数' : '本章目标字数'"
+      :title="
+        isVolume
+          ? '这一卷打算写多少字（按本卷纲里已在书内的章节统计，只存本机）'
+          : '这一章打算写多少字（只存本机，不改正文）'
+      "
       @change="commit"
     />
-    <span v-if="quota.target > 0">字</span><span v-if="quota.label"> · {{ quota.label }}</span>
+    <span v-if="quota.target > 0">字</span><span v-if="isVolume"> · 已写 {{ chars }} 字</span
+    ><span v-if="quota.label"> · {{ quota.label }}</span>
   </span>
 </template>

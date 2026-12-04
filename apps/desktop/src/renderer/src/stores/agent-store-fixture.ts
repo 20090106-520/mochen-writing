@@ -1,3 +1,4 @@
+import { settingsBackupApiStub } from "./settings-backup-api-stub";
 import { afterEach, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import type {
@@ -322,6 +323,9 @@ export const api = {
   diffChange: vi.fn(async (rel: string) => {
     throw new Error(`不该算改稿对比：${rel}`);
   }),
+  diffChangePair: vi.fn(async (a: string, b: string) => {
+    throw new Error(`不该算两版对比：${a} → ${b}`);
+  }),
   restoreChange: vi.fn(async (rel: string) => {
     throw new Error(`不该回滚：${rel}`);
   }),
@@ -382,9 +386,18 @@ export const api = {
   restoreTrash: async () => {
     throw new Error("不该还原回收站");
   },
+  purgeTrash: async () => {
+    throw new Error("不该彻底删除回收站");
+  },
   createBookBackup: async () => ({ ok: true, name: null, fileCount: 0 }),
   listBookBackups: async () => ({ ok: true, entries: [] }),
   restoreBookBackup: async () => ({ ok: true, destName: "恢复目录" }),
+  exportBookArchive: async () => {
+    throw new Error("不该在这条用例里导出整本备份文件");
+  },
+  restoreBookArchive: async () => {
+    throw new Error("不该在这条用例里从文件恢复");
+  },
   updateCheck: async () => {
     throw new Error("不该检查更新");
   },
@@ -422,7 +435,8 @@ export const api = {
   },
   webdavPull: async () => {
     throw new Error("不该拉 WebDAV 远程备份");
-  }
+  },
+  ...settingsBackupApiStub
 } satisfies RendererApi;
 
 export function push(outbound: AgentOutbound): void {

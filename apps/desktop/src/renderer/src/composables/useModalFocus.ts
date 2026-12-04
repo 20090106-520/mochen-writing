@@ -16,11 +16,12 @@ import { nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type Ref } fro
  *
  * 【为什么是这一份而不是四个组件各写各的】铁律 6：同一判定只留一份实现。
  * 四个弹层现在要判的是同一件事（这一层是不是最上面那层、焦点该不该被它接管），
- * 分成四份就是下一次只改三份的老路。所以 Esc、Tab、焦点进出全在这一处。
+ * 分成四份就是下一次只改三份的老路。所以 Tab、焦点进出与层栈都在这一处。
  *
- * 【与 utils/escape-policy 的分层】那条链管的是**工作区内**的层（设置整页、引用菜单、查找替换、打断回合）。
- * 弹层比它们更外一层：Esc 在这里被吃掉并 `stopPropagation`，全局链收不到，
- * 于是「弹窗开着时按 Esc」绝不会顺手把正在跑的那一轮打断掉——一层一层收，与那条链同一口径。
+ * 【与 utils/escape-policy 的分层（2026-12-02 收口）】Esc 的裁决只有一处：useHotkeys 的全局
+ * 监听 → `resolveEscape`。弹层栈在这里登记，被裁成 `close-modal` 时由
+ * `closeTopModalLayer()` 收栈顶。层根不再自己判 Esc —— 焦点落在哪都能关，且一次只关一层；
+ * 输入法组字中（isComposing）与内层已 preventDefault 的那一下不关层。
  *
  * 【模板上要配合的一件事】根节点那一格必须带 `tabindex="-1"`。
  * 它是「层里一颗可聚焦的都没有时」的落点，也是首屏没有按钮的弹层的落点；
@@ -28,9 +29,8 @@ import { nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type Ref } fro
  *
  * 【监听挂在层根上，不挂 document】裁定 G5：挂在 document 上的全局 keydown 监听全仓只允许一处，
  * 在 composables/useHotkeys.ts。这里第一版挂的是 document，被那条守卫当场逮住（批次 5-㊱ 的实测）。
- * 改挂层根不但合了裁定，还更对：监听的作用域就是这一层，不该在别的层开着的时候也还活着。
- * 至于「焦点不在层内时收不到」那个老毛病——它已经被上面那条「焦点进层」治好了，
- * 焦点既然保证在层内，事件就一定冒泡经过这棵子树。两件事各管一段，不必都靠监听的位置。
+ * 改挂层根不但合了裁定，还更对：监听的作用域就是这一层，只负责 Tab 困焦点。
+ * 至于「焦点不在层内时收不到 Esc」——Esc 已不靠这条监听，改由全局唯一入口处理。
  *
  * （本段刻意不把那条字面量原样写出来：裁定 G5 那条守卫读的是**原文**且不剥注释，
  * 注释里把这串 API 写全，等于凭空多出第二处「全局监听」，当场把门禁弄红。
@@ -48,6 +48,13 @@ export interface ModalFocusOptions {
    * 挂载即开、卸载即关；由弹层自己 `v-if` 的（SideNavNoticeDialog / SaveConflictDialog）传那个 ref。
    */
   isOpen?: Ref<boolean>;
+  /**
+   * 打开时焦点落在哪（2026-12-02 界面基准）。
+   * 默认 "first" = 第一颗可聚焦元素（SearchPanel 靠它把光标放进搜索框）；
+   * "root" = 层根本身——存档仪表那枚关闭键不再一开门就被选中，
+   * 也就不会出现「打开即聚焦的关闭键」那圈像错误一样的焦点框。
+   */
+  initialFocus?: "first" | "root";
 }
 
 /**
@@ -73,8 +80,30 @@ const FOCUSABLE_SELECTOR = [
  * 为什么需要：LeftSidebar 的 need-book 引导里那枚「新建作品」会**同时**触发两件事——
  * 先 emit("newBook") 打开 NewBookDialog、再 emit("close") 收掉 SideNavNoticeDialog，
  * 两次状态写在同一个 tick 里。没有这个栈，同一次 Esc 会被两层各自处理一遍（下面那层跟着一起没了）。
+ *
+ * 【2026-12-02 · Esc 统一收口】栈里现在同时存每层的 `close`：全局 Esc 只有一条路
+ * （utils/escape-policy 的 `close-modal` 分支），它来这里取「最上层 + 怎么关」。
+ * 本文件仍不挂 document 监听（裁定 G5 不变），只把栈开放成两个纯查询/动作。
  */
-const openStack: symbol[] = [];
+interface OpenLayer {
+  token: symbol;
+  close: () => void;
+}
+
+const openStack: OpenLayer[] = [];
+
+/** 此刻有没有弹层开着（Escape 裁决的输入之一）。 */
+export function hasOpenModalLayer(): boolean {
+  return openStack.length > 0;
+}
+
+/** 收掉最上面那一层；没有层时返回 false（调用方据此决定要不要 preventDefault）。 */
+export function closeTopModalLayer(): boolean {
+  const top = openStack.at(-1);
+  if (top === undefined) return false;
+  top.close();
+  return true;
+}
 
 function focusablesOf(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
@@ -86,6 +115,7 @@ export function useModalFocus(options: ModalFocusOptions): void {
   const { root, close } = options;
   // 弹层由父组件 v-if 挂载的那种：不传 isOpen，挂载即开。
   const opened = options.isOpen ?? shallowRef(true);
+  const initialFocus = options.initialFocus ?? "first";
   const token = Symbol("modal-focus");
   /** 打开那一刻的焦点：关掉时还给谁。存元素而不是选择器——触发钮随时可能被换掉。 */
   let opener: HTMLElement | null = null;
@@ -93,6 +123,10 @@ export function useModalFocus(options: ModalFocusOptions): void {
   let openedRoot: HTMLElement | null = null;
 
   function enter(el: HTMLElement): void {
+    if (initialFocus === "root") {
+      el.focus();
+      return;
+    }
     const items = focusablesOf(el);
     const first = items.at(0);
     (first ?? el).focus();
@@ -100,20 +134,16 @@ export function useModalFocus(options: ModalFocusOptions): void {
 
   /** 只有最上面那层才吃键：下面那层若也吃，一次 Esc 会把两层一起收掉。 */
   function isTopmost(): boolean {
-    return openStack.at(-1) === token;
+    return openStack.at(-1)?.token === token;
   }
 
   function onKeydown(event: KeyboardEvent): void {
     const el = root.value;
     if (el === undefined || !isTopmost()) return;
 
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-      return;
-    }
-
+    // Esc 不在这里判：2026-12-02 起它走 utils/escape-policy 的唯一裁决入口
+    // （useHotkeys 那条全局监听），焦点落在哪都能关，且一次只关最上面一层。
+    // 这里只留 Tab：把焦点困在层内。
     if (event.key !== "Tab") return;
     const items = focusablesOf(el);
     const first = items.at(0);
@@ -171,7 +201,7 @@ export function useModalFocus(options: ModalFocusOptions): void {
     const active = document.activeElement;
     opener = active instanceof HTMLElement ? active : null;
     openedRoot = el;
-    if (!openStack.includes(token)) openStack.push(token);
+    if (openStack.every((layer) => layer.token !== token)) openStack.push({ token, close });
     el.addEventListener("keydown", onKeydown, true);
     // 延到本轮 DOM 全部落定之后再挪：弹层可能是在同一 tick 里从上一层换下来的，
     // 先挪焦点会被上一层的 focus 归位覆盖掉。
@@ -179,7 +209,7 @@ export function useModalFocus(options: ModalFocusOptions): void {
   }
 
   function release(): void {
-    const index = openStack.indexOf(token);
+    const index = openStack.findIndex((layer) => layer.token === token);
     if (index !== -1) openStack.splice(index, 1);
     openedRoot?.removeEventListener("keydown", onKeydown, true);
     restoreFocus();

@@ -20,7 +20,7 @@ describe("SearchPanel · 全书替换的接线", () => {
     expect(script).toContain("await runBookReplace({");
     // 递参、异常兜底与文案真身都在 utils/book-replace；组件绕开它直连 IPC 就是第二份判据。
     expect(script).not.toContain("window.mochen.replaceAllInBook");
-    expect(script).toContain("bookReplaceNotice(result, query, localReplacement.value)");
+    expect(script).toContain("bookReplaceNotice(result, query, localReplacement.value, {");
   });
 
   it("反向钉：组件里不写盘、也不递任何一篇的路径", () => {
@@ -39,5 +39,13 @@ describe("SearchPanel · 全书替换的接线", () => {
     expect(tpl).toContain("确认替换全书 ${book.docs.length} 篇？");
     expect(tpl).toContain("全书替换");
     expect(scriptSource(PANEL)).toContain("replaceArmed.value = true");
+  });
+});
+
+describe("SearchPanel · 200 条上限", () => {
+  it("结果被截断时界面明说「可能还有更多」，不只报一个 200", () => {
+    const tpl = templateSource(PANEL);
+    expect(tpl).toContain("lastResult.truncated");
+    expect(tpl).toContain("可能还有更多");
   });
 });

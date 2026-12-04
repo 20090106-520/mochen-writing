@@ -271,3 +271,80 @@ describe("写回主进程的那份必须能过结构化克隆", () => {
     expect(() => structuredClone({ ...toRaw(state) }), "toRaw 应当克隆通过").not.toThrow();
   });
 });
+
+/**
+ * 2026-12-03：连点两下不许丢改动。
+ *
+ * 【病灶】`update` 是「await 写盘、成功才落 state」。两笔快速改动都在 await 之前
+ * 同步算 `next`，都基于同一份旧 state：后一笔把前一笔刚改的字段又写回旧值，
+ * 而两次点击在界面上都像是生效了——用户只能过一会儿发现「深色自己变回去了」。
+ *
+ * 【判据】两笔改动**同时发起**（不 await 第一笔），第二笔写回的整份设置里
+ * 必须同时含两处改动；串行还要求落盘顺序与点击顺序一致。
+ */
+describe("连点两下 · 写盘串行，前一笔不许被后一笔覆盖", () => {
+  it("同时发起两笔：第二笔写回的是「浅色 + 紧凑」，不是把浅色覆盖回深色", async () => {
+    const save = vi.fn<(settings: AppearanceSettings) => Promise<void>>(async () => {});
+    stubWindow(makeApi({ save: save as (settings: AppearanceSettings) => Promise<void> }));
+    const store = useAppearanceStore();
+    // 盘上是深色（persistedSettings），先改浅色、紧接着改密度——两笔之间没有 await。
+    await store.load();
+
+    const first = store.update({ mode: "light" });
+    const second = store.update({ density: "compact" });
+
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(save, "两笔应当各写一次盘").toHaveBeenCalledTimes(2);
+    const secondWrite = save.mock.calls[1]?.[0];
+    expect(secondWrite?.mode, "后一笔把先点的浅色覆盖回了盘上的深色").toBe("light");
+    expect(secondWrite?.density).toBe("compact");
+    // 最终 state 也是两处都在（不是只留最后一笔）。
+    expect(store.settings.mode).toBe("light");
+    expect(store.settings.density).toBe("compact");
+  });
+
+  it("前一笔失败不卡住后一笔：链子照常往下走，失败那笔只在 error 里留话", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const save = vi.fn<(settings: AppearanceSettings) => Promise<void>>(async () => {
+      if (save.mock.calls.length === 1) throw new Error("disk full");
+    });
+    stubWindow(makeApi({ save: save as (settings: AppearanceSettings) => Promise<void> }));
+    const store = useAppearanceStore();
+    await store.load();
+
+    const first = store.update({ mode: "light" });
+    const second = store.update({ density: "compact" });
+
+    expect(await first).toBe(false);
+    expect(await second, "上一笔失败后，下一笔被链子卡住了").toBe(true);
+    expect(store.error).toBeNull();
+    expect(store.settings.density).toBe("compact");
+    // 失败那笔没落到 state：盘上还是深色，第二笔据此合并。
+    expect(store.settings.mode).toBe("dark");
+    expect(save.mock.calls[1]?.[0].mode).toBe("dark");
+    consoleError.mockRestore();
+  });
+
+  /**
+   * 恢复出厂外观（2026-12-03）：外观页那枚「恢复默认」不是逐字段摆回原值，
+   * 而是整份写回 contracts 的默认——判据只有一份，默认改了这里自动跟着走。
+   */
+  it("恢复默认：整份写回 contracts 默认值（连盘上自定义的深色与皮肤一起换掉）", async () => {
+    const save = vi.fn<(settings: AppearanceSettings) => Promise<void>>(async () => {});
+    stubWindow(makeApi({ save: save as (settings: AppearanceSettings) => Promise<void> }));
+    const store = useAppearanceStore();
+    await store.load();
+    expect(store.settings.mode, "前提：盘上是深色").toBe("dark");
+
+    await store.update({ density: "compact", liquidGlassIntensity: "vivid" });
+    const ok = await store.resetToDefaults();
+
+    expect(ok).toBe(true);
+    const lastWrite = save.mock.calls[save.mock.calls.length - 1]?.[0];
+    expect(lastWrite).toEqual(createDefaultAppearanceSettings());
+    expect(store.settings).toEqual(createDefaultAppearanceSettings());
+    expect(store.settings.mode).toBe(createDefaultAppearanceSettings().mode);
+    expect(store.replacedSkinId).toBeNull();
+    expect(store.error).toBeNull();
+  });
+});

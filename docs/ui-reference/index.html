@@ -1,0 +1,1947 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>魔渊写作 · 对话区界面基准（2026-12-02）</title>
+    <style>
+      :root {
+        --ink: #1b1916;
+        --ink-2: #4b463e;
+        --ink-3: #837b6d;
+        --paper: #fbfaf6;
+        --card: #fffefb;
+        --rule: #e4dfd4;
+        --rule-2: #cfc7b8;
+        --mark: #b23a2a;
+        --mark-soft: #f6e9e5;
+        --ok: #2f6b46;
+        --ok-soft: #e9f2ec;
+        --blue: #3d6394;
+        --blue-soft: #eaf0f6;
+        --shadow: 0 18px 40px -30px rgba(40, 33, 22, 0.45);
+        --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+        --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, Georgia, serif;
+        --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--serif);
+        font-size: 16px;
+        line-height: 1.75;
+      }
+      a {
+        color: var(--blue);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 2px;
+      }
+      .page {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 56px 32px 110px;
+      }
+      .kicker {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+      }
+      header.top {
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 22px;
+      }
+      h1 {
+        font-size: 38px;
+        line-height: 1.22;
+        margin: 12px 0 10px;
+        letter-spacing: -0.02em;
+      }
+      .sub {
+        margin: 0;
+        max-width: 760px;
+        color: var(--ink-2);
+        font-size: 16px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin-top: 18px;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      .meta b {
+        color: var(--ink-2);
+        font-weight: 500;
+      }
+      nav.toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        margin: 26px 0 0;
+      }
+      nav.toc a {
+        font-family: var(--sans);
+        font-size: 12px;
+        color: var(--ink-2);
+        border: 1px solid var(--rule-2);
+        border-radius: 999px;
+        padding: 5px 12px;
+        text-decoration: none;
+        background: var(--card);
+      }
+      nav.toc a:hover {
+        border-color: var(--ink-3);
+        color: var(--ink);
+      }
+      h2 {
+        font-size: 26px;
+        line-height: 1.3;
+        margin: 68px 0 16px;
+        padding-top: 18px;
+        border-top: 1px solid var(--rule-2);
+        letter-spacing: -0.01em;
+      }
+      h2 .num {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--ink-3);
+        margin-right: 10px;
+        vertical-align: 3px;
+      }
+      h3 {
+        font-size: 19px;
+        margin: 34px 0 8px;
+      }
+      h4 {
+        font-size: 16px;
+        margin: 22px 0 6px;
+      }
+      p {
+        margin: 10px 0;
+      }
+      .lede {
+        font-size: 17px;
+        color: var(--ink-2);
+      }
+      ul,
+      ol {
+        padding-left: 22px;
+        margin: 10px 0;
+      }
+      li {
+        margin: 6px 0;
+      }
+      code,
+      .mono {
+        font-family: var(--mono);
+        font-size: 12.5px;
+      }
+      code {
+        background: #f1ede4;
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+      .small {
+        font-size: 13px;
+        color: var(--ink-3);
+      }
+      .hr {
+        height: 1px;
+        background: var(--rule);
+        margin: 30px 0;
+      }
+
+      /* ---------- verdiict ---------- */
+      .verdict {
+        margin-top: 30px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .vcard {
+        background: var(--card);
+        border: 1px solid var(--rule);
+        border-radius: 4px;
+        padding: 16px 16px 14px;
+        box-shadow: var(--shadow);
+      }
+      .vcard .n {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--mark);
+        letter-spacing: 0.1em;
+      }
+      .vcard h4 {
+        margin: 6px 0 6px;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      .vcard p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.65;
+        color: var(--ink-2);
+      }
+
+      .answer {
+        margin: 34px 0 0;
+        background: var(--ink);
+        color: #fbf7ec;
+        padding: 26px 28px;
+        border-radius: 4px;
+      }
+      .answer .kicker {
+        color: #b9ad97;
+      }
+      .answer h3 {
+        margin: 8px 0 10px;
+        font-size: 24px;
+        color: #fffdf7;
+      }
+      .answer p {
+        margin: 8px 0;
+        color: #e7dfcd;
+        font-size: 15px;
+      }
+      .answer b {
+        color: #fff;
+      }
+      .answer .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        margin-top: 18px;
+      }
+      .answer .split > div {
+        border-top: 1px solid #4b463e;
+        padding-top: 12px;
+      }
+      .answer .split h4 {
+        margin: 0 0 6px;
+        color: #f3ead6;
+        font-size: 14px;
+      }
+      .answer .split ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .answer .split li {
+        color: #e7dfcd;
+        font-size: 14px;
+        margin: 4px 0;
+      }
+
+      /* ---------- tables ---------- */
+      .tbl-wrap {
+        overflow-x: auto;
+        margin: 16px 0 8px;
+        border: 1px solid var(--rule);
+        background: var(--card);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      th,
+      td {
+        padding: 9px 11px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: top;
+        text-align: left;
+      }
+      th {
+        background: #f4f0e7;
+        font-weight: 600;
+        font-size: 12px;
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td.num,
+      th.num {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        white-space: nowrap;
+      }
+      .tag {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.06em;
+        padding: 1px 5px;
+        border-radius: 2px;
+        vertical-align: 1px;
+      }
+      .tag.m {
+        background: #efe7d8;
+        color: #6f5a34;
+      } /* 目测 */
+      .tag.d {
+        background: var(--blue-soft);
+        color: var(--blue);
+      } /* 文档 */
+      .tag.l {
+        background: var(--ok-soft);
+        color: var(--ok);
+      } /* 本机实测 */
+      .tag.o {
+        background: #eee9ee;
+        color: #6a4f6a;
+      } /* 观点 */
+
+      /* ---------- figures ---------- */
+      figure {
+        margin: 22px 0;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--rule);
+        background: #fff;
+      }
+      figcaption {
+        font-family: var(--sans);
+        font-size: 12px;
+        line-height: 1.6;
+        color: var(--ink-3);
+        margin-top: 8px;
+      }
+      figcaption b {
+        color: var(--ink-2);
+      }
+      .figrow {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 22px;
+        align-items: start;
+      }
+      .figstack {
+        display: grid;
+        gap: 14px;
+      }
+
+      .evidence-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+      .evidence-grid figure {
+        margin: 0;
+        background: var(--card);
+        border: 1px solid var(--rule);
+        padding: 10px;
+      }
+      .evidence-grid img {
+        border: 0;
+      }
+      .evidence-grid figcaption {
+        padding: 0 2px;
+      }
+
+      /* ---------- callouts ---------- */
+      .callout {
+        border-left: 3px solid var(--mark);
+        background: var(--mark-soft);
+        padding: 12px 16px;
+        margin: 16px 0;
+        font-size: 14.5px;
+        line-height: 1.7;
+      }
+      .callout.ok {
+        border-left-color: var(--ok);
+        background: var(--ok-soft);
+      }
+      .callout.blue {
+        border-left-color: var(--blue);
+        background: var(--blue-soft);
+      }
+      .callout b {
+        font-weight: 700;
+      }
+
+      .rules {
+        counter-reset: r;
+        list-style: none;
+        padding: 0;
+        margin: 14px 0;
+      }
+      .rules > li {
+        counter-increment: r;
+        position: relative;
+        padding: 12px 0 12px 44px;
+        border-top: 1px solid var(--rule);
+      }
+      .rules > li:last-child {
+        border-bottom: 1px solid var(--rule);
+      }
+      .rules > li::before {
+        content: counter(r);
+        position: absolute;
+        left: 0;
+        top: 12px;
+        width: 26px;
+        height: 26px;
+        border: 1px solid var(--ink);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-family: var(--mono);
+        font-size: 11px;
+      }
+      .rules h4 {
+        margin: 0 0 4px;
+      }
+      .rules p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--ink-2);
+      }
+      .rules .why {
+        font-size: 12.5px;
+        color: var(--ink-3);
+        margin-top: 4px;
+      }
+
+      .kv {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 6px 16px;
+        font-family: var(--sans);
+        font-size: 13px;
+      }
+      .kv dt {
+        color: var(--ink-3);
+      }
+      .kv dd {
+        margin: 0;
+      }
+
+      /* ---------- before / after mock ---------- */
+      .mock-duo {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin: 20px 0 8px;
+      }
+      .mock-case {
+        margin: 0;
+        border: 1px solid var(--rule);
+        background: var(--card);
+        padding: 10px;
+      }
+      .mock-case.before {
+        border-color: #e2bdb5;
+      }
+      .mock-case.after {
+        border-color: #b9d3c2;
+      }
+      .mock-tag {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        margin: 0 0 8px;
+      }
+      .mock-case.before .mock-tag {
+        color: var(--mark);
+      }
+      .mock-case.after .mock-tag {
+        color: var(--ok);
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 74px 1fr 82px;
+        height: 356px;
+        border: 1px solid #e7e1d6;
+        background: #fdfbf6;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      .app .rail {
+        background: #f5f2ea;
+        border-right: 1px solid #ece6da;
+        padding: 8px 7px;
+      }
+      .app .rail .lbl {
+        font-size: 8.5px;
+        color: #8d8577;
+        margin: 10px 0 5px;
+        letter-spacing: 0.04em;
+      }
+      .app .rail .row {
+        height: 14px;
+        border-radius: 2px;
+        background: #e9e4d8;
+        margin: 4px 0;
+      }
+      .app .rail .row.short {
+        width: 72%;
+      }
+      .app .rail .row.on {
+        background: #dde6f2;
+      }
+      .app .main {
+        display: grid;
+        grid-template-rows: 30px 1fr 40px;
+        min-width: 0;
+      }
+      .app .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 9px;
+        border-bottom: 1px solid #ece6da;
+        font-size: 9px;
+        color: #4d483f;
+      }
+      .app .head .acts {
+        color: #8d8577;
+        font-size: 8px;
+      }
+      .app .thread {
+        padding: 10px 10px 0;
+        overflow: hidden;
+      }
+      .app .foot {
+        margin: 0 9px 8px;
+        border: 1px solid #ddd6c9;
+        border-radius: 8px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        padding: 0 9px;
+        font-size: 8.5px;
+        color: #9a9385;
+      }
+      .app .right {
+        background: #faf8f2;
+        border-left: 1px solid #ece6da;
+        padding: 8px;
+      }
+      .app .right .r1 {
+        height: 8px;
+        background: #e7e1d5;
+        border-radius: 2px;
+        margin-bottom: 6px;
+      }
+      .app .right .r2 {
+        height: 40px;
+        border: 1px solid #e7e1d5;
+        border-radius: 3px;
+        margin-bottom: 6px;
+      }
+
+      .m-user {
+        display: flex;
+        justify-content: flex-end;
+        align-items: flex-start;
+        gap: 4px;
+        margin: 0 0 7px;
+      }
+      .m-bot {
+        display: flex;
+        align-items: flex-start;
+        gap: 5px;
+        margin: 0 0 7px;
+      }
+      .m-bubble {
+        background: #dfe7f3;
+        color: #2f3a4a;
+        border-radius: 7px 7px 2px 7px;
+        padding: 3px 7px;
+        font-size: 9px;
+        line-height: 1.5;
+        max-width: 76%;
+      }
+      .m-av {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex: 0 0 auto;
+      }
+      .m-mark {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #e7eef8;
+        color: #3d6394;
+        display: grid;
+        place-items: center;
+        font-size: 7px;
+        font-weight: 600;
+        flex: 0 0 auto;
+      }
+      .m-text {
+        font-size: 9px;
+        line-height: 1.66;
+        color: #2a2a28;
+      }
+      .m-text .strong {
+        color: #111;
+      }
+      .m-line {
+        border-left: 2px solid #d8d2c6;
+        padding-left: 5px;
+        font-size: 7.5px;
+        color: #8d8577;
+        margin: 14px 0;
+      }
+
+      .app.after-mock .m-user {
+        margin-bottom: 12px;
+      }
+      .app.after-mock .m-user .m-bubble {
+        background: #efece4;
+        color: #24221e;
+        border-radius: 7px 7px 2px 7px;
+        padding: 4px 7px;
+      }
+      .app.after-mock .m-bot {
+        display: block;
+        margin-bottom: 12px;
+      }
+      .app.after-mock .m-name {
+        font-size: 7.5px;
+        color: #9a9284;
+        letter-spacing: 0.06em;
+        margin-bottom: 2px;
+      }
+      .app.after-mock .m-text {
+        font-size: 9px;
+        line-height: 1.75;
+      }
+
+      .avatars-row {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        margin: 12px 0 4px;
+        font-family: var(--sans);
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+      .avatars-row .bad,
+      .avatars-row .good {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .avatars-row .bad span.dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #e7eef8;
+        color: #3d6394;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .avatars-row .good span.sq {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: #3d6394;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      /* ---------- misc ---------- */
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .note {
+        font-size: 12.5px;
+        color: var(--ink-3);
+      }
+      .pill {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 10px;
+        padding: 2px 7px;
+        border: 1px solid var(--rule-2);
+        border-radius: 999px;
+        color: var(--ink-2);
+      }
+      .src {
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.8;
+      }
+      .src li {
+        margin: 5px 0;
+      }
+      .src .u {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--ink-3);
+        word-break: break-all;
+      }
+      .patch {
+        background: #1f1c18;
+        color: #e9e1d1;
+        padding: 16px 18px;
+        border-radius: 4px;
+        overflow-x: auto;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.65;
+      }
+      .patch .c {
+        color: #8d8577;
+      }
+      .patch .s {
+        color: #b9cfa8;
+      }
+      .patch .k {
+        color: #d9b48a;
+      }
+      footer {
+        margin-top: 80px;
+        border-top: 2px solid var(--ink);
+        padding-top: 16px;
+        font-size: 12px;
+        color: var(--ink-3);
+        font-family: var(--sans);
+      }
+
+      @media (max-width: 900px) {
+        .verdict {
+          grid-template-columns: 1fr 1fr;
+        }
+        .figrow,
+        .two,
+        .mock-duo,
+        .evidence-grid {
+          grid-template-columns: 1fr;
+        }
+        .answer .split {
+          grid-template-columns: 1fr;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .page {
+          padding: 36px 18px 70px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <div class="kicker">UI Reference Dossier · 2026-12-02 · v1</div>
+        <h1>对话区界面基准：<br />为什么现在是「套壳聊天器」，以及怎么改成大厂样</h1>
+        <p class="sub">
+          调研 24 款产品（写作 / 通用高完成度 / AI 对话 /
+          中文网文），落到魔渊写作的三栏、气泡、头像与对话框。 所有数值按「本机实测 / 文档 /
+          截图目测 / 社区观点」四级标注，出处集中在文末。
+        </p>
+        <div class="meta">
+          <span><b>范围</b> 桌面端 1366–1440 宽</span>
+          <span><b>本机版本</b> wave21 · 2026-11-29</span>
+          <span><b>截图</b> 13 张（本机 3 / 公开页面 10）</span>
+        </div>
+        <nav class="toc">
+          <a href="#verdict">00 结论</a>
+          <a href="#bubble">01 气泡</a>
+          <a href="#avatar">02 头像</a>
+          <a href="#dialog">03 对话框</a>
+          <a href="#composer">04 输入卡</a>
+          <a href="#layout">05 三栏</a>
+          <a href="#beforeafter">06 前后对照</a>
+          <a href="#patch">07 改法</a>
+          <a href="#sources">08 出处</a>
+        </nav>
+      </header>
+
+      <!-- ================= 00 ================= -->
+      <h2 id="verdict"><span class="num">00</span>先给结论</h2>
+      <p class="lede">
+        用户反复说的「布局位置、对话框、对话气泡、头像整体不好看」，不是四个问题，是一条因果链：
+        <b>头像把人变成了角色 → 气泡把回答变成了消息 → 消息流把写作工具变成了聊天软件。</b>
+      </p>
+
+      <div class="verdict">
+        <div class="vcard">
+          <div class="n">DIAGNOSIS 01</div>
+          <h4>两侧都挂头像，且材质不统一</h4>
+          <p>
+            用户是二次元照片，助手是淡蓝字母「M」。同尺寸、同圆形，却在说两种语言：一个是人，一个是占位符。
+          </p>
+        </div>
+        <div class="vcard">
+          <div class="n">DIAGNOSIS 02</div>
+          <h4>用户气泡是淡品牌蓝，助手却没有面</h4>
+          <p>
+            一屏里只有用户那一侧有「形」，助手正文落在空白上，短回复时像没写完。两侧的重量不对等。
+          </p>
+        </div>
+        <div class="vcard">
+          <div class="n">DIAGNOSIS 03</div>
+          <h4>中栏被右栏挤成 664px</h4>
+          <p>
+            1440 窗口下右栏 490、左栏 286，中栏只剩 664。消息贴两缘，一问一答相距约
+            600px，眼睛要横跨整屏。
+          </p>
+        </div>
+        <div class="vcard">
+          <div class="n">DIAGNOSIS 04</div>
+          <h4>对话框把设计说明写进了界面</h4>
+          <p>「存档仪表」底部三段 12px 解释「为什么这里不设这一档」。这是 PRD，不是用户文案。</p>
+        </div>
+      </div>
+
+      <div class="answer">
+        <div class="kicker">THE ANSWER</div>
+        <h3>现在最像「ChatGPT 套壳模板 + 角色陪伴聊天」，建议换成 Claude / ChatGPT 的「文档流」</h3>
+        <p>
+          不是像微信（微信 15px/1.4、4px 圆角、40px 头像，密度高、有明确署名习惯）， 也不是像
+          Claude。最接近的是 <b>LobeChat / ChatGPT 套壳项目的默认皮肤</b>：
+          每条消息一个头像、用户一个淡色小气泡、助手正文裸奔、没有署名没有时间。
+          观感上再往「角色陪伴」偏半步——<b>星野 / Character.AI / Glow</b> 那一类：真人头像 +
+          人格化回应 + 小气泡。
+        </p>
+        <div class="split">
+          <div>
+            <h4>像在哪里（廉价信号）</h4>
+            <ul>
+              <li>每条消息都有人格面孔，像角色在陪你聊</li>
+              <li>字母标当头像，像素材没加载出来</li>
+              <li>气泡随字数收缩，「你好」缩成一颗药丸</li>
+              <li>没有发送者名字，也没有时间兜底</li>
+            </ul>
+          </div>
+          <div>
+            <h4>换成什么（大厂做法）</h4>
+            <ul>
+              <li>对话流里 <b>0 个头像</b>（ChatGPT / Claude / Cursor / Perplexity 都不放）</li>
+              <li>只有用户有气泡，助手正文直接落在纸面上</li>
+              <li>气泡用中性面，不用品牌色；品牌色只留给发送键与链接</li>
+              <li>轮首一枚 12px 署名，时间按天分隔</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <h3>一张表看完改什么</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>项</th>
+              <th class="num">现在</th>
+              <th class="num">建议</th>
+              <th>依据</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>中栏宽（1440）</td>
+              <td class="num">664px</td>
+              <td class="num">754px</td>
+              <td>右栏 490 → 400</td>
+            </tr>
+            <tr>
+              <td>对话版心</td>
+              <td class="num">贴栏缘</td>
+              <td class="num">760px 居中</td>
+              <td>ChatGPT 正文列 768 <span class="tag d">文档</span></td>
+            </tr>
+            <tr>
+              <td>用户气泡底色</td>
+              <td class="num">accent 12%</td>
+              <td class="num">中性暖灰</td>
+              <td>ChatGPT #f4f4f4 / Claude #E5E0D6 <span class="tag d">文档</span></td>
+            </tr>
+            <tr>
+              <td>用户气泡内边距</td>
+              <td class="num">9 / 14</td>
+              <td class="num">10 / 16</td>
+              <td>ChatGPT 10/16 <span class="tag d">文档</span></td>
+            </tr>
+            <tr>
+              <td>用户气泡最大宽</td>
+              <td class="num">min(78%, 60ch)</td>
+              <td class="num">72%（≈520px）</td>
+              <td>微信 75% / ChatGPT 70% <span class="tag d">文档</span></td>
+            </tr>
+            <tr>
+              <td>正文（助手）</td>
+              <td class="num">14 / 1.65</td>
+              <td class="num">15 / 1.75</td>
+              <td>Claude 15–16 / 1.6 <span class="tag m">目测</span></td>
+            </tr>
+            <tr>
+              <td>头像（对话流）</td>
+              <td class="num">34px × 每条</td>
+              <td class="num">0</td>
+              <td>主流 AI 产品均无 <span class="tag d">文档</span></td>
+            </tr>
+            <tr>
+              <td>对话框宽</td>
+              <td class="num">560 一刀切</td>
+              <td class="num">480 / 560 / 720</td>
+              <td>Material 560 / Koobiq 640 <span class="tag d">文档</span></td>
+            </tr>
+            <tr>
+              <td>对话框按钮</td>
+              <td class="num">34h / 11px</td>
+              <td class="num">36h / 13px</td>
+              <td>低于 12px 像链接 <span class="tag d">文档</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">完整版在 07 节，含可直接粘贴的 CSS。</p>
+
+      <!-- ================= 01 ================= -->
+      <h2 id="bubble"><span class="num">01</span>对话气泡：大厂已经不用「一条消息一个气泡」了</h2>
+      <p class="lede">
+        2026 年主流 AI 产品的共识只有一句：<b>只有用户的话需要「包起来」，AI 的回答是文档。</b>
+      </p>
+
+      <figure>
+        <img src="assets/chatgpt.png" alt="ChatGPT 首页实时截图" />
+        <figcaption>
+          <b>图 1 · ChatGPT 网页端（实时截图）</b>。左栏约 250–260px，正文列约
+          750–768px，输入卡居中；
+          整个界面没有一条分隔线，栏与栏靠底色差分开。来源：chatgpt.com，2026-12-02 经 thum.io
+          抓取。
+        </figcaption>
+      </figure>
+
+      <div class="figrow">
+        <figure>
+          <img src="assets/cursor.png" alt="Cursor 官网展示的桌面端界面" />
+          <figcaption>
+            <b>图 2 · Cursor</b>。三段：任务列表 ≈220 / 会话 ≈330 /
+            内容剩余。会话区里用户那句是一个浅灰块， 助手回复直接铺开，没有头像。来源：cursor.com。
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="assets/perplexity.png" alt="Perplexity 实时截图" />
+          <figcaption>
+            <b>图 3 · Perplexity（实时截图）</b>。输入卡约 640px，全屏只有一块浮面；
+            提问不是气泡，而是下一屏的标题。来源：perplexity.ai，2026-12-02。
+          </figcaption>
+        </figure>
+      </div>
+
+      <h3>1.1 横向对照</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>产品</th>
+              <th>用户消息</th>
+              <th>助手消息</th>
+              <th>头像</th>
+              <th class="num">宽度</th>
+              <th class="num">内边距 / 圆角</th>
+              <th class="num">字号 / 行高</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ChatGPT</td>
+              <td>右对齐浅灰泡</td>
+              <td>无泡、全文</td>
+              <td>无</td>
+              <td class="num">70% / 列 768</td>
+              <td class="num">10/16 · 18（多行 24）</td>
+              <td class="num">16 / 24</td>
+            </tr>
+            <tr>
+              <td>Claude</td>
+              <td>右对齐米色泡 <code>#E5E0D6</code></td>
+              <td>无泡、衬线全文</td>
+              <td>无</td>
+              <td class="num">80%</td>
+              <td class="num">— · 16（rounded-2xl）</td>
+              <td class="num">15–16 / 1.6</td>
+            </tr>
+            <tr>
+              <td>Cursor</td>
+              <td>右对齐浅灰块</td>
+              <td>无泡 + 工具卡</td>
+              <td>无</td>
+              <td class="num">≈80% 列</td>
+              <td class="num">8/12 · 8</td>
+              <td class="num">13 / 1.5</td>
+            </tr>
+            <tr>
+              <td>Perplexity</td>
+              <td>提问即标题</td>
+              <td>无泡、全文 + 来源卡</td>
+              <td>无</td>
+              <td class="num">列 640</td>
+              <td class="num">—</td>
+              <td class="num">15 / 1.6</td>
+            </tr>
+            <tr>
+              <td>Raycast AI</td>
+              <td>无泡、命令式</td>
+              <td>无泡、列表</td>
+              <td>无</td>
+              <td class="num">窗口宽</td>
+              <td class="num">—</td>
+              <td class="num">13 / 1.45</td>
+            </tr>
+            <tr>
+              <td>微信</td>
+              <td>右对齐绿泡</td>
+              <td>左对齐白泡</td>
+              <td>两侧 40px</td>
+              <td class="num">75%</td>
+              <td class="num">8/11 · 4</td>
+              <td class="num">15 / 1.4</td>
+            </tr>
+            <tr>
+              <td>飞书</td>
+              <td>右对齐蓝泡</td>
+              <td>左对齐白泡</td>
+              <td>32–36px</td>
+              <td class="num">≈70%</td>
+              <td class="num">8/12 · 8–12</td>
+              <td class="num">14 / 1.5</td>
+            </tr>
+            <tr>
+              <td>语雀</td>
+              <td>文档评论式、无泡</td>
+              <td>正文、无泡</td>
+              <td>无</td>
+              <td class="num">版心 720</td>
+              <td class="num">—</td>
+              <td class="num">14 / 1.7</td>
+            </tr>
+            <tr>
+              <td>Obsidian</td>
+              <td colspan="2">无对话；编辑区单栏</td>
+              <td>—</td>
+              <td class="num">可设固定 600–800</td>
+              <td class="num">—</td>
+              <td class="num">16 / 1.6</td>
+            </tr>
+            <tr>
+              <td>作家助手 / 橙瓜</td>
+              <td colspan="2">以编辑器为主，AI 多为侧栏卡片</td>
+              <td>—</td>
+              <td class="num">正文满栏</td>
+              <td class="num">—</td>
+              <td class="num">13–14</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        标注：ChatGPT 数值来自其 Web 克隆实现文档（同款规格）；Claude 来自界面代码拆解；
+        微信来自设计系统代码。其余为公开页面截图目测，±2px。Raycast / 飞书为观感结论。
+      </p>
+
+      <h3>1.2 七条可以直接照抄的规则</h3>
+      <ol class="rules">
+        <li>
+          <h4>只给「人」的那一侧包气泡</h4>
+          <p>助手回复 = 页面正文。不要卡片、不要阴影、不要描边。</p>
+          <p class="why">
+            为什么：ChatGPT、Claude、Cursor、Perplexity
+            全部如此；做假截图的教程把「助手回复放进气泡」列为第一号错误，因为真产品不这样。
+          </p>
+        </li>
+        <li>
+          <h4>气泡是中性面，不是品牌色</h4>
+          <p>
+            浅色下用暖灰（<code>#f2efe8</code>）或中性灰（<code>#f4f4f4</code>）；品牌色只给发送键、链接、选中态。
+          </p>
+          <p class="why">
+            为什么：Claude 的米色 <code>#E5E0D6</code> 与正文纸面同族；ChatGPT 的
+            <code>#f4f4f4</code> 是无彩灰。品牌色气泡会让整屏变成「客服窗口」。
+          </p>
+        </li>
+        <li>
+          <h4>宽度 60–75%，中文 30–38 字一行</h4>
+          <p>桌面气泡上限 520–560px；助手正文 68ch ≈ 34 个汉字。</p>
+          <p class="why">
+            为什么：微信 75%、ChatGPT 70%、Claude 80%；中文长文本超过 40 字/行，回读时容易串行。
+          </p>
+        </li>
+        <li>
+          <h4>行高 1.65–1.75，段距 0.8em，气泡内边距 10/16</h4>
+          <p>用户气泡 15px / 1.7；助手 15px / 1.75；段与段 0.8em；列表项之间 0.35em。</p>
+          <p class="why">
+            为什么：气泡里 1.4
+            的行高是聊天软件的密度；写作工具要让用户「读得下去」，不是「扫得快」。
+          </p>
+        </li>
+        <li>
+          <h4>圆角 16px，贴人那一角收 4px</h4>
+          <p>
+            用户右下 4px，其余 16px；助手无泡。仓库圆角阶梯只允许 0/2/4/6/8/10/12/16/20，别写 18。
+          </p>
+          <p class="why">
+            为什么：ChatGPT 用 18/24，Claude 用 16；4px 的收角是「从这个人嘴里说出来」的方向暗示。
+          </p>
+        </li>
+        <li>
+          <h4>时间不逐条显示</h4>
+          <p>
+            按天插一条 12px 分隔；单条时间放到 hover 的操作条或「详情」里。失败/状态只占一行：时间
+            12px 次要色在左，动作在右，不要整条底色。
+          </p>
+          <p class="why">
+            为什么：写作对话常常一坐两小时，逐条时间会把正文切成日志；红色整条会让人以为应用现在坏了。
+          </p>
+        </li>
+        <li>
+          <h4>操作条在正文下方，别悬空</h4>
+          <p>
+            助手：左对齐正文左缘；用户：右对齐气泡右缘。默认 <code>opacity:0</code>，hover/focus
+            显形，28px 高。
+          </p>
+          <p class="why">
+            为什么：现在助手操作条用 38px 左缩进去对正文，但正文已经无泡，视觉上仍像「浮在空白里」。
+          </p>
+        </li>
+      </ol>
+
+      <div class="callout">
+        <b>中文长文本的三个额外注意。</b>
+        ① 标点避头尾：气泡内不要用
+        <code>text-align: justify</code>，中文两端对齐会在标点处拉出大缝； ②
+        段首不缩进两字符，靠段距分段落（写作软件正文才缩进）； ③ 引号与破折号很多，行高低于 1.6
+        时上下行会「粘」在一起。
+      </div>
+
+      <h3>1.3 现在这一屏，问题出在哪</h3>
+      <div class="figrow">
+        <figure>
+          <img src="assets/current-chat.png" alt="魔渊写作当前对话区截图" />
+          <figcaption>
+            <b>图 4 · 本机现状（wave21，2026-11-29）</b>。中栏 664px；用户「你好」被压成一颗小药丸，
+            右侧紧跟 34px 二次元头像；助手 34px 淡蓝「M」在左，正文裸排；中间横着一条灰色日志。
+          </figcaption>
+        </figure>
+        <div>
+          <h4>四个具体病灶</h4>
+          <dl class="kv">
+            <dt>① 气泡随字数收缩</dt>
+            <dd>
+              「你好」只有 52×34px，像即时通讯的短消息；而助手回复是整段文档。同一屏两种体裁。
+            </dd>
+            <dt>② 头像语义冲突</dt>
+            <dd>照片=人，字母=产品，却同为 34px 圆形并排。用户会先找人，再找字，最后才读内容。</dd>
+            <dt>③ 垂直节奏失控</dt>
+            <dd>
+              CSS 声明的是 21px 轮间距，但这一屏里气泡底到下一块之间的空白明显更大（目测 2–3
+              倍），中间还夹着近乎隐形的空块。
+            </dd>
+            <dt>④ 失败条像调试日志</dt>
+            <dd>
+              「11/28 · 模型服务端返回 401: This token status is unavailable (request id:
+              202…」占了一整行，是给工程师看的。
+            </dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="callout blue">
+        <b>关于「纯文本助手」的一个反例。</b>
+        现在助手已经是无气泡了，方向是对的；但因为它仍然带 34px 字母头像，
+        读者仍会把它读成「一个人在发消息」，而不是「文档在继续」。<b
+          >去掉头像，比去掉气泡更关键。</b
+        >
+      </div>
+
+      <!-- ================= 02 ================= -->
+      <h2 id="avatar"><span class="num">02</span>头像：大厂的第一选择是「不放」</h2>
+      <p class="lede">头像不是必需品，是成本：它每一条都要解释「谁在说话」，而位置已经解释过了。</p>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>做法</th>
+              <th>谁在用</th>
+              <th class="num">尺寸</th>
+              <th>适合</th>
+              <th>风险</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>A. 对话流不放</td>
+              <td>ChatGPT / Claude / Cursor / Perplexity / Raycast</td>
+              <td class="num">0</td>
+              <td>一对一、文档型 AI</td>
+              <td>多人协作时失去身份</td>
+            </tr>
+            <tr>
+              <td>B. 轮首放一次</td>
+              <td>Slack / Discord / 飞书群</td>
+              <td class="num">24–28</td>
+              <td>多人群聊</td>
+              <td>一对一显得空</td>
+            </tr>
+            <tr>
+              <td>C. 每条都放</td>
+              <td>微信 / iMessage / 角色聊天</td>
+              <td class="num">32–40</td>
+              <td>强社交、强人格</td>
+              <td>工具感消失，变「玩具」</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.1 如果一定要保留（B 方案）</h3>
+      <div class="figstack">
+        <div class="avatars-row">
+          <div class="bad">
+            <span class="dot">M</span><span>现在：34px 圆 + 字母，像加载占位</span>
+          </div>
+          <div class="good">
+            <span class="sq">M</span><span>建议：24px 圆角方标，品牌色底</span>
+          </div>
+        </div>
+      </div>
+      <ul>
+        <li><b>尺寸</b>：24px（紧凑）或 28px（标准），不要 34；34 是「聊天软件」的档位。</li>
+        <li><b>形状</b>：人物照片用 50% 圆；产品标识用 6–8px 圆角方。两者不要同形状并排。</li>
+        <li>
+          <b>留白</b>：头像与正文 10px；头像与首行基线对齐（<code>margin-top: 2px</code
+          >），不要顶对齐。
+        </li>
+        <li>
+          <b>无图兜底</b>：用首字母 + 中性底（<code>--surface-muted</code>），字号
+          ≥11px；不要用淡蓝，淡蓝会被读成「按钮」。
+        </li>
+        <li>
+          <b>只出现在轮首</b>：第二条起不再重复；名字放头像右侧 12px，时间放名字右侧 8px、次要色。
+        </li>
+      </ul>
+      <div class="callout">
+        <b>直接建议：删掉对话流里的两枚头像。</b>
+        用户在设置里保留头像，产品标识只出现在会话头（24px）与空态，不进消息流。
+        这一刀能同时解决「头像不好看」和「像聊天玩具」两个投诉。
+      </div>
+
+      <!-- ================= 03 ================= -->
+      <h2 id="dialog"><span class="num">03</span>对话框：560 不是病，把 PRD 写进界面才是</h2>
+
+      <figure>
+        <img src="assets/current-dialog.png" alt="存档仪表对话框" />
+        <figcaption>
+          <b>图 5 · 本机「存档仪表」对话框（2026-11-28）</b>。560px 宽里塞 4 个
+          KPI、一条设定入口、一张状态表， 底部再接三段 12px
+          的实现说明。右下角关闭键在打开时带着焦点方框。
+        </figcaption>
+      </figure>
+
+      <div class="two">
+        <div>
+          <h4>五个「廉价」信号</h4>
+          <ol>
+            <li><b>标题旁边挂「只读」小字</b>：像内部工具，不像产品。</li>
+            <li><b>「全书目标未设——不编默认值」</b>：这是工程约束，不是用户语言。</li>
+            <li>
+              <b>底部三段解释</b>：「空稿 / 有正文 / 未达标只读扫描字数…」用户不需要知道实现。
+            </li>
+            <li><b>4 个 KPI 挤在 560</b>：每张卡 ≈115px，数值和标签贴在一起。</li>
+            <li><b>关闭键的焦点方框</b>：打开即聚焦，视觉上像「被选中的错误」。</li>
+          </ol>
+        </div>
+        <div>
+          <h4>大厂的三段式</h4>
+          <dl class="kv">
+            <dt>宽度</dt>
+            <dd>确认 480 / 表单 560 / 报表 720（Material 默认 560，Koobiq medium 640）</dd>
+            <dt>头</dt>
+            <dd>24px 内边距；标题 20/1.3 600；说明 13/1.65，最多两行</dd>
+            <dt>身</dt>
+            <dd>24px 内边距；区块标题 13/600；正文 14/1.7</dd>
+            <dt>脚</dt>
+            <dd>20/24 内边距；按钮 36 高、13px；主按钮最右</dd>
+            <dt>关闭</dt>
+            <dd>32×32，右上 8px 内缩，默认不聚焦</dd>
+          </dl>
+        </div>
+      </div>
+
+      <h3>3.1 对话框尺寸与按钮位次</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>类型</th>
+              <th class="num">宽度</th>
+              <th class="num">标题</th>
+              <th>按钮</th>
+              <th>例</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>确认 / 危险操作</td>
+              <td class="num">440–480</td>
+              <td class="num">18–20</td>
+              <td>右：取消（次）→ 主；危险在左</td>
+              <td>删除章节、清空回收站</td>
+            </tr>
+            <tr>
+              <td>表单</td>
+              <td class="num">560</td>
+              <td class="num">20</td>
+              <td>右：取消 → 保存</td>
+              <td>新建作品、导入 TXT</td>
+            </tr>
+            <tr>
+              <td>报表 / 仪表</td>
+              <td class="num">720–760</td>
+              <td class="num">20</td>
+              <td>右：关闭 → 去设置</td>
+              <td>存稿仪表、体检报告</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <b>文案迁移规则（可以直接执行）：</b>
+        对话框里只允许三类文字——「这是什么」（一句）、「会发生什么」（一句）、「字段标签」。
+        凡是解释「为什么这样设计 / 为什么不显示某一档」的句子，全部移到「？」tooltip 或帮助文档。
+      </div>
+
+      <!-- ================= 04 ================= -->
+      <h2 id="composer"><span class="num">04</span>输入卡：现在的「厚」是材质叠出来的</h2>
+      <p>
+        本机输入卡同时用了：1px 描边 + 三层投影 + 顶部高光 + 玻璃底 + 16px 圆角。
+        单看每一项都成立，叠在一起就像一张「塑料卡片」；而正文区是平的，两者不在一个材质系统里。
+      </p>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>产品</th>
+              <th>材质</th>
+              <th class="num">圆角</th>
+              <th class="num">高度（空）</th>
+              <th>输入字号</th>
+              <th>工具位</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ChatGPT</td>
+              <td>浅灰实底 + 一层投影，无描边</td>
+              <td class="num">24–28</td>
+              <td class="num">56</td>
+              <td class="num">16</td>
+              <td>左右两端，图标 16</td>
+            </tr>
+            <tr>
+              <td>Claude</td>
+              <td>白卡 + 1px 边 + 很轻投影</td>
+              <td class="num">12–16</td>
+              <td class="num">64</td>
+              <td class="num">15–16</td>
+              <td>底部一行，左侧附件</td>
+            </tr>
+            <tr>
+              <td>Cursor</td>
+              <td>深色面板内浅块，无投影</td>
+              <td class="num">8–10</td>
+              <td class="num">44</td>
+              <td class="num">13</td>
+              <td>紧凑</td>
+            </tr>
+            <tr>
+              <td><b>魔渊（现在）</b></td>
+              <td>边 + 三层影 + 高光 + 玻璃</td>
+              <td class="num">16</td>
+              <td class="num">88</td>
+              <td class="num">15</td>
+              <td>一行 8 个控件</td>
+            </tr>
+            <tr>
+              <td><b>魔渊（建议）</b></td>
+              <td>边或影，二选一；玻璃仅限浮层</td>
+              <td class="num">16</td>
+              <td class="num">80–96</td>
+              <td class="num">15 / 1.6</td>
+              <td>左 3 右 3，中间留白</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul>
+        <li>
+          <b>材质只留一层。</b>有 1px 边，就不要再投影；要投影，就把边改成透明（hover 再显形）。
+        </li>
+        <li>
+          <b>控件做减法。</b>一行里 8
+          个图标会读成「工具栏」；保留：附件、技能、更多（左）／模型、语音、发送（右）。
+        </li>
+        <li>
+          <b>模型名不要带状态词。</b>「agnes-3.0-flash
+          关闭」里的「关闭」会被读成错误状态；放进菜单里。
+        </li>
+        <li>
+          <b>发送键 32px 实心。</b>空文本时是描边，输入后变实心品牌色——这是唯一该出现品牌色的地方。
+        </li>
+      </ul>
+
+      <!-- ================= 05 ================= -->
+      <h2 id="layout"><span class="num">05</span>三栏：不是宽度问题，是「版心」问题</h2>
+      <p class="lede">
+        写作软件的三栏都在 240 / 自适应 / 260–400 这个量级；魔渊的左栏 286、右栏 490，都偏宽，
+        于是中栏被挤到 664——而这 664 里，消息还贴着两缘排版。
+      </p>
+
+      <div class="figrow">
+        <figure>
+          <img src="assets/obsidian.png" alt="Obsidian 界面" />
+          <figcaption>
+            <b>图 6 · Obsidian</b>。左缘 44px 图标轨 + 168px 文件树；分栏没有线，只有底色深浅。
+            <span class="small">来源：obsidian.md</span>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="assets/yuque.png" alt="语雀界面" />
+          <figcaption>
+            <b>图 7 · 语雀</b>。侧栏约 240px，正文列表在白卡上，页面底是极浅灰；一条发丝线都不用。
+            <span class="small">来源：yuque.com</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>产品</th>
+              <th class="num">左栏</th>
+              <th class="num">中栏</th>
+              <th class="num">右栏</th>
+              <th>分隔方式</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Scrivener</td>
+              <td class="num">200–240</td>
+              <td class="num">自适应</td>
+              <td class="num">250–300</td>
+              <td>1px 线 + 可拖</td>
+            </tr>
+            <tr>
+              <td>Ulysses</td>
+              <td class="num">≈200</td>
+              <td class="num">窄版心 60–75 字符</td>
+              <td class="num">≈180</td>
+              <td>底色 + 细线</td>
+            </tr>
+            <tr>
+              <td>Obsidian</td>
+              <td class="num">44 + 168</td>
+              <td class="num">自适应</td>
+              <td class="num">可收起</td>
+              <td>底色阶差，无线</td>
+            </tr>
+            <tr>
+              <td>Notion</td>
+              <td class="num">240</td>
+              <td class="num">正文 708</td>
+              <td class="num">—</td>
+              <td>无线，hover 出边</td>
+            </tr>
+            <tr>
+              <td>语雀</td>
+              <td class="num">240</td>
+              <td class="num">自适应</td>
+              <td class="num">—</td>
+              <td>极浅底色分栏</td>
+            </tr>
+            <tr>
+              <td>Cursor</td>
+              <td class="num">220</td>
+              <td class="num">330</td>
+              <td class="num">剩余</td>
+              <td>1px 线，深色面板</td>
+            </tr>
+            <tr>
+              <td>作家助手</td>
+              <td class="num">树</td>
+              <td class="num">正文满栏</td>
+              <td class="num">浮动图标轨</td>
+              <td>线 + 浮层</td>
+            </tr>
+            <tr>
+              <td><b>魔渊（1440）</b></td>
+              <td class="num">286</td>
+              <td class="num">664</td>
+              <td class="num">490</td>
+              <td>1px 线 + 玻璃</td>
+            </tr>
+            <tr>
+              <td><b>魔渊（建议）</b></td>
+              <td class="num">272</td>
+              <td class="num">754（版心 760）</td>
+              <td class="num">400</td>
+              <td>编辑器边界一条线，其余靠底色</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>5.1 版心的算法（照着改）</h3>
+      <div class="patch">
+        <span class="c">// 1440 窗口 × 右栏展开</span>
+        <span class="k">286</span>（左）+ <span class="k">664</span>（中）+
+        <span class="k">490</span>（右）= 1440 <span class="c">// 现在：中栏 664</span>
+        <span class="k">272</span>（左）+ <span class="k">754</span>（中）+
+        <span class="k">400</span>（右）= 1426
+        <span class="c">// 建议：中栏 ≈754，正好放下 760 版心</span>
+        <span class="c"
+          >// 1366 窗口：272 + 400 = 672 ⇒ 中栏 694，版心按 694 收（仍优于现在的 616）</span
+        >
+        <span class="c"
+          >// ≤1220：右栏自动收起（现有策略不动），中栏 958，版心 760 居中，两侧各 99 留白</span
+        >
+      </div>
+      <ul>
+        <li>
+          <b>只改两个默认值：</b><code>leftPaneWidth</code> 286 → 272；<code
+            >defaultRightPaneWidth</code
+          >
+          0.34vw → 400。其余拖拽、记忆、自动收起逻辑一行不动。
+        </li>
+        <li>
+          <b>对话版心：</b>把 <code>--conversation-column-width</code> 的 760
+          真正用起来——正文列与输入卡已经同读它，只要中栏 ≥760 就能居中。
+        </li>
+        <li>
+          <b>分栏线：</b>左侧栏与中栏之间不要线（靠 <code>--sidebar</code> 底色差）；只在「中栏 |
+          编辑器」保留 1px <code>--line-soft</code>。
+        </li>
+        <li>
+          <b>标题层级：</b>左栏分组标题 12px/600/次要色，行 30–32px；中栏会话名 13px/600；右栏文稿名
+          13px/600。现在三处都接近 14px，层级扁。
+        </li>
+      </ul>
+
+      <figure>
+        <img src="assets/writers-assistant.png" alt="作家助手官网" />
+        <figcaption>
+          <b>图 8 · 作家助手</b>。中文网文工具的标准形态：左树 + 中正文 + 右浮动竖排工具。
+          评测对它的原话是「相对朴素的界面设计」——功能强，但视觉没有产品感。
+          <span class="small">来源：zuojia.write.qq.com</span>
+        </figcaption>
+      </figure>
+
+      <div class="callout blue">
+        <b>中文网文工具给的反面教材。</b>
+        橙瓜被用户批「界面功能太多了…页面难看…搞出一堆社交圈一样功能」「码字界面很散乱」；
+        墨者被同一批用户夸「界面真的好看，是我试过这么多码字软件里最舒服的」。
+        结论不是「功能少」，而是<b>每一屏只允许一个主角</b>。
+        <span class="small">（晋江论坛用户原话，见出处 12）</span>
+      </div>
+
+      <!-- ================= 06 ================= -->
+      <h2 id="beforeafter"><span class="num">06</span>同一段对话，前后长什么样</h2>
+      <p class="lede">按建议数值重排的示意图（非截图，用于看节奏与重量）。</p>
+
+      <div class="mock-duo">
+        <figure class="mock-case before">
+          <p class="mock-tag">BEFORE · 现在</p>
+          <div class="app">
+            <div class="rail">
+              <div class="lbl">工作台</div>
+              <div class="row"></div>
+              <div class="lbl">我的作品</div>
+              <div class="row on"></div>
+              <div class="row short"></div>
+              <div class="row"></div>
+            </div>
+            <div class="main">
+              <div class="head">
+                <span>听潮测试 · 潮声</span><span class="acts">历史 · 通知 · 新建</span>
+              </div>
+              <div class="thread">
+                <div class="m-user">
+                  <span class="m-bubble">你好</span
+                  ><img class="m-av" src="assets/user-avatar.png" alt="" />
+                </div>
+                <div class="m-line">11/28 · 模型服务端返回 401: This token status is…</div>
+                <div class="m-user">
+                  <span class="m-bubble">你好啊</span
+                  ><img class="m-av" src="assets/user-avatar.png" alt="" />
+                </div>
+                <div class="m-bot">
+                  <span class="m-mark">M</span>
+                  <p class="m-text">
+                    你好。当前这本《听潮测试》只有第一章《潮声》。你要我做什么——接着往下写，还是先看看这一章有什么要改的？
+                  </p>
+                </div>
+              </div>
+              <div class="foot">有什么想写的？</div>
+            </div>
+            <div class="right">
+              <div class="r1"></div>
+              <div class="r2"></div>
+              <div class="r1"></div>
+            </div>
+          </div>
+          <figcaption>两侧头像 + 字母标 + 蓝灰药丸 + 日志条；中栏窄，内容贴边。</figcaption>
+        </figure>
+
+        <figure class="mock-case after">
+          <p class="mock-tag">AFTER · 建议</p>
+          <div class="app after-mock">
+            <div class="rail">
+              <div class="lbl">工作台</div>
+              <div class="row"></div>
+              <div class="lbl">我的作品</div>
+              <div class="row on"></div>
+              <div class="row short"></div>
+              <div class="row"></div>
+            </div>
+            <div class="main">
+              <div class="head">
+                <span>听潮测试 · 潮声</span><span class="acts">历史 · 通知 · 新建</span>
+              </div>
+              <div class="thread">
+                <div class="m-user"><span class="m-bubble">你好</span></div>
+                <div class="m-bot">
+                  <div class="m-name">魔渊</div>
+                  <p class="m-text">
+                    你好。当前这本《听潮测试》只有第一章《潮声》。你要我做什么——接着往下写，还是先看看这一章有什么要改的？
+                  </p>
+                </div>
+                <div class="m-user"><span class="m-bubble">先看看这一章。</span></div>
+                <div class="m-bot">
+                  <div class="m-name">魔渊</div>
+                  <p class="m-text">
+                    好。我先把这一章的问题按「钩子 / 节奏 / 视角」三层读一遍，再给你三条可改的地方。
+                  </p>
+                </div>
+              </div>
+              <div class="foot">有什么想写的？</div>
+            </div>
+            <div class="right">
+              <div class="r1"></div>
+              <div class="r2"></div>
+              <div class="r1"></div>
+            </div>
+          </div>
+          <figcaption>0 头像；用户中性暖灰泡；助手带 12px 署名、无泡；轮距 32px。</figcaption>
+        </figure>
+      </div>
+      <p class="note">
+        示意图只表达结构：真实落地时，中栏宽 754、版心 760 居中、用户泡上限 72%、助手 68ch。
+      </p>
+
+      <!-- ================= 07 ================= -->
+      <h2 id="patch"><span class="num">07</span>改法：按这个顺序落地</h2>
+      <p class="lede">
+        先改「身份」（头像/气泡），再改「版心」，最后改对话框。三步都只动 CSS 与两个默认值。
+      </p>
+
+      <h3>第 1 步 · 删掉对话流头像（收益最大，改动最小）</h3>
+      <div class="patch">
+        <span class="c">/* apps/desktop/src/renderer/src/components/AgentTimeline.vue */</span>
+        <span class="c">/* 用户行：删掉 &lt;span class="user-tag"&gt;…&lt;/span&gt; */</span>
+        <span class="c">/* 助手行：删掉 &lt;span class="message-avatar"&gt;M&lt;/span&gt; */</span>
+
+        <span class="c">/* styles/agent-pane.css */</span>
+        .user-line { gap: 0; } .message-line { display: block; } .message-actions { margin-left: 0;
+        } <span class="c">/* 动作条对正文左缘，不再减 38 */</span>
+        .agent-block:not([data-kind="user"]):not([data-kind="message"]) { padding-left: 0; }
+      </div>
+      <p class="note">
+        连带影响：工具卡 / 思考卡 / 报错条现在为了对齐头像缩进
+        44px；头像删掉后必须一起归零，否则会「一条链两种左边距」。
+      </p>
+
+      <h3>第 2 步 · 气泡与正文的数值</h3>
+      <div class="patch">
+        <span class="c">/* 用户气泡：中性暖面，不用品牌色 */</span>
+        .user-text { max-width: min(72%, 520px); padding: 10px 16px; border-radius: 16px 16px 4px
+        16px; <span class="c">/* 仓库圆角阶梯允许 16 / 4 */</span> background: var(--surface-muted);
+        <span class="c">/* 兜底 #f2efe8 */</span> color: var(--text); font-size: 0.9375rem;
+        <span class="c">/* 15px */</span>
+        line-height: 1.7; }
+
+        <span class="c">/* 助手正文：文档流 */</span>
+        .message-text { font-size: 0.9375rem; line-height: 1.75; } .message-markdown > * + * {
+        margin-top: 0.8em; }
+
+        <span class="c">/* 轮距：22 → 32；同轮内 10 → 12 */</span>
+        .agent-timeline { gap: 12px; } .agent-block + .agent-block[data-kind="user"] { margin-top:
+        20px; }
+
+        <span class="c"
+          >/* 署名：由模板在「每轮第一条助手消息」上加一枚 span，不要用全局 ::before */</span
+        >
+        .message-name { display: block; margin-bottom: 4px; color: var(--text-faint); font-size:
+        0.75rem; line-height: 1.4; }
+      </div>
+
+      <h3>第 3 步 · 版心与栏宽</h3>
+      <div class="patch">
+        <span class="c">/* stores/layoutStore.ts */</span>
+        <span class="k">defaultLeftPaneWidth</span> =&gt; viewport &lt;= 1220 ? 248 : 272;
+        <span class="c">// 原 262 / 286</span> <span class="k">defaultRightPaneWidth</span> =&gt;
+        viewport &lt;= 1220 ? 360 : 400; <span class="c">// 原 395 / clamp(410,34vw,650)</span>
+
+        <span class="c">/* styles.css：760 已经在，不要动；它只有在中栏 ≥760 时才生效 */</span>
+        --conversation-column-width: 760px;
+      </div>
+      <p class="note">
+        右栏最窄仍是 320（<code>RIGHT_PANE_MIN_WIDTH</code>），不改；窄窗自动收起仍是 1100，不改。
+        这两刀只改「打开时默认多宽」。
+      </p>
+
+      <h3>第 4 步 · 对话框</h3>
+      <div class="patch">
+        <span class="c">/* 新增尺寸档：报表类用 720，其余保持 560 */</span>
+        .workspace-dialog { width: min(var(--dialog-width, 560px), calc(100vw - 48px)); }
+        .workspace-dialog.is-report { --dialog-width: 720px; }
+
+        <span class="c">/* 标题区：去掉 10px 大写 eyebrow（中文没有大写） */</span>
+        .dialog-eyebrow { display: none; }
+
+        <span class="c">/* 底部说明：只留一句，13px */</span>
+        .dialog-description { font-size: 0.8125rem; line-height: 1.65; color: var(--text-soft); }
+
+        <span class="c">/* 动作条：36px / 13px；主按钮最右 */</span>
+        .dialog-primary-button, .dialog-secondary-button { min-height: 36px; padding: 0 18px;
+        font-size: 0.8125rem; }
+        <span class="c"
+          >/* 关闭键：打开时不要 autofocus；键盘焦点环仍保留（:focus-visible），不要 outline:none
+          */</span
+        >
+      </div>
+
+      <h3>第 5 步 · 输入卡减材质</h3>
+      <div class="patch">
+        .composer-input-surface { border: 1px solid var(--line-soft); box-shadow: 0 6px 18px -12px
+        color-mix(in srgb, var(--shadow-color) 45%, transparent);
+        <span class="c">/* 去掉 inset 高光与第 2/3 层影；有边就不再叠三层 */</span>
+        } .composer-input-zone { padding: 12px 18px 6px; } .composer-textarea { font-size:
+        0.9375rem; line-height: 1.6; }
+      </div>
+
+      <div class="callout ok">
+        <b>验收标准（肉眼可判）：</b>
+        ① 1440 窗口下，中栏 ≥750，输入卡两侧不再贴边； ② 一屏里没有任何圆形头像； ③
+        用户气泡是暖灰，不是蓝； ④ 「存档仪表」底部不再出现超过两行的解释； ⑤
+        输入卡只剩一层阴影或一条边。
+      </div>
+
+      <!-- ================= 08 ================= -->
+      <h2 id="sources"><span class="num">08</span>出处与证据等级</h2>
+      <p class="note">
+        等级：<span class="tag l">本机实测</span> 来自仓库截图与 CSS；
+        <span class="tag d">文档</span> 来自产品实现文档 / 设计系统；
+        <span class="tag m">目测</span> 为公开页面截图量取，±2px；
+        <span class="tag o">观点</span> 为用户评测原话。
+      </p>
+
+      <h3>补充证据截图</h3>
+      <div class="evidence-grid">
+        <figure>
+          <img src="assets/chenggua-review.png" alt="橙瓜码字评测页" />
+          <figcaption>
+            <b>橙瓜评测页</b>：文章描述「首页左侧菜单、右侧书架」，界面走浅白 + 淡黄按钮。
+            同一批用户对它的批评是「散乱」「功能太多」。来源 [12]。
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="assets/bili-chatui.png" alt="B站 AI 聊天界面设计视频" />
+          <figcaption>
+            <b>B 站拆解视频</b>：《ai聊天界面设计》，封面即一套深色 AI 聊天
+            UI（大圆角、头像、发光边）。 这是中文社区最常见的「AI
+            感」范式，也是魔渊应当避开的参照。来源 [13]。
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="assets/claude-appearance.png" alt="Claude 帮助中心外观页" />
+          <figcaption>
+            <b>Claude 外观设置</b>：三张主题预览卡里，用户消息是米色小泡，助手是纸面正文。
+            官方用自己的界面当选项预览，说明这套「单边气泡」已是其品牌语言。来源 [14]。
+          </figcaption>
+        </figure>
+      </div>
+
+      <h3>本机截图（原始文件）</h3>
+      <ul class="src">
+        <li>
+          [1] <code>.screenshots/wave21-submission-light.png</code>（2026-11-29，2160×1353）→ 图 4
+        </li>
+        <li>[2] <code>.screenshots/wave20-clean-light.png</code>（2026-11-29）→ 空态对照</li>
+        <li>[3] <code>.screenshots/audit-light-inventory.png</code>（2026-11-28）→ 图 5</li>
+        <li>
+          [4] 代码位置：<code>apps/desktop/src/renderer/src/styles/agent-pane.css</code>（气泡 /
+          头像 / 输入卡）、<code>styles.css</code>（三栏宽度与版心
+          token）、<code>styles/dialog.css</code>（对话框）、<code>stores/layoutStore.ts</code>（栏宽）
+        </li>
+      </ul>
+
+      <h3>公开页面截图（2026-12-02 抓取）</h3>
+      <ul class="src">
+        <li>[5] ChatGPT 首页 · <span class="u">https://chatgpt.com/</span> → 图 1</li>
+        <li>[6] Perplexity · <span class="u">https://www.perplexity.ai/</span> → 图 3</li>
+        <li>[7] Cursor · <span class="u">https://cursor.com/</span> → 图 2</li>
+        <li>[8] Ulysses · <span class="u">https://ulysses.app/</span> → 三栏 + 窄版心</li>
+        <li>[9] Obsidian · <span class="u">https://obsidian.md/</span> → 图 6</li>
+        <li>[10] 语雀 · <span class="u">https://www.yuque.com/</span> → 图 7</li>
+        <li>[11] 作家助手 · <span class="u">https://zuojia.write.qq.com/</span> → 图 8</li>
+        <li>
+          [12] 橙瓜码字评测 · <span class="u">https://news.chenggua.com/detail/31332.html</span> →
+          「首页左侧菜单、右侧书架」布局描述
+        </li>
+        <li>
+          [13] B 站界面拆解 ·
+          <span class="u">https://www.bilibili.com/video/BV1s3BSBkEa1</span
+          >（《ai聊天界面设计》，黑设派）→ 封面即为深色 AI 聊天 UI 拆解
+        </li>
+        <li>
+          [14] Claude 帮助中心外观页 ·
+          <span class="u"
+            >https://support.claude.com/en/articles/8887527-customizing-your-appearance-settings</span
+          >
+          → 三张主题预览小图
+        </li>
+      </ul>
+
+      <h3>数值与规范来源</h3>
+      <ul class="src">
+        <li>
+          [15] Claude 气泡规格（<code>bg-[#E5E0D6] max-w-[80%]</code>，助手无泡无头像）·
+          <span class="u"
+            >https://app.dosu.dev/4155fd17-4aa6-44db-97c9-a54d0ef3c40b/documents/c7645c81-a2b7-4d30-948f-571ffcb86a5c</span
+          >
+        </li>
+        <li>
+          [16] ChatGPT 克隆规格（列 768；用户泡 #f4f4f4、18/24 圆角、10/16、70%、16/24）·
+          <span class="u">https://www.vibecodeapp.com/templates/chatgpt-web</span>
+        </li>
+        <li>
+          [17] 微信设计系统气泡（75%、8/11、4px、15/1.4）·
+          <span class="u">https://www.oppadu.com/tools/design-systems-site/brand/wechat.html</span>
+        </li>
+        <li>
+          [18] 会话式 UI 指南（用户右 / AI 左；最大宽 60–75%）·
+          <span class="u"
+            >https://www.aiuxdesign.guide/guides/conversational-ui-guide/anatomy-of-a-chat-interface</span
+          >
+        </li>
+        <li>
+          [19] Chatbot UI 最佳实践（50–65 字符/行）·
+          <span class="u">https://www.conferbot.com/de/blog/chatbot-ui-design-best-practices</span>
+        </li>
+        <li>
+          [20] Material Dialog（默认最大 560）·
+          <span class="u">https://m2.material.io/components/dialogs/flutter</span>
+        </li>
+        <li>
+          [21] Koobiq Modal（400 / 640 / 960；按钮右下，主→次→取消）·
+          <span class="u">https://koobiq.io/en/components/modal</span>
+        </li>
+        <li>
+          [22] Notion 版心 708 / 侧栏 240 ·
+          <span class="u">https://www.stylekit.top/zh/styles/notion-style</span>
+        </li>
+        <li>
+          [23] Scrivener 论坛（60–80 字符，常用 66）·
+          <span class="u">https://forum.literatureandlatte.com/t/wide-margins-in-editor/38530</span>
+        </li>
+        <li>
+          [24] Ulysses 编辑器自定义（固定宽度 600/800，50–75 字符）·
+          <span class="u"
+            >https://help.ulysses.app/en_US/dive-into-editing/editor-customization-guide</span
+          >
+        </li>
+        <li>
+          [25] Raycast AI Chat（长消息折叠，保持可扫读）·
+          <span class="u">https://manual.raycast.com/ai/ai-chat</span>
+        </li>
+      </ul>
+
+      <h3>评测与用户观点</h3>
+      <ul class="src">
+        <li>
+          [26] <b>「把助手回复放进气泡」是假 AI 聊天截图的第一号错误</b> ·
+          <span class="u">https://blog.postmock.com/search/label/Claude?m=1</span>
+        </li>
+        <li>
+          [27] <b>「聊天框 + 气泡 + 侧栏是偷懒的通用解」</b> ·
+          <span class="u">https://view.inews.qq.com/k/20250713A05P1P00</span>
+        </li>
+        <li>
+          [28] <b>「单线程聊天窗口像 2015 年的客服机器人」</b> ·
+          <span class="u"
+            >https://alwaysdivinedesigns.com/the-great-chatbot-bottleneck-why-the-over-simplification-of-ai-agent-interfaces-is-stifling-human-innovation/</span
+          >
+        </li>
+        <li>
+          [29] <b>「用户气泡被极大缩小，两边不均衡」</b>（Chatbox 用户反馈）·
+          <span class="u">https://feedback.chatboxai.app/feedback/3810</span>
+        </li>
+        <li>
+          [30] <b>作家助手「相对朴素的界面设计」</b> ·
+          <span class="u">https://m.onlinedown.net/soft/10132279.htm</span>
+        </li>
+        <li>
+          [31] <b>橙瓜「界面功能太多了…页面难看」「码字界面很散乱」</b> ·
+          <span class="u"
+            >https://bbs.jjwxc.net/showmsg.php?board=3&amp;boardpagemsg=38487&amp;id=2495033</span
+          >；<span class="u"
+            >https://bbs.jjwxc.net/showmsg.php?board=17&amp;boardpagemsg=26857&amp;id=1075058</span
+          >
+        </li>
+        <li>[32] <b>墨者「界面真的好看…最舒服」</b> · 同上晋江帖</li>
+        <li>
+          [33] <b>「不必要的 AI 徽章」</b> ·
+          <span class="u"
+            >https://www.koistudios.io/articles/3-ai-chatbot-design-patterns-you-should-avoid-and-what-to-do-instead</span
+          >
+        </li>
+      </ul>
+
+      <div class="hr"></div>
+      <p class="note">
+        调研边界：抖音 / 小红书站内内容需要登录，本次未能直接抓取视频帧； 可公开访问的 B
+        站拆解视频（[13]）已作为视频类证据收录。
+        文中所有「像哪个产品」是结构性类比，不指抄袭；所有像素值以 1366–1440 桌面窗口为基准。
+      </p>
+
+      <footer>魔渊写作 · 界面基准 v1 · 2026-12-02 · 生成于仓库 docs/ui-reference/</footer>
+    </div>
+  </body>
+</html>

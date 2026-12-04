@@ -1,3 +1,5 @@
+import type { BookTemplateId } from "@mochen/contracts";
+
 export interface NewBookStructureItem {
   /** 屏上怎么叫（左栏里那个中文分组名）。 */
   label: string;
@@ -63,3 +65,69 @@ export const NEW_BOOK_STRUCTURE: readonly NewBookStructureItem[] = [
     conditional: true
   }
 ];
+
+/**
+ * 选了结构模板之后**额外**会多出来的文件（2026-12-02）。
+ *
+ * 与 `packages/contracts/src/book-template.ts` 的 `files` 逐条对应：
+ * 路径必须一模一样，守卫 `new-book-structure.test.ts` 直接对着 contracts 逐条核。
+ */
+export const TEMPLATE_STRUCTURE: Record<BookTemplateId, readonly NewBookStructureItem[]> = {
+  serial: [
+    {
+      label: "卷纲",
+      path: "volumes/第一卷-卷纲.md",
+      usage: "先写清这一卷从哪开始、在哪收束，再往里填章",
+      conditional: true
+    },
+    {
+      label: "主线大纲",
+      path: "outline/主线大纲.md",
+      usage: "一句话故事、主角想要什么、最大阻力",
+      conditional: true
+    },
+    {
+      label: "第一章",
+      path: "chapters/第一章.md",
+      usage: "带写作提示的空白章稿，照着提示写就不容易跑偏",
+      conditional: true
+    }
+  ],
+  anthology: [
+    {
+      label: "篇目规划",
+      path: "outline/篇目规划.md",
+      usage: "每篇一句话核心，以及它与整本集子的共同母题",
+      conditional: true
+    },
+    {
+      label: "第一篇",
+      path: "chapters/第一篇.md",
+      usage: "带写作提示的空白短篇，照着提示写就不容易跑偏",
+      conditional: true
+    }
+  ],
+  script: [
+    {
+      label: "分场大纲",
+      path: "outline/分场大纲.md",
+      usage: "按幕与场排好推进顺序，再写第一场",
+      conditional: true
+    },
+    {
+      label: "第一场",
+      path: "chapters/第一场.md",
+      usage: "带写作提示的空白场次，照着提示写就不容易跑偏",
+      conditional: true
+    }
+  ]
+};
+
+/** 未选模板＝基础结构；选了就把那一套的额外文件接在后面。 */
+export function structureForTemplate(
+  template: BookTemplateId | null
+): readonly NewBookStructureItem[] {
+  return template === null
+    ? NEW_BOOK_STRUCTURE
+    : [...NEW_BOOK_STRUCTURE, ...TEMPLATE_STRUCTURE[template]];
+}

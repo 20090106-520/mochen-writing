@@ -73,6 +73,54 @@ export const useBackupStore = defineStore("backup", {
         this.busy = false;
       }
     },
+    /**
+     * 导出成一个 zip 文件（2026-12-02）：正文 + 设定 + 改稿历史。
+     * 取消保存对话框是正常操作，不写错误条。
+     */
+    async exportArchive(): Promise<boolean> {
+      this.busy = true;
+      try {
+        const result = await window.mochen.exportBookArchive();
+        if (!result.ok) {
+          if (result.reason !== "canceled") this.error = result.message;
+          return false;
+        }
+        this.receipt = `已导出 ${result.fileCount} 个文件到「${result.filePath}」`;
+        this.error = null;
+        return true;
+      } catch {
+        this.error = "导出失败：与主进程的连接中断了。";
+        return false;
+      } finally {
+        this.busy = false;
+      }
+    },
+    /**
+     * 从备份文件恢复（2026-12-02）。合并只补缺失；覆盖整书替换后主进程会重新打开，
+     * 这里按开书同一份落点刷新——渲染层不自己猜新清单。
+     */
+    async restoreArchive(mode: "merge" | "overwrite"): Promise<boolean> {
+      this.busy = true;
+      try {
+        const result = await window.mochen.restoreBookArchive(mode);
+        if (!result.ok) {
+          if (result.reason !== "canceled") this.error = result.message;
+          return false;
+        }
+        useBookStore().applyOpened(result.book);
+        this.receipt =
+          result.mode === "merge"
+            ? `已合并：补入 ${result.fileCount} 个文件，跳过 ${result.skipped} 个已有文件。`
+            : `已用备份文件覆盖当前书（${result.fileCount} 个文件），并重新打开。`;
+        this.error = null;
+        return true;
+      } catch {
+        this.error = "恢复失败：与主进程的连接中断了。";
+        return false;
+      } finally {
+        this.busy = false;
+      }
+    },
     clearError(): void {
       this.error = null;
     }

@@ -13,19 +13,26 @@ import { computed, reactive, ref } from "vue";
 import {
   BOOK_PROJECT_FIELDS,
   BOOK_PROJECT_LABELS,
+  BOOK_TEMPLATES,
   normalizeBookProject,
-  type BookProjectField
+  type BookProjectField,
+  type BookTemplateId
 } from "@mochen/contracts";
 import AppIcon from "./AppIcon.vue";
 import { useBookStore } from "../stores/useBookStore";
 import { useModalFocus } from "../composables/useModalFocus";
 import { useDialogMotion } from "../composables/useDialogMotion";
-import { NEW_BOOK_STRUCTURE } from "../utils/new-book-structure";
+import { imeOwnsKey } from "../utils/slash-commands";
+import { structureForTemplate } from "../utils/new-book-structure";
 import {
   browserRememberProject,
   browserRememberedProject,
   rememberedProjectSummary
 } from "../utils/new-book-memory";
+import {
+  loadNewBookPermission,
+  newBookPermissionStorage
+} from "../utils/new-book-permission-preference";
 
 const emit = defineEmits<{ close: [] }>();
 const book = useBookStore();
@@ -46,6 +53,21 @@ useDialogMotion({ root: dialogRoot });
 const title = ref("");
 const directory = ref("");
 const creating = ref(false);
+/**
+ * 结构模板（2026-12-02）：默认不选——不选就是原来的空骨架，请求体与旧版本逐字一致。
+ * 再点一次已选的模板＝取消，避免「选了就回不去」。
+ */
+const template = ref<BookTemplateId | null>(null);
+const previewStructure = computed(() => structureForTemplate(template.value));
+const templateSummary = computed(
+  () =>
+    BOOK_TEMPLATES.find((item) => item.id === template.value)?.summary ??
+    "不选就只建空骨架目录；之后想按模板写，也可以自己建卷纲和第一章。"
+);
+
+function toggleTemplate(id: BookTemplateId): void {
+  template.value = template.value === id ? null : id;
+}
 /**
  * 开书立项（W-07）：六格全部可选，默认折叠。跳过时不传 `project`，
  * 建书请求体与旧版本逐字一致（主进程也不会写这一格、不会生成「创作约定」）。
@@ -111,28 +133,58 @@ function refreshCanCreate(): void {
   canCreate.value = title.value.trim() !== "" && directory.value !== "" && !creating.value;
 }
 
+/** 书名框里按回车＝点「创建并打开」；条件不满足时保持输入，不弹错。 */
+function onTitleEnter(event: KeyboardEvent): void {
+  // 中文输入法用回车选候选：这一下绝不能当成提交，也不能 preventDefault。
+  if (imeOwnsKey(event)) return;
+  event.preventDefault();
+  if (canCreate.value && !creating.value) void create();
+}
+
 async function pick(): Promise<void> {
-  const picked = await window.mochen.pickBookDirectory();
-  if (picked) directory.value = picked;
+  createError.value = "";
+  try {
+    const picked = await window.mochen.pickBookDirectory();
+    if (picked) directory.value = picked;
+  } catch {
+    // 目录选择器本身打不开（IPC 断链）：说一句实话，而不是点了毫无反应。
+    createError.value = "无法打开目录选择器，请重试。";
+  }
   refreshCanCreate();
 }
 
 async function create(): Promise<void> {
+  // 双击「创建并打开」或回车叠鼠标点击：第二下直接丢掉，不并发建两本书。
+  if (creating.value) return;
   creating.value = true;
   createError.value = "";
-  const ok = await book.createBook(
-    directory.value,
-    title.value.trim(),
-    normalizeBookProject(projectDraft)
-  );
-  creating.value = false;
+  // 新书默认权限档（2026-12-03）：设置页那一格偏好在这里读，随建书请求递进主进程。
+  // 偏好读不到（storage 缺席）时 loadNewBookPermission 回 contracts 默认档，与旧流程同值。
+  const permissionMode = loadNewBookPermission(newBookPermissionStorage());
+  let ok = false;
+  try {
+    ok = await book.createBook(directory.value, title.value.trim(), {
+      project: normalizeBookProject(projectDraft),
+      template: template.value ?? undefined,
+      permissionMode
+    });
+  } catch {
+    // withBookDataFlush 对 IPC 抛错是原样外传的：不接住的话 creating 永远停在 true，
+    // 按钮一直是「正在创建…」，只能关掉重开。这里转成一句可见的失败理由。
+    createError.value = "创建失败：与主进程的连接中断了，请重试。";
+  } finally {
+    creating.value = false;
+  }
   if (ok) {
     // 记下这一次填过的立项，下一本可以「沿用」。全空时 util 自己不写。
     browserRememberProject(projectDraft);
     emit("close");
     return;
   }
-  createError.value = book.notice;
+  // store 失败时总会写一句理由；万一没写，也别让用户对着一个不动的按钮猜。
+  if (createError.value === "") {
+    createError.value = book.notice || "创建失败，请检查目录后重试。";
+  }
 }
 </script>
 
@@ -164,7 +216,13 @@ async function create(): Promise<void> {
         <div class="dialog-content">
           <label class="provider-field">
             <span>书名</span>
-            <input v-model="title" type="text" placeholder="海雾手记" @input="refreshCanCreate" />
+            <input
+              v-model="title"
+              type="text"
+              placeholder="海雾手记"
+              @input="refreshCanCreate"
+              @keydown.enter="onTitleEnter"
+            />
           </label>
           <div class="provider-field">
             <span>作品目录</span>
@@ -232,13 +290,39 @@ async function create(): Promise<void> {
             </label>
           </details>
 
+          <!-- 结构模板（2026-12-02）：选一套就多建几篇带写作提示的空白稿。
+               不选＝旧行为；再点一次已选的模板＝取消。 -->
+          <section class="new-book-structure" aria-label="结构模板">
+            <h3 class="new-book-structure-title">结构模板（可不选）</h3>
+            <div class="provider-card-row">
+              <button
+                v-for="item in BOOK_TEMPLATES"
+                :key="item.id"
+                class="provider-card"
+                :class="{ 'is-chosen': template === item.id }"
+                type="button"
+                :title="item.summary"
+                @click="toggleTemplate(item.id)"
+              >
+                <span>{{ item.label }}</span>
+                <AppIcon
+                  v-if="template === item.id"
+                  name="check"
+                  :size="14"
+                  class="provider-card-check"
+                />
+              </button>
+            </div>
+            <p class="new-book-hint">{{ templateSummary }}</p>
+          </section>
+
           <!-- 建好之后目录里长什么样（2026-11-20）：原先只有一句小灰字交代「五个文件夹」，
                作者点完创建之后每个分组放什么、为什么会有它，屏上一个字都没有。 -->
           <section class="new-book-structure" aria-label="建好之后目录里是这些">
             <h3 class="new-book-structure-title">建好之后，目录里是这些</h3>
             <ul class="new-book-structure-list">
               <li
-                v-for="item in NEW_BOOK_STRUCTURE"
+                v-for="item in previewStructure"
                 :key="item.path"
                 class="new-book-structure-item"
                 :class="{ 'is-conditional': item.conditional }"
@@ -251,7 +335,9 @@ async function create(): Promise<void> {
             </ul>
           </section>
 
-          <p v-if="createError !== '' && !creating" class="provider-error">{{ createError }}</p>
+          <p v-if="createError !== '' && !creating" class="provider-error" role="alert">
+            {{ createError }}
+          </p>
         </div>
 
         <div class="dialog-actions">
@@ -259,7 +345,7 @@ async function create(): Promise<void> {
           <button
             class="dialog-primary-button"
             type="button"
-            :disabled="!canCreate"
+            :disabled="!canCreate || creating"
             @click="create"
           >
             {{ creating ? "正在创建…" : "创建并打开" }}

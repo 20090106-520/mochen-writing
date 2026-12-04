@@ -320,11 +320,12 @@ function cloneTemplate(id: string, name: string): void {
 }
 
 .tpl-cat-btn {
-  padding: 4px 10px;
-  font-size: 0.785714rem;
+  min-height: var(--control-h-sm);
+  padding: 0 10px;
+  font-size: var(--control-font-sm);
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 4%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: 12px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.08));
+  border-radius: 999px;
   color: var(--text-secondary, #999);
   cursor: pointer;
 }
@@ -348,21 +349,29 @@ function cloneTemplate(id: string, name: string): void {
 
 .tpl-create-input,
 .tpl-create-select {
-  padding: 6px 8px;
-  font-size: 0.857143rem;
+  min-height: var(--control-h-input);
+  padding: 0 8px;
+  font-size: var(--control-font-md);
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 4%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 4px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
   color: var(--text-primary, #e8e8e8);
   outline: none;
+  transition: border-color var(--dur-fast) var(--ease-out-soft);
+}
+
+.tpl-create-input:hover,
+.tpl-create-select:hover,
+.tpl-create-textarea:hover {
+  border-color: var(--line, rgba(255, 255, 255, 0.18));
 }
 
 .tpl-create-textarea {
   padding: 6px 8px;
-  font-size: 0.857143rem;
+  font-size: var(--control-font-md);
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 4%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 4px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
   color: var(--text-primary, #e8e8e8);
   resize: vertical;
   outline: none;
@@ -401,8 +410,9 @@ function cloneTemplate(id: string, name: string): void {
 .tpl-empty {
   padding: 24px 16px;
   text-align: center;
-  font-size: 0.857143rem;
-  color: var(--text-muted, #777);
+  font-size: var(--control-font-lg);
+  line-height: var(--leading-body);
+  color: var(--text-tertiary, #777);
 }
 
 .tpl-card-list {
@@ -413,8 +423,8 @@ function cloneTemplate(id: string, name: string): void {
 
 .tpl-card {
   padding: 10px 12px;
-  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
-  border-radius: 6px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.06));
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 2%, transparent);
 }
 
@@ -435,13 +445,17 @@ function cloneTemplate(id: string, name: string): void {
   font-weight: 500;
 }
 
+/* 计数与徽标同一档（2026-12-02 收尾）：此前计数是 10px / 8px 圆角，
+   徽标是 11px / 胶囊 —— 同一行里两枚小签形状不同。现在计数也走徽标档，
+   颜色仍各用各的（计数是注脚灰，徽标是强调色）。 */
 .tpl-card-count,
 .tpl-badge {
-  font-size: 0.714286rem;
-  color: var(--text-muted, #777);
-  padding: 1px 6px;
-  border-radius: 8px;
+  font-size: var(--control-font-sm);
+  color: var(--text-tertiary, #777);
+  padding: 1px 7px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 4%, transparent);
+  line-height: var(--leading-label);
 }
 
 .tpl-badge {

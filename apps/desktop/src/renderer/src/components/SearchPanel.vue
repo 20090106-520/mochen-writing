@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, toRef } from "vue";
 import { storeToRefs } from "pinia";
-import { useSearchStore, type SearchHit } from "../stores/useSearchStore";
+import { SEARCH_HIT_LIMIT, useSearchStore, type SearchHit } from "../stores/useSearchStore";
 import { useBookStore } from "../stores/useBookStore";
 import { BOOK_KIND_LABELS } from "../utils/book-kinds";
 import { useModalFocus } from "../composables/useModalFocus";
@@ -10,7 +10,11 @@ import AppIcon from "./AppIcon.vue";
 import { imeOwnsKey } from "../utils/slash-commands";
 import { loadAllDocContents } from "../utils/doc-checkup";
 import { useNotificationStore } from "../stores/useNotificationStore";
-import { bookReplaceNotice, runBookReplace } from "../utils/book-replace";
+import {
+  bookReplaceNotice,
+  reloadCleanActiveAfterReplace,
+  runBookReplace
+} from "../utils/book-replace";
 import { revealEditorLine } from "../utils/editor-reveal";
 
 const props = defineProps<{ visible: boolean }>();
@@ -92,7 +96,9 @@ async function onReplaceAll(): Promise<void> {
       // 与检索口径一致：面板找人时就不分大小写，换的时候也照同一档走。
       caseSensitive: false
     });
-    const notice = bookReplaceNotice(result, query, localReplacement.value);
+    const notice = bookReplaceNotice(result, query, localReplacement.value, {
+      editorReloaded: result.ok ? await reloadCleanActiveAfterReplace(book) : false
+    });
     notif.notify({ title: "全书替换", message: notice.message, level: notice.level });
   } finally {
     replacing.value = false;
@@ -273,7 +279,10 @@ function globalHitIndex(groupIdx: number, hitIdx: number): number {
         <div class="search-stats">
           <span v-if="isSearching">搜索中…</span>
           <span v-else>
-            共 {{ lastResult.totalHits }} 处匹配 · {{ lastResult.durationMs }}ms
+            共 {{ lastResult.totalHits }} 处匹配<template v-if="lastResult.truncated"
+              >（已达 {{ SEARCH_HIT_LIMIT }} 条上限，可能还有更多）</template
+            >
+            · {{ lastResult.durationMs }}ms
             <span v-if="lastResult.mode === 'fuzzy'" class="search-mode-tag">一字之差容错</span>
           </span>
         </div>
@@ -495,8 +504,9 @@ function globalHitIndex(groupIdx: number, hitIdx: number): number {
 .search-empty {
   padding: 24px 16px;
   text-align: center;
-  color: var(--text-secondary, #999);
-  font-size: 0.928571rem;
+  color: var(--text-tertiary, #999);
+  font-size: var(--control-font-lg);
+  line-height: var(--leading-body);
 }
 
 .search-empty p {

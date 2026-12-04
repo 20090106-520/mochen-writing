@@ -14,10 +14,10 @@ html[data-platform="darwin"] .conversation-pane {
 .agent-timeline {
   display: flex;
   flex-direction: column;
-  /* 2026-11-08 垂直节奏分层：同一轮内（用户 → 思考 → 工具 → 回答）收紧到 9px，
-     轮与轮之间靠下面那条「用户块前再垫 12px」拉开到 21px。
-     旧值 18px 是均匀间距——每一块都像另起一轮，读长对话时找不到「这一问从哪开始」。 */
-  gap: 9px;
+  /* 2026-12-02 界面基准：同一轮内（用户 → 思考 → 工具 → 回答）12px，
+     轮与轮之间靠下面那条「用户块前再垫 20px」拉开到 32px。
+     大厂文档流的轮距是 24–32px——比 21px 松一档，长对话读起来才不粘在一起。 */
+  gap: 12px;
   min-width: 0;
 }
 
@@ -33,101 +33,60 @@ html[data-platform="darwin"] .conversation-pane {
    而对话区只有 730px；`.conversation-scroll` 是 overflow-x:hidden，于是右半截**被裁掉
    且无法横向查看**（不是溢出到窗口外，是内容不可达——这两种在 d4 里长得一样，得分开判）。 */
 .agent-block {
+  position: relative;
   min-width: 0;
   overflow-wrap: break-word;
+  /* 定位消息 / Tab 焦点滚到某一块时，让目标离滚动区上沿留一口气，而不是贴边。
+     只影响浏览器原生滚动（scrollIntoView / 焦点），不影响「回到最新」那套手算 scrollTop。 */
+  scroll-margin-block: 16px;
 }
 
-/* 【2026-10-17 用户裁定·对话链】助手那一侧的**过程块**（思考摘要 / 计划 / 工具卡 / 用量 /
-   打断 / 报错）缩进到正文气泡的左边缘上。44 = 头像 34 + 间隙 10（与 `.message-line` 那两个数
-   同源：改那两处必须一起改这里）。不缩的话它们从 x=0 顶格开始，
-   而助手的正文裹在气泡里从 44px 开始——同一条链上两种左边距，读起来像另一个人的发言。
-   排除 user（它靠右）与 message（它自己那行有头像，左边缘已经在 44 上）。 */
+/* 【2026-12-02 界面基准】助手那一侧的**过程块**（思考摘要 / 计划 / 工具卡 / 用量 /
+   打断 / 报错）与正文同一条左边线。头像撤掉之后那条 44px（头像 34 + 间隙 10）的缩进
+   没有了对齐对象，留着它就是「一条链两种左边距」。 */
 .agent-block:not([data-kind="user"]):not([data-kind="message"]) {
-  padding-left: 44px;
+  padding-left: 0;
 }
 
-/* 【2026-11-08 垂直节奏分层】每一条用户消息都是新的一轮开头：在它前面再垫 12px，
-   加上时间线的 9px gap ⇒ 轮与轮 21px、同一轮内 9px。首条不垫（`+` 选择器天然跳过）。 */
+/* 【2026-12-02 垂直节奏分层】每一条用户消息都是新的一轮开头：在它前面再垫 20px，
+   加上时间线的 12px gap ⇒ 轮与轮 32px、同一轮内 12px。首条不垫（`+` 选择器天然跳过）。 */
 .agent-block + .agent-block[data-kind="user"] {
-  margin-top: 12px;
+  margin-top: 20px;
 }
 
-/* 【2026-10-17 用户裁定·对话链】自己的话靠右：头像在右端、气泡贴着它。
-   用户原话「参考手机软件那种人机链对话框」——原来这一行是 `display: flex` 的普通左对齐行，
-   于是自己的话与助手的话都从左边开始，屏上没有「谁说的」这一层。
-   **只改这一条规则、不动模板**：`row-reverse` 把主轴起点挪到右边（flex 的起点跟着换边），
-   DOM 里的顺序仍是 `.user-tag` 在前——类名与元素顺序一个没动，
-   所以原有那几条「模板里 class="user-text" 只许一处」的判据照旧成立（见 extreme-content-overflow.test.ts）。 */
+/* 【2026-12-02 节奏分层第二刀】过程块 → 助手回答，比过程块彼此多停 8px（12 + 8 = 20）。
+   一轮里真正要读的是回答；思考 / 计划 / 工具是过程注脚。此前所有块一律 12px，
+   回答紧贴最后一张工具卡，读起来像「卡片的下一行」而不是「这一轮的正话」。 */
+.agent-block[data-kind="thinking"] + .agent-block[data-kind="message"],
+.agent-block[data-kind="plan"] + .agent-block[data-kind="message"],
+.agent-block[data-kind="tool"] + .agent-block[data-kind="message"] {
+  margin-top: 8px;
+}
+
+/* 【2026-12-02 界面基准】自己的话靠右、助手的话靠左，位置就是「谁在说话」。
+   对话流里不再挂头像（ChatGPT / Claude / Cursor 都没有），所以这一行只剩气泡本身；
+   `row-reverse` 保留下来只为把气泡钉在右端，与模板里的 DOM 顺序无关。 */
 .user-line {
   display: flex;
   flex-direction: row-reverse;
   align-items: flex-start;
-  gap: 10px;
-}
-
-/* 那枚「你」原先是一条 999px 的小胶囊（`padding: 2px 8px`），与气泡并排时像第二个标签。
-   聊天链上它是一个圆头像：钉成 26×26、文字居中、去掉左右内边距。
-   底色/字色仍是原来那一对 solid/contrast（暗色皮肤下它俩成对翻转，换别的色会糊成一块）。
-   【2026-10-25 用户批注「随便从网上找一个好看的动漫女生头像，加用这个」】
-   圆标里原来只有一个「你」字——助手那一侧有表情球、自己这一侧只有一个字，
-   在链上读起来像「标签」不像「人」。现在里面换成一张真的头像（登记见 docs/ATTRIBUTION.md）。
-   这一层因此多两件事：
-   ① `overflow: hidden` —— **圆裁由这层做**（图铺满圆框、多余的裁掉）；
-      不在图上做圆角的话，边缘会留一圈锯齿。
-   ② 底色/字色/字号**留着**：图没加载出来时（离线、缓存失效）它就是兜底底色，
-      alt 文本「你」也靠那档字号才不至于撑破 26px 的圆。 */
-.user-tag {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  /* 【2026-11-10 用户批注「这两边的头像也不行」】26 → 34。
-     26px 时这张 256px 的插画被压到只剩一团深色：脸只占中间一小块，四周全是头发，
-     缩到这个尺寸后五官全糊在一起，远看像一颗深色扣子。34px 是 Telegram / Discord
-     那一档（微信 40、Telegram 34），也是「脸还认得出」的下限。
-     两侧必须同时改：26 与 34 并排会一边重一边轻，比两边都小更难看。 */
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--neutral-solid);
-  color: var(--neutral-solid-contrast);
-  font-size: 0.785714rem;
-  line-height: 1;
-  /* 米色底 + 深发插画，边缘是硬切的。借调色板里最淡那条线当描边（不用 border：
-     border 会占掉 1px 让图缩一圈）。
-     **必须是外阴影、不能写 inset**：这一层 `overflow: hidden` 且图铺满 100%，
-     inset 那道线会被图自己盖住——写了等于没写，真机上量不出来。 */
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--line-soft) 72%, transparent),
-    0 1px 3px color-mix(in srgb, var(--shadow-color) 26%, transparent);
-}
-
-/* 头像本体：铺满圆框、按「居中裁切」填（object-fit: cover），不拉伸变形。 */
-.user-tag-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* 2026-11-10 换图（水彩写作者）后同上：原图是「圆环 + 米色留白」的构图，
-     34px 里人像只占圆的一半；放大 22% 让脸填满，object-position 落在眼睛那一线。 */
-  object-position: 50% 40%;
-  transform: scale(1.22);
+  gap: 0;
 }
 
 .user-text {
-  /* 2026-11-28 回调：整成中性灰之后，暖纸底上的对话整屏发灰、没有主次。
-     自己的那一句改回**很轻的品牌色**（12%，原来那版 18% 才是「聊天 toy」的病灶），
-     既保留一点温度，也不再是一块抢眼的粉气泡。暗色皮肤自动翻成深暖面。 */
-  max-width: min(78%, 60ch);
+  /* 2026-12-02 界面基准：气泡回到中性暖灰，品牌色只留给发送键与链接。
+     品牌色气泡会让整屏变成「客服窗口」；Claude 的米色泡与正文纸面同族。 */
+  max-width: min(72%, 520px);
   margin: 0;
-  padding: 9px 14px;
+  padding: 10px 16px;
   border: 0;
   border-radius: 16px 16px 4px 16px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface-main));
+  background: var(--surface-muted);
   box-shadow: none;
   color: var(--text);
+  font-size: 1.071429rem;
   font-weight: 400;
+  line-height: 1.7;
   white-space: pre-wrap;
   /* 【机制必需，不是风格选择】.user-line 是 flex，.user-text 是 flex item，
      它的地板是**内容的 min-content 尺寸**。而 `overflow-wrap: break-word` 按规范
@@ -175,13 +134,18 @@ html[data-platform="darwin"] .conversation-pane {
    卡框、背景、阴影、圆角一律移到 `[open]` 上去，避免和上面那组共用一份。 */
 .thinking-card {
   padding: 0;
+  /* 与消息 / 计划卡 / 工具卡 / 提案卡同一条版心：此前这一块没有上限，
+     真机量到折叠态一行灰字铺满 639，而旁边的卡片是 602——一条流里两种右边缘。 */
+  max-width: min(100%, var(--transcript-measure));
   color: var(--text-faint);
   font-size: 0.928571rem;
 }
 
 .thinking-card[open] {
   border: 1px solid var(--line-soft);
-  border-radius: 12px;
+  /* 2026-12-02 收尾：与工具卡 / 提案卡 / 计划卡同读 --radius-card。
+     原先这一处写死 12px，同一轮里展开的思考卡比旁边的工具卡圆 2px。 */
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--sidebar) 42%, transparent);
   backdrop-filter: blur(10px) saturate(115%);
   box-shadow: 0 4px 14px -12px var(--shadow-color);
@@ -192,6 +156,7 @@ html[data-platform="darwin"] .conversation-pane {
 .thinking-card summary {
   display: flex;
   align-items: center;
+  min-height: 28px;
   gap: 7px;
   padding: 4px 12px;
   color: inherit;
@@ -200,9 +165,12 @@ html[data-platform="darwin"] .conversation-pane {
   list-style: none;
 }
 
-/* 展开后 summary 回到原来那档内边距，别贴着卡框上沿。 */
+/* 展开后 summary 回到原来那档内边距，别贴着卡框上沿。
+   展开态是一张卡，卡头与正文之间补上其它卡都有的那条发丝线；折叠态仍是一行灰字，不画线。 */
 .thinking-card[open] summary {
   padding: 9px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 600;
 }
 
 .thinking-card summary::-webkit-details-marker {
@@ -219,6 +187,8 @@ html[data-platform="darwin"] .conversation-pane {
   flex: 1;
   overflow: hidden;
   color: var(--text-faint);
+  /* 展开态的卡头是 600；这一行是**摘要句子**，不是标题，折起来时仍回 400。 */
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -251,6 +221,8 @@ html[data-platform="darwin"] .conversation-pane {
   margin-left: auto;
   color: var(--warning);
   font-size: 0.857143rem;
+  /* 卡头抬到 600 之后，状态尾标仍是注脚：不跟着变粗。 */
+  font-weight: 400;
   font-style: normal;
 }
 
@@ -273,6 +245,12 @@ html[data-platform="darwin"] .conversation-pane {
   margin-left: auto;
   font-size: 0.857143rem;
   font-style: normal;
+}
+
+/* 计划卡与工具卡同为过程注脚的卡头：同一轮里「计划」400、「读取章节」600，
+   扫下来会以为前者没加载完。卡头统一 600，正文列表仍是 400。 */
+.plan-card > .card-head {
+  font-weight: 600;
 }
 
 .plan-list {
@@ -312,7 +290,49 @@ html[data-platform="darwin"] .conversation-pane {
 
 .tool-label {
   color: var(--text);
-  font-weight: 500;
+  /* 2026-12-02 版式批次：卡头的「谁在做事」与右侧状态是两级信息，
+     字重从 500 抬到 600，扫一眼先读到工具名而不是「完成」。 */
+  font-weight: 600;
+}
+
+/* 工具卡折叠（2026-12-01）：summary 复用 .card-head 的排版，只补「可点」与「收起时的形态」。
+   收起时头下面那条分隔线没有意义（下面没有身体），跟着收掉；展开再把线放回来。 */
+.tool-card > summary.tool-card-summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.tool-card > summary.tool-card-summary::-webkit-details-marker {
+  display: none;
+}
+
+.tool-card:not([open]) > summary.tool-card-summary {
+  border-bottom: none;
+}
+
+/* 收起时露在卡头上的一行人话参数：占满 label 与状态之间的空档，超出用省略号。 */
+.tool-peek {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 展开后正文里已有完整参数，卡头这份避重复。 */
+.tool-card[open] .tool-peek {
+  display: none;
+}
+
+.tool-caret {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  transition: transform 0.12s ease;
+}
+
+.tool-card[open] .tool-caret {
+  transform: rotate(90deg);
 }
 
 .tool-args,
@@ -579,72 +599,19 @@ html[data-platform="darwin"] .conversation-pane {
   transform: rotate(90deg);
 }
 
-/* 【2026-10-17 用户裁定·对话链】助手那一行：最左一枚小圆头像 + 右边一张气泡。
-   这一条此前**根本不存在**（`.message-line` 在整份样式里没有任何规则），
-   所以助手的话与自己的话在屏上没有一刻左右之分——两栏都从左边顶格开始。
-   头像 26×26 与 `.user-tag` 同口径（两条要一起改），`flex: 0 0 auto` 是必需项：
-   少了它，长正文会把这个圆压成椭圆（它是这一行的 flex item，默认会被收缩）。
-   `margin-top: 3px` 把头像与正文首行的视觉中线对齐（正文 line-height 1.8）。 */
+/* 【2026-12-02 界面基准】助手那一行就是页面正文：顶格、无头像、无气泡。
+   头像撤掉之后这一行不再需要 flex——正文自己撑满版心，靠 `--transcript-measure`
+   （43rem）收行宽。左右位置的区分只由「用户气泡靠右」承担。 */
 .message-line {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  display: block;
 }
 
-.message-avatar {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  /* 与 .user-tag 同口径 34px，两侧头像轴对齐。 */
-  width: 34px;
-  height: 34px;
-  margin-top: 3px;
-  border-radius: 50%;
-  overflow: hidden;
-  /* 2026-11-28「大厂感」：插画脸重复在每条回复上像聊天 toy；收成一枚细描边字标。
-     同轮补充：纯黑字标太冷，给一层很轻的品牌色釉面 + 品牌色字，像一枚烧制的签章，
-     在暖纸底上有温度，又不至于是第二枚「头像」。 */
-  background: color-mix(in srgb, var(--accent) 7%, var(--surface-main));
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
-  font-family: var(--ui-font);
-  font-size: 1.142857rem;
-  font-weight: 560;
-  line-height: 1;
-  letter-spacing: 0.01em;
-}
-
-/* 正文裹成气泡（2026-10-17）。**宽度必须是 auto**：祖上有一条 `.message-body{width:100%}`
-   （conversation-pane.css），照它算的话每一条助手消息都拉满整列——短回复也变成一张通栏大卡，
-   看上去与自己的那枚气泡不是同一种东西。
-   `width: auto` 让这一格按内容收缩，长文自然撑到上限；`max-width: 100%` 的那个 100%
-   已经是「行宽 − 头像 26 − 间隙 10」（flex 先给不缩的头像留出份）。
-   圆角 4/18/18/18：左上那一角收紧对着头像，与右侧气泡的右下收紧是同一道口的两面。
-   【2026-11-24 精修（用户裁定「对话框也不好看」→ 保留气泡精修）】
-   ① 底色从 `--surface-card` 升到 `--surface-muted`（表面阶梯 0.028 → 0.045）：card 那一档
-      在浅色皮肤下只比页底抬半级，气泡靠 1px 描边撑形状，屏上读起来「糊成一片」——
-      正是截图里那枚淡蓝框的病灶。muted 那一档是阶梯里现成的「面板内凹次级表面」，
-      比页底明显一档、又不抢提案卡的戏；次级灰字（0.71 混）压在 0.045 上仍 ≥ 4.5
-      （appearanceThemeRuntime.ts 阶梯注释的结论），正文级 `--text` 更没问题。
-      跟随主题不变：暗色皮肤下 muted 是 0.09，照样翻上来。
-   ② 描边收成发丝线（--line-soft 的 55% 透明混）：框感交给底色深浅与圆角承担，
-      LobeChat / ChatGPT 档的气泡没有硬描边。
-   ③ 阴影换 `--shadow-sm` 高程 token：与工具卡 / 提案卡同读一张高程表，
-      也比原先手调的 30% 更轻——气泡贴着页面，不是浮在页面上。
-   ④ 圆角 16 → 20（对头像那一角 6 → 4）、内边距 12/16 → 13/18：更柔和的大圆角
-      配更松的内呼吸，与用户那一枚（20/20/4/20、11/16）同一口径。20px 落圆角阶梯的
-      「大卡片」档（radius-ladder.test.ts 的 RADIUS_STEPS），4px 落「小徽标」档——
-      阶外值（如 18px）会被守卫拦下，两档都必须在阶梯上。
-   padding 13/18 是给这段行宽一点内呼吸。
-   【2026-11-11 收成 token】原先这里写死 72ch，而工具卡与提案卡**一条宽度上限都没有**
-   （真机量到 1076 vs 气泡 636）：同一条流里三种宽度，看着像三套排版。
-   行宽现在是 `--transcript-measure` 一个数，消息气泡 / 工具卡 / 提案卡同读它。 */
+/* 正文的版心。`--transcript-measure` 是消息 / 工具卡 / 提案卡共用的那一个数；
+   43rem 在 14px 根字号下约 602px，15px 正文一行约 40 个汉字，是长文回读的上限。
+   （2026-12-02：原先是 68ch——`ch` 在使用它的元素上求值，换成 rem 后三块才是同一条物理版心。） */
 .message-line .message-body {
   width: auto;
   max-width: min(100%, var(--transcript-measure));
-  /* 2026-11-28「大厂感」：助手回复不再套气泡。ChatGPT / Claude 的助手正文都是
-     直接落在页面上，只有用户那一句裹面——一屏里少一层框、一层阴影，读起来才像产品
-     而不是「聊天气泡玩具」。 */
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -652,11 +619,27 @@ html[data-platform="darwin"] .conversation-pane {
   box-shadow: none;
 }
 
+/* 轮首署名（2026-12-02 界面基准）：12px、次要色、贴正文上方 4px。
+   头像撤掉之后，这一行负责回答「谁在说话」，但只在每一轮的第一条助手消息上出现。
+   2026-12-02 版式批次：字重从 400 抬到 600、字距 0.02em、下距 4 → 6px——
+   它是「署名」不是正文，靠字重与留白和下面那段话分开，不靠颜色。 */
+.message-name {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-faint);
+  font-size: 0.857143rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
 .message-text {
   color: var(--text);
-  /* 2026-11-28：助手正文去掉气泡后不再需要 1.75 的「气泡呼吸」。
-     1.65 是 Claude / Linear 那一档正文行距，长回复一屏能多读两行。 */
-  line-height: 1.65;
+  font-size: 1.071429rem;
+  /* 2026-12-02：正文行高回到 1.75。
+     1.65 是「一屏多读两行」的密度取舍，但中文引号与破折号在 1.65 下会上下粘住；
+     写作工具要让用户读得下去，不是扫得快。 */
+  line-height: 1.75;
   /* 2026-10-10：正文改走 markdown 渲染后**去掉 `white-space: pre-wrap`**。
      渲染器的输出是块级标签之间夹换行（`<p>a</p>\n<p>b</p>`），pre-wrap 会把那些夹缝
      也变成真换行，于是每两段之间凭空多出一行空白。
@@ -756,18 +739,58 @@ html[data-platform="darwin"] .conversation-pane {
   font-weight: 600;
 }
 
+/* 正文里的标题阶梯（2026-12-02 版式批次）。
+   原先 h1–h4 只有 650 字重 + 1.4 行高，字号全跟着正文 15px 走——模型写「## 一、人物关系」
+   与正文一模一样大，标题只是粗了一点的段落。这里按正文的 em 给四级落差，并让「标题上方」
+   比「段落之间」更松（1.4/1.25/1.1/1em vs 段落 0.8em）：间距承担分组，不靠加框线与底色。
+   判断依据是阅读：扫一眼能看出章节换没换，而不是逐行读完才发现。 */
 .message-markdown h1,
 .message-markdown h2,
 .message-markdown h3,
 .message-markdown h4 {
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+.message-markdown h1 {
+  margin-top: 1.4em;
+  font-size: 1.5em;
+}
+
+.message-markdown h2 {
+  margin-top: 1.25em;
+  font-size: 1.3em;
+}
+
+.message-markdown h3 {
+  margin-top: 1.1em;
+  font-size: 1.13em;
+}
+
+.message-markdown h4 {
+  margin-top: 1em;
+  font-size: 1em;
+}
+
+/* 首块就是标题时不要再往下顶一截——版心顶部不该凭空多出 1.4em。 */
+.message-markdown > :first-child {
+  margin-top: 0;
 }
 
 .message-markdown hr {
   margin: 0.9em 0;
   border: 0;
   border-top: 1px solid var(--line);
+}
+
+/* 引用块（2026-12-02）：渲染器开始产 `<blockquote>` 之后，中栏与右栏用同一套引文语言。
+   行宽更窄，缩进比右栏少 0.1em，避免引文被挤成细条；颜色仍退到次要档。 */
+.message-markdown blockquote {
+  margin: 0.8em 0;
+  padding: 0.1em 0 0.1em 0.9em;
+  border-left: 2px solid var(--line);
+  color: var(--text-soft);
 }
 
 /* 流式光标挂在**最后一个渲染块**上，不是挂在容器上（2026-10-10）。
@@ -817,7 +840,8 @@ html[data-platform="darwin"] .conversation-pane {
   color: var(--text-soft);
   border-left: 2px solid var(--line);
   border-radius: 0;
-  padding: 4px 10px;
+  min-height: 28px;
+  padding: 0 10px;
   font-size: 0.857143rem;
   white-space: nowrap;
 }
@@ -843,11 +867,17 @@ html[data-platform="darwin"] .conversation-pane {
      现在每枚自己带 4/6 的内边距（24px 高）与悬停底，间距交给内边距，gap 收成 0；
      `margin-left: -6px` 把第一枚的文字左缘对回气泡的内边距线——视觉位置不动，命中区变大。 */
   gap: 0;
-  margin-top: 4px;
-  /* 助手气泡去掉内边距后，正文左缘就是头像列 34 + 间隙 10 = 44px；
-     动作条减掉按钮自己的 6px 左内边距，用 38px 让「复制」与正文左缘对齐。
-     自己那一侧靠右，见下面 --right。 */
-  margin-left: 38px;
+  /* 2026-12-02：动作条平时**不占位**（报告里的「hover 才显形」）。
+     原来 opacity: 0 仍占 32px（4 间距 + 28 按钮），一条 46px 的用户气泡因此被撑到 78px，
+     轮距看着比 32px 大一倍。现在它浮在块底下面，显形时才盖住下方留白。 */
+  position: absolute;
+  top: calc(100% - 2px);
+  left: 0;
+  z-index: var(--z-raise-2);
+  margin: 0;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-main) 92%, transparent);
   opacity: 0;
   pointer-events: none;
 }
@@ -860,12 +890,18 @@ html[data-platform="darwin"] .conversation-pane {
 
 /* 自己那一侧的操作条靠右（气泡本来就靠右，动作跟着它那一侧对齐）。 */
 .message-actions--right {
+  right: 0;
+  left: auto;
   justify-content: flex-end;
-  margin-left: 0;
 }
 
 .message-action {
-  /* 4/6 = 24px 高（12px 字 × 1.4 行高 ≈ 17 + 8），圆形到 6px 的圆角贴住文字，不画边框。 */
+  /* 文字盒仍是 4/6（12px 字 × 1.4 ≈ 17 + 8），但外框抬到 28px：
+     消息操作条常贴着正文，24px 高时鼠标要瞄两次；只加 min-height、不改左右 padding，
+     所以按钮文字与正文的左缘仍对齐。 */
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   padding: 4px 6px;
   border: none;
   border-radius: 6px;
@@ -894,6 +930,7 @@ html[data-platform="darwin"] .conversation-pane {
 /* 降调那一档的「再问一次」也跟着降调：条子已经不喊了，按钮再是红的就像另一半没改。 */
 .error-line.is-stale .error-retry {
   color: var(--text-faint);
+  font-size: 0.857143rem;
 }
 
 .error-retry:hover {
@@ -1010,8 +1047,13 @@ html[data-platform="darwin"] .conversation-pane {
 
 .proposal-title {
   color: var(--text);
-  font-family: var(--code-font);
-  font-size: var(--code-font-size);
+  /* 卡头里最该先读到的是「改哪一篇」。此前用等宽体 + 12px + 400，
+     比同排的轮次胶囊、模式胶囊都轻——中文标题落到等宽字体的兜底字形上只剩「小一号」。
+     改回界面字体、13px、600，与工具卡 / 计划卡的卡头同一档；
+     文档名本身是路径时（查不到真名）也照样读得清。 */
+  font-family: inherit;
+  font-size: 0.928571rem;
+  font-weight: 600;
 }
 
 .proposal-mode {
@@ -1060,6 +1102,8 @@ html[data-platform="darwin"] .conversation-pane {
   padding: 8px 12px 0;
   color: var(--text);
   font-size: 0.928571rem;
+  /* 这是一句要读的理由，不是标签：13px 下 1.45 会把两行挤在一起，回到 1.6。 */
+  line-height: 1.6;
 }
 
 .proposal-diff-empty {
@@ -1068,15 +1112,44 @@ html[data-platform="darwin"] .conversation-pane {
   font-size: 0.857143rem;
 }
 
-.proposal-anchor,
-.proposal-message {
-  padding: 0 12px 10px;
+/* 并排 / 逐行 的切换（2026-12-01）：只加一排小钮，不动提案卡已有的头与批准按钮。
+   两枚钮的值都来自既有 token；激活态只说明「当前用的是哪种看法」。 */
+.proposal-diff-switch {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px 0;
+}
+
+.proposal-diff-switch button {
+  padding: 2px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: transparent;
   color: var(--text-faint);
+  cursor: pointer;
   font-size: 0.857143rem;
 }
 
+.proposal-diff-switch button.is-active {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line-soft));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+}
+
+/* 引用块（提案卡上的「锚点：原文」）：比 why 再多缩 12px，字号回到 13、行高 1.65。
+   它是**被引用的原句**，不是卡上的旁注小字——此前 12px / 17.4 行高与 why 挤在同一层，
+   两行连读时分不出哪句是理由、哪句是原文。缩进是版式语言，不加框线。 */
+.proposal-anchor {
+  padding: 2px 12px 10px 24px;
+  color: var(--text-faint);
+  font-size: 0.928571rem;
+  line-height: 1.65;
+}
+
 .proposal-message {
+  padding: 0 12px 10px;
   color: var(--danger-text);
+  font-size: 0.857143rem;
 }
 
 .proposal-actions {
@@ -1221,6 +1294,9 @@ html[data-platform="darwin"] .conversation-pane {
 }
 
 .status-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   padding: 1px 8px;
   border: 1px solid var(--theme-line);
   border-radius: 999px;
@@ -1946,12 +2022,14 @@ html[data-platform="darwin"] .conversation-pane {
 /* 【2026-11-10 空态这枚键不像一枚键】禁用态原来是一块 `--line-soft` 的灰底：
    它压在玻璃卡上、与卡面只差一档明度，34px 里那枚箭头几乎看不见——
    远看像卡角沾了一点灰，而不是「这里能发，只是还没写东西」。
-   改成**一道空环**：透明的面 + 一圈淡描边 + 影子收干净。既不抢卡片的视觉重心，
-   又仍然是一枚指得出圆心的钮；`cursor: not-allowed` 与全仓 F2 裁定一致（禁用的钮要说「不让按」）。 */
+   当时改成一道空环：透明的面 + 一圈淡描边 + 影子收干净；`cursor: not-allowed`
+   与全仓 F2 裁定一致（禁用的钮要说「不让按」）。
+   2026-11-30 真机复核：这圈空环在深色玻璃卡上只剩约 1.3:1，箭头仍几乎不可见。
+   不退回「一块实心灰」——那会抢输入区重心——只补一档极淡面色并抬亮描边/箭头。 */
 .send-button:disabled {
-  background: transparent;
-  border-color: color-mix(in srgb, var(--line) 76%, transparent);
-  color: var(--text-faint);
+  background: color-mix(in srgb, var(--surface-muted) 72%, transparent);
+  border-color: color-mix(in srgb, var(--line) 92%, transparent);
+  color: var(--text-tertiary);
   box-shadow: none;
   cursor: not-allowed;
 }

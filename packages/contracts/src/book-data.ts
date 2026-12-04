@@ -17,7 +17,13 @@
  * 前三份是作者写的设定；`review-issues`（2026-11-12，W-04）是审稿结论，不是设定——
  * 但它同样必须「按书隔离 + 换书先落盘 + 读不懂不许盖」，所以复用这条通路而不是另造一份。
  */
-export const BOOK_DATA_KEYS = ["notes", "story-bible", "writing-goal", "review-issues"] as const;
+export const BOOK_DATA_KEYS = [
+  "notes",
+  "story-bible",
+  "story-bible-trash",
+  "writing-goal",
+  "review-issues"
+] as const;
 
 export type BookDataKey = (typeof BOOK_DATA_KEYS)[number];
 
@@ -29,6 +35,7 @@ export type BookDataKey = (typeof BOOK_DATA_KEYS)[number];
 export const BOOK_DATA_LABELS: Record<BookDataKey, string> = {
   notes: "笔记",
   "story-bible": "故事圣经",
+  "story-bible-trash": "设定回收站",
   "writing-goal": "写作目标",
   "review-issues": "审稿问题"
 };

@@ -24,6 +24,17 @@ describe("parseBannedWords：作者填什么就查什么", () => {
     expect(parseBannedWords("  ")).toEqual([]);
     expect(parseBannedWords("x".repeat(33))).toEqual([]);
   });
+
+  it("大小写不同视为同一个词：检索本就不分大小写，报告里不该并排两行", () => {
+    expect(parseBannedWords("Foo，foo\nFOO")).toEqual(["Foo"]);
+    const result = publishCheck(
+      [chapter("a", "第一章", 10, "foo foo")],
+      parseBannedWords("Foo，foo")
+    );
+    const hits = result.issues.filter((issue) => issue.kind === "banned-word");
+    expect(hits).toHaveLength(1);
+    expect(hits[0]!.detail).toBe("「Foo」2 次");
+  });
 });
 
 describe("结构项：零额外读盘，覆盖全书", () => {

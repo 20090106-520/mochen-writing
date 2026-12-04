@@ -60,3 +60,8 @@ packages/contracts/corpus/
 # ---- 2026-11-10 补：真机巡检工作目录 ----
 # .screenshots/ 装的是 CDP 巡检截图、验证日志与探针脚本，全部可再生产，不进仓库。
 .screenshots/
+
+# ---- 2026-11-30 补：Agent 工具的附件投递目录 ----
+# .loomy-attachments/ 是外部工具上传的图片，属于本地会话附件，不属于项目内容；
+# 不忽略时它们会一直出现在 `git status` 的未跟踪清单里。
+.loomy-attachments/

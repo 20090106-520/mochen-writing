@@ -66,7 +66,6 @@ describe("皮肤表 · 出处与许可", () => {
        这正是当初把它写成结构判据的好处：换一次素材来源不用动判据。
        → **第四刀又验了一次这句话**：素材从 Unsplash 人像换成 Pixiv 动漫插画、
          许可字面量从「Unsplash License」换成「未获再分发授权」，判据仍然一个字没动。 */
-    let ownCount = 0;
     let adaptedCount = 0;
     for (const skin of appearanceSkins) {
       if (skin.origin.startsWith(ADAPTED_PREFIX)) {
@@ -75,24 +74,29 @@ describe("皮肤表 · 出处与许可", () => {
           "MIT"
         );
       } else if (skin.origin === NATIVE_ORIGIN_LITERAL) {
-        /* 原生澄光（2026-11-20）：本仓自有、没有整窗画，许可自然是「本仓自有」——
-           它不是 Pixiv 画面皮，不该背「未获再分发授权」那句。 */
-        ownCount += 1;
-        expect(skin.license, `${skin.id} 是原生澄光，许可必须是「本仓自有」`).toBe(
+        /* 原生系列（澄光 + 纸白）：本仓自有、没有整窗画，许可自然是「本仓自有」——
+           它们不是 Pixiv 画面皮，不该背「未获再分发授权」那句。 */
+        expect(skin.license, `${skin.id} 是原生系列，许可必须是「本仓自有」`).toBe(
           NATIVE_LICENSE_LITERAL
         );
       } else {
-        ownCount += 1;
         expect(
           skin.license,
           `${skin.id} 的出处「${skin.origin}」不带改编前缀，所以它是画面皮，许可必须是「${ANIME_LICENSE_LITERAL}」`
         ).toBe(ANIME_LICENSE_LITERAL);
       }
     }
-    // 数字钉死：加皮肤时这里会红一次，逼着人回来看这一条判据还成不成立。
-    // ⚠️【2026-10-17 第五刀就地更正】上面那句「四系列 × 昼夜共八条」记的是第四刀那一版的
-    // 射程；当天又添四组插画 × 昼夜 ⇒ **现在是八系列 × 昼夜共十六条**。
-    expect(ownCount, "广场上的画面皮应是八系列 × 昼夜共十六条").toBe(16);
+    /* 分类计数（2026-12-01）：旧写法把「原生 + 画面」加成一个 `ownCount` 钉 16，
+       纸白成对之后那个总和不再对应任何一件事（更早之前它也只是靠 14+2 的巧合对上）。
+       现在分别钉两族：哪一族加了条目，红的位置就直接指出是哪一族。 */
+    const artCount = appearanceSkins.filter(
+      (skin) => !skin.origin.startsWith(ADAPTED_PREFIX) && skin.origin !== NATIVE_ORIGIN_LITERAL
+    ).length;
+    const nativeCount = appearanceSkins.filter(
+      (skin) => skin.origin === NATIVE_ORIGIN_LITERAL
+    ).length;
+    expect(artCount, "广场上的动漫画面皮应是七系列 × 昼夜共十四条").toBe(14);
+    expect(nativeCount, "原生无画皮应是澄光 + 纸白两个系列共四条").toBe(4);
     /* 5-㊷：五套改编皮从广场下架（它们没有整窗画面）。
        **条目下架，数值与出处留在 `appearanceSkinVisual.ts`**，
        所以下面那个「改编那五条的出处形状」describe 改成钉「形状判据仍然成立」，

@@ -24,6 +24,7 @@ import DiffHighlighter from "./DiffHighlighter.vue";
 import { useComposerContextPopover } from "../composables/useComposerContextPopover";
 import { imeOwnsKey, popoverOwnsKey } from "../utils/slash-commands";
 import {
+  changeCompareCaption,
   changeCountLabel,
   changeDiffCaption,
   changeTimeLabel,
@@ -31,12 +32,15 @@ import {
   changeListView
 } from "../utils/change-history";
 import { useBookStore } from "../stores/useBookStore";
+import { useChangeCompareStore } from "../stores/useChangeCompareStore";
 import { useChangeRetentionStore } from "../stores/useChangeRetentionStore";
 
 const props = defineProps<{ anchor: HTMLElement }>();
 const emit = defineEmits<{ close: [] }>();
 
 const book = useBookStore();
+/** 两版对照的临时选择（2026-12-01）：面板一关就归零，不跟书稿状态混住。 */
+const compare = useChangeCompareStore();
 const retention = useChangeRetentionStore();
 const { retention: currentRetention } = storeToRefs(retention);
 const panel = ref<HTMLElement>();
@@ -67,10 +71,30 @@ watch(
   }
 );
 
+/** 面板关掉后不该还留着一对「选了一半」的对比基准；下次打开从干净状态开始。 */
+watch(
+  () => book.changeHistoryOpen,
+  (open) => {
+    if (!open) compare.clear();
+  }
+);
+
 /** diff 上方那句话：null（没算出来）时不摆——失败那句由 store 的 notice 说，这里再说是第二份。 */
 const diffCaption = computed(() =>
   preview.value === null ? null : changeDiffCaption(preview.value.diff)
 );
+
+/** 两版对照上方那句话：与「改前 → 现在」同一套行数口径，方向固定「早 → 晚」。 */
+const compareCaption = computed(() => {
+  const result = compare.changeCompare;
+  if (result === null) return null;
+  return changeCompareCaption(result.older, result.newer, result.diff);
+});
+
+/** 这一条是不是当前选中的对照基准（基准行加一点提示，第二次点它才会真正对比）。 */
+function isCompareBase(entry: { backupRelPath: string }): boolean {
+  return compare.changeCompareBase?.backupRelPath === entry.backupRelPath;
+}
 
 /**
  * 跳到那一篇：走 `book.openDocTab`，不在组件里自己摸 IPC。
@@ -171,6 +195,21 @@ onMounted(() => {
             <!-- 一键撤销（P0-5）：不必先点开这一条，直接回到这条改前。撤销本身也会先留一份备份
                  （主进程 `changes:restore` 的规矩），所以撤销撤销还能回来；行内那颗仍是「看改前」。 -->
             <button
+              class="change-history-compare-btn"
+              type="button"
+              :class="{ 'is-base': isCompareBase(row) }"
+              :disabled="book.changesBusy || compare.changeCompareBusy"
+              :aria-label="isCompareBase(row) ? '已选为对比基准' : '对比这一条'"
+              :title="
+                isCompareBase(row)
+                  ? '再点另一条同篇快照，就对照这两个版本'
+                  : '点两条同篇快照，对照这两个版本'
+              "
+              @click="compare.pick(row)"
+            >
+              {{ isCompareBase(row) ? "基准" : "对比" }}
+            </button>
+            <button
               class="change-history-undo"
               type="button"
               aria-label="撤销这次改动"
@@ -186,6 +225,23 @@ onMounted(() => {
         <!-- 折叠说明：只在真折叠了条数时才在（notice 为 null 时 v-if 不成立）。
              话术是「没删、在哪儿」，不是「已清理」——老备份还在，用户随时能回去找。 -->
         <p v-if="hiddenNotice" class="change-history-hidden">{{ hiddenNotice }}</p>
+
+        <!-- 两版对照（2026-12-01）：点两条同篇快照，主进程算「早 → 晚」的 diff。 -->
+        <div
+          v-if="compare.changeCompareBusy || compare.changeCompare || compare.changeCompareNotice"
+          class="change-history-compare"
+        >
+          <p class="change-history-caption">
+            {{ compareCaption ?? (compare.changeCompareBusy ? "正在对照两个版本…" : "") }}
+          </p>
+          <p v-if="compare.changeCompareNotice" class="change-history-empty">
+            {{ compare.changeCompareNotice }}
+          </p>
+          <DiffHighlighter
+            v-if="compare.changeCompare && compare.changeCompare.diff"
+            :diff="compare.changeCompare.diff"
+          />
+        </div>
 
         <div v-if="selected" class="change-history-detail">
           <p class="change-history-headline">{{ changeHeadline(selected) }}</p>

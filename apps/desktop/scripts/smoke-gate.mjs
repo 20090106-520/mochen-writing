@@ -234,6 +234,9 @@ async function runChecks(cdp) {
   cdp.on("Runtime.consoleAPICalled", (p) => {
     if (p.type !== "error") return;
     const text = (p.args ?? []).map((one) => one.value ?? one.description ?? "").join(" ");
+    // 同一批噪音也会从 console.error 这条路进来（2026-12-02 本机实测：两条都走这里）。
+    // 过滤只该按消息判，不该按「从哪个域来」判——否则 Log 域放行了，console 域照样把门禁判红。
+    if (BENIGN.some((one) => one.test(text))) return;
     note(`console.error：${text}`);
   });
   cdp.on("Log.entryAdded", (p) => {

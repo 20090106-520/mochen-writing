@@ -1,3 +1,4 @@
+import { settingsBackupApiStub } from "./settings-backup-api-stub";
 /**
  * 自动保存排程 × 设置档（2026-10-05 设置页「写作」页签的接线证据）。
  * 排程真身 scheduleAutoSave 每次键入重读偏好档：默认 2000ms（与原常量同值，行为不变）；
@@ -145,6 +146,9 @@ const api = {
   diffChange: vi.fn(async () => {
     throw new Error("不该算改稿对比");
   }),
+  diffChangePair: vi.fn(async () => {
+    throw new Error("不该算两版对比");
+  }),
   restoreChange: vi.fn(async () => {
     throw new Error("不该回滚");
   }),
@@ -203,9 +207,12 @@ const api = {
   trashDoc: async () => ({ ok: true, trashName: "fixture" }),
   listTrash: async () => ({ ok: true, entries: [] }),
   restoreTrash: async () => ({ ok: true, relPath: "chapters/fixture.md" }),
+  purgeTrash: async () => ({ ok: true }),
   createBookBackup: async () => ({ ok: true, name: null, fileCount: 0 }),
   listBookBackups: async () => ({ ok: true, entries: [] }),
   restoreBookBackup: async () => ({ ok: true, destName: "恢复目录" }),
+  exportBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
+  restoreBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   updateCheck: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
@@ -255,7 +262,8 @@ const api = {
   // 读另一本书的设定（2026-11-24）：这条用例不碰跨书导入；谁调了当场喊出来。
   biblePeek: async () => {
     throw new Error("不该在这条用例里读别的书的设定");
-  }
+  },
+  ...settingsBackupApiStub
 } satisfies RendererApi;
 
 beforeEach(() => {

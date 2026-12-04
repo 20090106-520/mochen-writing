@@ -76,7 +76,9 @@ export function bibleEntriesJson(items: Partial<BibleEntry>[]): string {
 
 /** 从写盘记录里读回最后一次写的条目（两份 bible 用例共用，避免各写一份解析）。 */
 export function writtenBibleEntries(writes: WriteRecord[]): BibleEntry[] {
-  const last = writes.at(-1);
+  // 只认 story-bible 这一份：设定回收站（story-bible-trash）也走同一条通路，
+  // 「最后一次写」不再必然是设定库那一次（删一条会同时改两份）。
+  const last = writes.filter((write) => write.key === "story-bible").at(-1);
   return last === undefined ? [] : (JSON.parse(last.json) as BibleEntry[]);
 }
 

@@ -1,3 +1,4 @@
+import { settingsBackupApiStub } from "./settings-backup-api-stub";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import {
@@ -45,7 +46,6 @@ const VIEW: ProviderView = {
     { id: "p-3", connectionId: "c-mimo", model: "mimo-v2.6-pro", enabled: false }
   ]
 };
-
 const providerView = vi.fn(async (): Promise<ProviderView> => VIEW);
 // 真正的实现装在 beforeEach 里；这里只先把类型钉住。
 const providerSave = vi.fn(async (draft: ConnectionDraft): Promise<ProviderSaveResult> => ({
@@ -102,7 +102,6 @@ function offLimits(name: string) {
     throw new Error(`useProviderStore 不该调用 ${name}`);
   });
 }
-
 const api = {
   pickBookDirectory: offLimits("pickBookDirectory"),
   openBook: offLimits("openBook"),
@@ -151,6 +150,7 @@ const api = {
   listChanges: offLimits("listChanges"),
   readChange: offLimits("readChange"),
   diffChange: offLimits("diffChange"),
+  diffChangePair: offLimits("diffChangePair"),
   restoreChange: offLimits("restoreChange"),
   // 2026-10-06 批次 5-⑧：保留上限的读 / 写 / 立即清理。
   // 下面这些 store 都用不到它们，桩成「越权就抛」——真被调用到时那条用例会立刻炸，
@@ -187,15 +187,16 @@ const api = {
   writeBookData: async () => {
     throw new Error("不该写书里的设定文件");
   },
-  // 只重算一篇（2026-10-10 P1-4 后半）与回收站三条、更新检查（同日）：satisfies RendererApi
-  // 要求它们在场，但这些用例一条都不消费——空实现回合法形状，真被调到也不至于污染用例。
   refreshDoc: async () => ({ ok: true, doc: null }),
   trashDoc: async () => ({ ok: true, trashName: "fixture" }),
   listTrash: async () => ({ ok: true, entries: [] }),
   restoreTrash: async () => ({ ok: true, relPath: "chapters/fixture.md" }),
+  purgeTrash: async () => ({ ok: true }),
   createBookBackup: async () => ({ ok: true, name: null, fileCount: 0 }),
   listBookBackups: async () => ({ ok: true, entries: [] }),
   restoreBookBackup: async () => ({ ok: true, destName: "恢复目录" }),
+  exportBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
+  restoreBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   updateCheck: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
@@ -212,7 +213,6 @@ const api = {
   replaceAllInBook: async () => {
     throw new Error("不该在这条用例里做全书替换");
   },
-  // WebDAV 远程备份（2026-10-15）：这条路上一个都不该被调到——谁真要用它在用例里显式铺好 mock。
   webdavConfigGet: async () => {
     throw new Error("不该读 WebDAV 配置");
   },
@@ -242,7 +242,8 @@ const api = {
   trashBook: async () => {
     throw new Error("不该在这条用例里删除作品");
   },
-  biblePeek: async () => Promise.reject(new Error("不该在这条用例里读别的书的设定"))
+  biblePeek: async () => Promise.reject(new Error("不该在这条用例里读别的书的设定")),
+  ...settingsBackupApiStub
 } satisfies RendererApi;
 function store() {
   return useProviderStore();

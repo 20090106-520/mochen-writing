@@ -106,7 +106,7 @@
   height: 28px;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--text-secondary, #999);
   cursor: pointer;
 }
@@ -124,7 +124,7 @@
   height: 28px;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--text-secondary, #999);
   cursor: pointer;
 }
@@ -144,12 +144,13 @@
 }
 
 .bible-tab {
-  padding: 8px 14px;
-  font-size: 0.928571rem;
+  padding: 0 14px;
+  height: var(--control-h-tab);
+  font-size: var(--control-font-md);
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: var(--text-muted, #777);
+  color: var(--text-tertiary, #777);
   cursor: pointer;
   transition:
     color 0.15s,
@@ -211,11 +212,16 @@
 }
 
 .btn-primary {
-  padding: 5px 16px;
-  font-size: 0.857143rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--control-gap);
+  min-height: var(--control-h-md);
+  padding: 0 var(--control-pad-x-md);
+  font-size: var(--control-font-md);
   background: var(--accent, #4a76c4);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: #fff;
   cursor: pointer;
 }
@@ -225,11 +231,16 @@
 }
 
 .btn-ghost {
-  padding: 5px 16px;
-  font-size: 0.857143rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--control-gap);
+  min-height: var(--control-h-md);
+  padding: 0 var(--control-pad-x-md);
+  font-size: var(--control-font-md);
   background: transparent;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 6px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
   color: var(--text-secondary, #999);
   cursor: pointer;
 }
@@ -260,8 +271,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
+  min-height: var(--control-h-input);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line-soft, rgba(255, 255, 255, 0.06));
 }
 
 .bible-search svg {
@@ -275,7 +287,7 @@
   border: none;
   outline: none;
   color: var(--text-primary, #e8e8e8);
-  font-size: 0.928571rem;
+  font-size: var(--control-font-md);
 }
 
 .bible-search-input::placeholder {
@@ -291,8 +303,9 @@
 .bible-empty {
   padding: 16px 12px;
   text-align: center;
-  color: var(--text-muted, #777);
-  font-size: 0.857143rem;
+  color: var(--text-tertiary, #777);
+  font-size: var(--control-font-lg);
+  line-height: var(--leading-body);
 }
 
 /* 空态两行：一句说"这里没什么"，一句说"从哪儿开始"（文案判定在 utils/bible-scope） */
@@ -329,69 +342,7 @@
   color: var(--text-primary, #e8e8e8);
 }
 
-.bible-list-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 12px;
-  background: transparent;
-  border: none;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.12s;
-}
-
-.bible-list-item:hover {
-  background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 3%, transparent);
-}
-
-.bible-list-item.is-selected {
-  background: var(--accent-soft, rgba(74, 118, 196, 0.1));
-}
-
-.bible-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--text-muted, #777);
-}
-
-.bible-item-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.bible-item-title {
-  font-size: 0.928571rem;
-  color: var(--text-primary, #e8e8e8);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bible-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bible-type-tag {
-  font-size: 0.714286rem;
-  padding: 0 5px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 5%, transparent);
-  color: var(--text-muted, #777);
-}
-
-.bible-item-time {
-  font-size: 0.714286rem;
-  color: var(--text-muted, #777);
-}
+/* 列表行样式在 BibleListItem.vue 的 scoped style 里（scoped 只作用到子组件根元素，搬不过去就丢样式）。 */
 
 /* Right detail */
 .bible-detail-pane {
@@ -467,6 +418,11 @@
   border: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
 }
 
+/* 元信息格对所有类型都挂（别名不再只属于人物）：一格都没有时整块不占位。 */
+.bible-meta-grid:not(:has(.bible-meta-item)) {
+  display: none;
+}
+
 .bible-meta-item {
   display: flex;
   flex-direction: column;
@@ -486,10 +442,11 @@
 }
 
 .bible-importance-badge {
-  font-size: 0.785714rem;
-  padding: 1px 8px;
-  border-radius: 4px;
+  font-size: var(--control-font-sm);
+  padding: 1px 7px;
+  border-radius: 999px;
   font-weight: 500;
+  line-height: var(--leading-label);
 }
 
 .bible-importance-badge.is-high {
@@ -523,11 +480,11 @@
 }
 
 .bible-tag {
-  padding: 2px 10px;
-  font-size: 0.785714rem;
+  padding: 2px 9px;
+  font-size: var(--control-font-sm);
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 4%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 10px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+  border-radius: 999px;
   color: var(--text-secondary, #999);
 }
 
@@ -559,14 +516,19 @@
 }
 
 .bible-input {
-  padding: 7px 10px;
+  min-height: var(--control-h-input);
+  padding: 0 10px;
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 3%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 6px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
   color: var(--text-primary, #e8e8e8);
-  font-size: 0.928571rem;
+  font-size: var(--control-font-md);
   outline: none;
   transition: border-color 0.15s;
+}
+
+.bible-input:hover {
+  border-color: var(--line, rgba(255, 255, 255, 0.18));
 }
 
 .bible-input:focus {
@@ -576,14 +538,19 @@
 .bible-textarea {
   padding: 7px 10px;
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 3%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 6px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
   color: var(--text-primary, #e8e8e8);
-  font-size: 0.928571rem;
+  font-size: var(--control-font-md);
   line-height: 1.6;
   outline: none;
   resize: vertical;
   font-family: inherit;
+  transition: border-color 0.15s;
+}
+
+.bible-textarea:hover {
+  border-color: var(--line, rgba(255, 255, 255, 0.18));
 }
 
 .bible-textarea:focus {

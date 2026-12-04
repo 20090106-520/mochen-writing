@@ -150,8 +150,13 @@ function formatTime(ts: number): string {
         v-for="n in visibleToasts"
         :key="n.id"
         :class="['toast', `is-${n.level}`]"
+        role="status"
+        :aria-live="n.level === 'error' ? 'assertive' : 'polite'"
+        aria-atomic="true"
         @mouseenter="pauseDismiss(n.id)"
         @mouseleave="resumeDismiss(n.id)"
+        @focusin="pauseDismiss(n.id)"
+        @focusout="resumeDismiss(n.id)"
       >
         <span class="toast-badge">
           <AppIcon :name="iconFor(n.level)" :size="14" class="toast-icon" />

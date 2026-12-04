@@ -54,6 +54,7 @@ import { electronCipher } from "./electron-cipher.js";
 import { APP_DIR_NAME, appDirNameFor, devSeedNotice, resolveAppDataDir } from "./app-dirs.js";
 import { registerPickDirectoryIpc } from "./pick-directory.js";
 import { createProviderSettings } from "./provider-settings.js";
+import { installSettingsBackupIpc } from "./settings-backup-ipc.js";
 import { toProviderFetch } from "./provider-fetch.js";
 import { createModelLister } from "./provider-models.js";
 import { resolveTitleBarOverlayColors, resolveTitleBarPreferDark } from "./title-bar.js";
@@ -77,6 +78,7 @@ import electronUpdaterPkg from "electron-updater";
 const { autoUpdater } = electronUpdaterPkg;
 import { createTrashService, registerTrashIpc, type TrashSnapshot } from "./doc-trash.js";
 import { backupFs, createBookBackupService, registerBookBackupIpc } from "./book-backup.js";
+import { createBookArchiveService, registerBookArchiveIpc } from "./book-archive.js";
 import { createImportService, registerImportIpc } from "./import-service.js";
 // 素材库联网搜索（2026-10-24）：出网走 web-search.ts 那条源链，这里只注册通道。
 import { registerMaterialsWebIpc } from "./materials-web-service.js";
@@ -335,6 +337,14 @@ app.whenReady().then(async () => {
   // 智能体全链：密钥与模型配置只在主进程，渲染层只收 turn-start / delta / event / turn-end。
   const credentials = createCredentialStore(activeDir, migrationCipher);
   const settings = createProviderSettings({ dir: activeDir, credentials });
+  // 设置备份：这两条通道由主进程直接读写密钥（密文才进包），明文从不过 IPC。
+  installSettingsBackupIpc({
+    win,
+    dir: activeDir,
+    credentials,
+    cipher: migrationCipher,
+    reload: () => settings.reload()
+  });
   // 模型枚举只在这条线上出网：baseURL 与密钥都从 settings 里取，渲染层递不进任何一个字。
   const modelLister = createModelLister({ settings });
   // 挂入技能的读取走同一条真身（skill-service 的读取守卫），装配层不自己拼路径。
@@ -526,6 +536,23 @@ app.whenReady().then(async () => {
     bookRoot: () => service.current()?.root ?? null
   });
   registerBookBackupIpc((channel, fn) => ipcMain.handle(channel, fn), backupService);
+  // 整本备份导出/恢复（2026-12-02）：书外的一个 zip。覆盖档要先关书再换目录，
+  // 打开失败会把原来的书换回去——这一段的顺序与回滚全在 book-archive.ts，装配层只接线。
+  const archiveService = createBookArchiveService({
+    bookRoot: () => service.current()?.root ?? null,
+    closeBook: () => service.close(),
+    openBook: (root) => service.open(root),
+    dialog: {
+      showSaveDialog: (options) => dialog.showSaveDialog(win, options),
+      showOpenDialog: (options) =>
+        dialog.showOpenDialog(win, {
+          title: options.title,
+          filters: options.filters,
+          properties: options.properties as ("openFile" | "openDirectory")[]
+        })
+    }
+  });
+  registerBookArchiveIpc((channel, fn) => ipcMain.handle(channel, fn), archiveService);
   // WebDAV 远程备份五条（2026-10-15）：把已经做好的本地整书备份推到用户配的 NAS 上。
   // 配置全局一份（appData/webdav-config.json + credential-store 的 secrets/webdav.enc），
   // verify/push/list 三条复用上面那只 backupService 做「新本地备份」再递归 PUT——远程只是字节搬运。

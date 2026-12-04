@@ -23,6 +23,7 @@
   border-radius: 6px;
   background: var(--surface-card);
   color: var(--text);
+  /* 搜索框里是用户要读、要改的字，不是注脚：与全仓信息文本同一档 11px。 */
   font-size: 0.714286rem;
   outline: none;
 }

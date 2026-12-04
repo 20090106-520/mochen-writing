@@ -74,9 +74,14 @@ describe("useSnippetToolbar（接线住 .ts：本仓 .vue 零类型检查零运�
     book.draft = text;
     const onEdit = vi.spyOn(book, "onEdit");
     const editor = stubEditor({ value: text, start: 10, end: 22 });
-    const commits: Array<{ nextText: string; caret: { start: number; end: number } }> = [];
-    const { applyToSelection } = useSnippetToolbar(ref(editor), (nextText, caret) => {
-      commits.push({ nextText, caret });
+    const commits: Array<{
+      nextText: string;
+      kind: string;
+      count: number;
+      caret: { start: number; end: number };
+    }> = [];
+    const { applyToSelection } = useSnippetToolbar(ref(editor), (nextText, kind, count, caret) => {
+      commits.push({ nextText, kind, count, caret });
       book.onEdit(nextText);
     });
 
@@ -89,6 +94,8 @@ describe("useSnippetToolbar（接线住 .ts：本仓 .vue 零类型检查零运�
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(commits).toHaveLength(1);
     expect(commits.map((c) => c.nextText)).toEqual([BOLD]);
+    // 撤销提示读的是 kind：片段这条必须记成 snippet，不能与「排版」混用同一个词。
+    expect(commits.map((c) => c.kind)).toEqual(["snippet"]);
     expect(commits.map((c) => c.caret)).toEqual([{ start: 12, end: 23 }]);
     expect(editor.focus).not.toHaveBeenCalled();
     expect(editor.setSelectionRange).not.toHaveBeenCalled();
@@ -126,5 +133,117 @@ describe("useSnippetToolbar（接线住 .ts：本仓 .vue 零类型检查零运�
     expect(snippetToolbar.value.visible).toBe(false);
     book.rightPaneMode = "dossier";
     expect(snippetToolbar.value.visible).toBe(false);
+  });
+});
+
+describe("useSnippetToolbar · 排版（2026-12-02，pangu 中英混排）", () => {
+  it("空选区整篇排版：改字经同一条撤销通路，kind 记成 typeset 而不是 snippet", () => {
+    const book = useBookStore();
+    book.draft = "雾从iPhone13涌来";
+    const editor = stubEditor({ value: "雾从iPhone13涌来", start: 0, end: 0 });
+    const commits: Array<{
+      nextText: string;
+      kind: string;
+      caret: { start: number; end: number };
+    }> = [];
+    const { applyToSelection } = useSnippetToolbar(ref(editor), (nextText, kind, _count, caret) => {
+      commits.push({ nextText, kind, caret });
+      book.onEdit(nextText);
+    });
+
+    applyToSelection("typeset");
+
+    expect(commits).toHaveLength(1);
+    expect(commits[0]!.nextText).toBe("雾从 iPhone13 涌来");
+    expect(commits[0]!.kind).toBe("typeset");
+  });
+
+  it("已经是标准混排：一个字都不写，也不产生撤销点", () => {
+    const book = useBookStore();
+    book.draft = "雾从 iPhone 涌来";
+    const editor = stubEditor({ value: "雾从 iPhone 涌来", start: 0, end: 0 });
+    const commits: string[] = [];
+    const { applyToSelection } = useSnippetToolbar(ref(editor), (nextText) => {
+      commits.push(nextText);
+    });
+
+    applyToSelection("typeset");
+
+    expect(commits).toEqual([]);
+    expect(book.draft).toBe("雾从 iPhone 涌来");
+  });
+
+  it("没接撤销通路时自己写、自己回设光标（与片段同一条兜底）", async () => {
+    const book = useBookStore();
+    book.draft = "雾从iPhone13涌来";
+    const editor = stubEditor({ value: "雾从iPhone13涌来", start: 0, end: 0 });
+    const { applyToSelection } = useSnippetToolbar(ref(editor));
+
+    applyToSelection("typeset");
+    await nextTick();
+
+    expect(book.draft).toBe("雾从 iPhone13 涌来");
+    expect(editor.focus).toHaveBeenCalledTimes(1);
+    // 光标原本在 0，正文前面补了两枚空格 ⇒ 跟着右移两格。
+    expect(editor.setSelectionRange).toHaveBeenCalledWith(2, 2);
+  });
+});
+
+describe("useSnippetToolbar · 数字转中文（2026-12-02，nzh）", () => {
+  it("空选区整篇转换：改字经同一条撤销通路，kind 记成 number、处数一起递过去", () => {
+    const book = useBookStore();
+    const text = "第12章，共1234人。";
+    book.draft = text;
+    const editor = stubEditor({ value: text, start: 0, end: 0 });
+    const commits: Array<{
+      nextText: string;
+      kind: string;
+      count: number;
+      caret: { start: number; end: number };
+    }> = [];
+    const { applyToSelection } = useSnippetToolbar(ref(editor), (nextText, kind, count, caret) => {
+      commits.push({ nextText, kind, count, caret });
+      book.onEdit(nextText);
+    });
+
+    applyToSelection("number");
+
+    expect(commits).toHaveLength(1);
+    expect(commits[0]!.nextText).toBe("第十二章，共一千二百三十四人。");
+    expect(commits[0]!.kind).toBe("number");
+    expect(commits[0]!.count).toBe(2);
+    // 光标原本在文首，前面的转换增量为 0 ⇒ 仍留在 0。
+    expect(commits[0]!.caret).toEqual({ start: 0, end: 0 });
+  });
+
+  it("整篇没有可转的数字：一个字都不写，也不产生撤销点", () => {
+    const book = useBookStore();
+    const text = "iPhone13 与 v1.2";
+    book.draft = text;
+    const editor = stubEditor({ value: text, start: 0, end: 0 });
+    const commits: string[] = [];
+    const { applyToSelection } = useSnippetToolbar(ref(editor), (nextText) => {
+      commits.push(nextText);
+    });
+
+    applyToSelection("number");
+
+    expect(commits).toEqual([]);
+    expect(book.draft).toBe(text);
+  });
+
+  it("没接撤销通路时自己写、自己回设光标（与片段同一条兜底）", async () => {
+    const book = useBookStore();
+    book.draft = "第12章";
+    const editor = stubEditor({ value: "第12章", start: 4, end: 4 });
+    const { applyToSelection } = useSnippetToolbar(ref(editor));
+
+    applyToSelection("number");
+    await nextTick();
+
+    expect(book.draft).toBe("第十二章");
+    expect(editor.focus).toHaveBeenCalledTimes(1);
+    // 光标原本在文末（下标 4）；「十二」与「12」同宽 ⇒ 仍停在改写后的文末 4。
+    expect(editor.setSelectionRange).toHaveBeenCalledWith(4, 4);
   });
 });

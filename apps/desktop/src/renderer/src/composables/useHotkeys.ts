@@ -2,7 +2,7 @@
 // 判断层各有其主：键→动作 utils/hotkeys.ts、Esc 裁决 utils/escape-policy.ts、焦点推导 utils/hotkey-focus.ts（裁定 G2）；
 // 审批映射 utils/hotkey-decisions（评审 X2）、DOM 标记名 utils/hotkey-markers（评审 X4a）——单实现模块，只消费。
 // 全局 keydown 有且只有这里一处（裁定 G5）。
-import { onBeforeUnmount, onMounted } from "vue";
+import { nextTick, onBeforeUnmount, onMounted } from "vue";
 import {
   resolveHotkey,
   type HotkeyAction,
@@ -20,7 +20,9 @@ import {
 } from "../utils/hotkey-markers";
 import { deriveHotkeyFocus, type HotkeyFocusSources } from "../utils/hotkey-focus";
 import { resolveEscape } from "../utils/escape-policy";
+import { closeTopModalLayer, hasOpenModalLayer } from "./useModalFocus";
 import { loadSubmitKey, submitKeyPreferenceStorage } from "../utils/send-key-preference";
+import { hotkeyBindingsPreferenceStorage, loadHotkeyBindings } from "../utils/hotkey-bindings";
 import { clearComposerAfterSend } from "../utils/auto-behavior-preference";
 import { threadKeyFor, useAgentStore } from "../stores/useAgentStore";
 import { useBookStore } from "../stores/useBookStore";
@@ -33,6 +35,11 @@ import { stepUiFontSize, UI_FONT_SIZE_RESET } from "../utils/ui-font-size";
 
 export interface HotkeyHandlers {
   openPalette(): void;
+  /**
+   * Ctrl+K 的命令面板（2026-12-01）。落点住在 App.vue 的本地 ref 上，
+   * 与 `openPalette` 同一条装配纪律：判定层只报「按了这枚键」，开不开、开在哪由装配层定。
+   */
+  openCommandPalette(): void;
   /**
    * Ctrl+Shift / Ctrl+Alt 面板快捷键的落点。
    * 判定层只报是哪一枚，「开还是翻转」是装配层的语义（面板状态住在 App.vue），所以由这里回调过去。
@@ -109,10 +116,15 @@ export function useGlobalHotkeys(handlers: HotkeyHandlers): void {
   }
 
   function escape(event: KeyboardEvent, card: HTMLElement | null): void {
+    // 输入框里正在编辑（IME 组字）时 Esc 属于输入法：取消组字，不是关层。
+    // 内层控件若已处理这一下（preventDefault），也不再越级关层 —— 保住各自的 Esc 语义。
+    if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
     const guidance = card?.querySelector<HTMLTextAreaElement>(GUIDANCE_SELECTOR) ?? null;
     const cardId = card?.getAttribute(CARD_ID_ATTR) ?? "";
-    // 裁决（说明框保字 > 取消该条 > 收浮层 > 打断 > 无动作）全在 resolveEscape，这里不复制口径。
+    // 裁决（收弹层 > 说明框保字 > 取消该条 > 收浮层 > 打断 > 无动作）全在 resolveEscape，这里不复制口径。
     const action = resolveEscape({
+      // 弹层栈（useModalFocus）里还有层：它是 z 序最高的一层，一次只收栈顶。
+      modalIsOpen: hasOpenModalLayer(),
       hasFocusedProposal: card !== null,
       focusedProposalPending: card?.getAttribute(CARD_STATUS_ATTR) === "pending",
       guidanceIsDirty: (guidance?.value.trim() ?? "") !== "",
@@ -134,6 +146,11 @@ export function useGlobalHotkeys(handlers: HotkeyHandlers): void {
     // 评审 X3（与 dispatch 里的 never 穷尽守卫同律，G1/X3 同法一条）：switch + never 穷尽性守卫——
     // EscapeAction 新增成员没在此接线 ⇒ 编译失败，杜绝「静默死键」。
     switch (action) {
+      case "close-modal":
+        // 弹层（整屏面板 / 对话框）：关栈顶那一层，背后的审批卡与查找条等下一次 Esc。
+        event.preventDefault();
+        closeTopModalLayer();
+        return;
       case "keep-guidance":
         event.preventDefault();
         guidance?.blur();
@@ -188,11 +205,21 @@ export function useGlobalHotkeys(handlers: HotkeyHandlers): void {
     if (action === "submit" || action === "newline" || action === "queue") {
       // 输入值的真身在 store.composerDrafts（F-A 前置）：不再读/写 textarea 的 DOM value，
       // 也就不再需要「写 DOM 值 + 补发 input 事件」那套脆弱同步（挂进台账的那笔债在此还清）。
+      // 唯一读的 DOM 信息是选区：换行要落在光标处，不能一律追加到末尾。
       const key = threadKeyFor(book.activeDocTab);
       const text = agent.draftOf(key);
       if (action === "newline") {
         event.preventDefault();
-        agent.setDraft(key, `${text}\n`);
+        // Shift+Enter 原先一律把换行追加到末尾：光标在段落中间时，新行跑到全文最后。
+        // 按当前选区插入，并把光标放到新行行首；textarea 是受控的，等 Vue 刷完值再落光标。
+        const composer = targets.composer;
+        const start = Math.min(composer?.selectionStart ?? text.length, text.length);
+        const end = Math.min(composer?.selectionEnd ?? start, text.length);
+        agent.setDraft(key, `${text.slice(0, start)}\n${text.slice(end)}`);
+        if (composer !== null) {
+          const caret = start + 1;
+          void nextTick(() => composer.setSelectionRange(caret, caret));
+        }
         return;
       }
       if (text.trim() === "") return;
@@ -255,6 +282,12 @@ export function useGlobalHotkeys(handlers: HotkeyHandlers): void {
         event.preventDefault();
         layout.showSettings("shortcuts");
         return;
+      case "save-doc":
+        // 键位只负责「现在想存」：没开文稿就什么都不做；干净稿不重复写盘。
+        if (book.activeDocTab === null) return;
+        event.preventDefault();
+        if (!book.saving && book.dirty) void book.saveActive();
+        return;
       case "open-book":
         // 与书架空态钮、输入卡书格同一条通路（store 的 pickAndOpen 是唯一真身，取消也有中文）。
         event.preventDefault();
@@ -264,6 +297,12 @@ export function useGlobalHotkeys(handlers: HotkeyHandlers): void {
         // #106 裁定 D1：这条动作的落点已从「第二块命令面板」改成输入卡里的行内引用菜单（唤起在 CenterColumn）。
         event.preventDefault();
         handlers.openPalette();
+        return;
+      case "open-command-palette":
+        // Ctrl+K：与 `/` 的引用菜单不是同一块面板，也不共用落点判据——
+        // 命令面板恒挂在工作区，没有「落点不存在」的那一档。
+        event.preventDefault();
+        handlers.openCommandPalette();
         return;
       case "zoom-in":
       case "zoom-out":
@@ -357,7 +396,12 @@ export function useGlobalHotkeys(handlers: HotkeyHandlers): void {
       // 发送键档每次按键重读：设置页改档即时生效，不用重启也不用刷新（与自动保存静默窗同一口径）。
       submitKey: loadSubmitKey(submitKeyPreferenceStorage())
     };
-    const { action, tabIndex, panel } = resolveHotkey(deriveHotkeyFocus(sources), event.key, mods);
+    // 可改键位每次按键重读：设置页改完下一键即生效，不改常驻状态、也不经 store。
+    const focus = {
+      ...deriveHotkeyFocus(sources),
+      bindings: loadHotkeyBindings(hotkeyBindingsPreferenceStorage())
+    };
+    const { action, tabIndex, panel } = resolveHotkey(focus, event.key, mods);
     dispatch(event, action, targets, tabIndex, panel);
   }
 

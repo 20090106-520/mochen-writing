@@ -9,6 +9,7 @@ import {
   type BibleEntryType
 } from "../stores/useStoryBibleStore";
 import {
+  BIBLE_CREATABLE_TYPES,
   BIBLE_SCOPES,
   BIBLE_TYPE_LABEL,
   bibleScopeEmptyText,
@@ -24,6 +25,8 @@ import BibleRelationsEditor from "./BibleRelationsEditor.vue";
 import BibleRelationsView from "./BibleRelationsView.vue";
 import BibleRelationsGraph from "./BibleRelationsGraph.vue";
 import BibleRelationAudit from "./BibleRelationAudit.vue";
+import BibleListItem from "./BibleListItem.vue";
+import BibleRelatedChapters from "./BibleRelatedChapters.vue";
 import { relationAuditOf } from "../utils/relation-audit";
 import type { BibleRelation } from "@mochen/contracts";
 
@@ -208,8 +211,9 @@ function startEdit(entry: BibleEntry): void {
   editContent.value = entry.content;
   editTags.value = entry.tags.join(", ");
   editColor.value = entry.color;
+  // 别名对所有类型都设：编辑态那一格已移出人物专属块。
+  editAliases.value = (entry.aliases ?? []).join(", ");
   if (entry.type === "character") {
-    editAliases.value = (entry.aliases ?? []).join(", ");
     editRole.value = entry.role ?? "";
     editVoice.value = entry.voice ?? "";
     editTaboo.value = entry.taboo ?? "";
@@ -240,8 +244,10 @@ function saveEdit(): void {
     color: editColor.value
   };
 
+  // 别名所有类型都收：物品/地点的简称也要能被正文命中。
+  partial.aliases = parseTags(editAliases.value);
+
   if (entry.type === "character") {
-    partial.aliases = parseTags(editAliases.value);
     partial.role = editRole.value.trim() || undefined;
     // W-09 三格：留空就删掉（undefined），不做「空字符串也算设定」的半吊子状态。
     partial.voice = editVoice.value.trim() || undefined;
@@ -431,13 +437,13 @@ const importanceLabel: Record<string, string> = {
       <div v-if="showNewForm" class="bible-new-form">
         <div class="bible-new-type">
           <button
-            v-for="t in ['character', 'location', 'timeline'] as const"
-            :key="t"
-            :class="['type-chip', { 'is-active': newType === t }]"
+            v-for="t in BIBLE_CREATABLE_TYPES"
+            :key="t.id"
+            :class="['type-chip', { 'is-active': newType === t.id }]"
             type="button"
-            @click="newType = t"
+            @click="newType = t.id"
           >
-            {{ typeLabel[t] }}
+            {{ t.label }}
           </button>
         </div>
         <input
@@ -481,26 +487,14 @@ const importanceLabel: Record<string, string> = {
               <p class="bible-empty-title">{{ emptyText.title }}</p>
               <p class="bible-empty-hint">{{ emptyText.hint }}</p>
             </div>
-            <button
+            <BibleListItem
               v-for="entry in filteredEntries"
               :key="entry.id"
-              :class="['bible-list-item', { 'is-selected': selectedId === entry.id }]"
-              type="button"
-              :style="entry.color ? { '--entry-color': entry.color } : undefined"
-              @click="selectEntry(entry)"
-            >
-              <span
-                class="bible-dot"
-                :style="entry.color ? { background: entry.color } : undefined"
-              />
-              <span class="bible-item-text">
-                <span class="bible-item-title" :title="entry.title">{{ entry.title }}</span>
-                <span class="bible-item-meta">
-                  <span class="bible-type-tag">{{ typeLabel[entry.type] }}</span>
-                  <span class="bible-item-time">{{ formatTime(entry.updatedAt) }}</span>
-                </span>
-              </span>
-            </button>
+              :entry="entry"
+              :selected="selectedId === entry.id"
+              :time-text="formatTime(entry.updatedAt)"
+              @select="selectEntry"
+            />
           </div>
         </aside>
 
@@ -518,17 +512,19 @@ const importanceLabel: Record<string, string> = {
                 <input v-model="editTitle" type="text" class="bible-input" />
               </div>
 
+              <!-- 别名对所有类型可编辑：正文联动靠它把「那把刀」也认成这件物品 -->
+              <div class="bible-edit-field">
+                <label>别名</label>
+                <input
+                  v-model="editAliases"
+                  type="text"
+                  class="bible-input"
+                  placeholder="逗号分隔多个别名"
+                />
+              </div>
+
               <!-- 人物专属字段 -->
               <template v-if="selectedEntry.type === 'character'">
-                <div class="bible-edit-field">
-                  <label>别名</label>
-                  <input
-                    v-model="editAliases"
-                    type="text"
-                    class="bible-input"
-                    placeholder="逗号分隔多个别名"
-                  />
-                </div>
                 <div class="bible-edit-field">
                   <label>角色身份</label>
                   <input
@@ -700,7 +696,7 @@ const importanceLabel: Record<string, string> = {
                   <button
                     class="icon-btn-danger"
                     type="button"
-                    title="删除"
+                    title="移入回收站"
                     @click="confirmDelete(selectedEntry)"
                   >
                     <AppIcon name="trash" :size="13" />
@@ -708,8 +704,8 @@ const importanceLabel: Record<string, string> = {
                 </div>
               </div>
 
-              <!-- 人物元信息 -->
-              <div v-if="selectedEntry.type === 'character'" class="bible-meta-grid">
+              <!-- 设定元信息：有哪格显示哪格，别名对所有类型都亮 -->
+              <div class="bible-meta-grid">
                 <div v-if="selectedEntry.aliases?.length" class="bible-meta-item">
                   <span class="bible-meta-label">别名</span>
                   <span class="bible-meta-value">{{ selectedEntry.aliases.join("、") }}</span>
@@ -765,6 +761,8 @@ const importanceLabel: Record<string, string> = {
               </div>
 
               <p class="bible-detail-content">{{ selectedEntry.content }}</p>
+
+              <BibleRelatedChapters :entry="selectedEntry" @close="emit('close')" />
 
               <div v-if="selectedEntry.tags.length" class="bible-detail-tags">
                 <span v-for="tag in selectedEntry.tags" :key="tag" class="bible-tag">

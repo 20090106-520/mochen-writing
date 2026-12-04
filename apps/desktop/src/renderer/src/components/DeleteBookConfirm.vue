@@ -34,7 +34,7 @@ async function confirmDelete(): Promise<void> {
     <div class="dialog-backdrop" @mousedown.self="emit('close')">
       <section
         ref="dialogRoot"
-        class="workspace-dialog"
+        class="workspace-dialog is-confirm"
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-book-title"

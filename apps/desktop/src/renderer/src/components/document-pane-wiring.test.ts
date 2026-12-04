@@ -14,6 +14,7 @@ import {
   styleSource,
   tagAttributes,
   templateSource,
+  typeScriptSource,
   vueSource
 } from "../utils/vue-source-reader";
 
@@ -23,6 +24,7 @@ const toolbar = "components/SnippetToolbar.vue";
 const dossier = "components/BookDossier.vue";
 const paneScript = scriptSource(pane);
 const paneTemplate = templateSource(pane);
+const previewUtil = typeScriptSource("utils/preview-document.ts");
 // 2026-11-16：页脚那半格搬去 EditorFooterMeta.vue（DocumentPane 已贴 800 行上限），
 // 模板断言跟着搬到新文件；脚本与口径断言仍读 DocumentPane。
 const footer = "components/EditorFooterMeta.vue";
@@ -43,14 +45,16 @@ describe("DocumentPane · 片段工具栏的接线形状（F-F）", () => {
 
   it("隐藏闸门钉在工具栏自己的容器上：非文稿态连容器都不进 DOM", () => {
     const markup = templateSource(toolbar);
-    expect(markup).toContain('<div v-if="state.visible"');
+    expect(markup).toMatch(/<div\s+v-if="state\.visible"/);
     expect(markup).toContain('class="editor-text-tools"');
     expect(markup).toContain('role="group"');
-    expect(markup).toContain('aria-label="插入 md 片段"');
+    // 2026-12-02：这一条工具栏不只插片段，还多了一枚「排版」，所以组名改成「正文格式与排版」。
+    expect(markup).toContain('aria-label="正文格式与排版"');
     expect(markup).toContain('class="format-button"');
     // #113a：按钮画的是字形，中文标签退居可及名与 title（参考稿右栏第三行是 B/I/" 三枚图标）。
     expect(markup).toContain(':name="btn.icon"');
-    expect(countNeedle("<AppIcon", markup)).toBe(1);
+    // 五枚片段按钮共用循环里那一枚 <AppIcon>；排版按钮自带一枚（2026-12-02），合计两处。
+    expect(countNeedle("<AppIcon", markup)).toBe(2);
     expect(markup).toContain(':size="16"');
     expect(markup).toContain(':aria-label="btn.label"');
     // deepwrite 的 .text-tool-button 每条都带 @mousedown.prevent：按下不抢 textarea 的焦点与选区。
@@ -82,6 +86,27 @@ describe("DocumentPane · 片段工具栏的接线形状（F-F）", () => {
     const editor = /<textarea\b[\s\S]*?\/>/.exec(paneTemplate)?.[0] ?? "";
     expect(editor).toContain('ref="editorEl"');
     expect(editor).toContain('@input="onContentInput"');
+  });
+
+  // 2026-12-02：工具行不允许再平铺加按钮。「数字转中文」收进「排版」右侧的小三角里，
+  // 下拉只有一处挂载，展开态直接绑 menuOpen（没有第二份本地布尔）。
+  it("排版拆成主键 + 小三角：下拉只有一处挂载，aria 态与开关同源", () => {
+    const markup = templateSource(toolbar);
+    expect(countNeedle("<TypesetMenu", markup)).toBe(1);
+    expect(markup).toContain('aria-haspopup="menu"');
+    expect(markup).toContain(':aria-expanded="menuOpen"');
+    expect(scriptSource(toolbar)).toContain('import TypesetMenu from "./TypesetMenu.vue"');
+  });
+
+  // 文案唯一真身：菜单标签住在 utils/number-to-chinese，.vue 只 import。
+  it("数字转中文的菜单文案不在组件里抄第二份", () => {
+    const menuTemplate = templateSource("components/TypesetMenu.vue");
+    const menuScript = scriptSource("components/TypesetMenu.vue");
+    expect(menuScript).toContain('from "../utils/number-to-chinese"');
+    expect(menuScript).toContain("NUMBER_ACTION_LABEL");
+    expect(menuTemplate).not.toContain("数字转中文");
+    // Enter / 空格交给 <button> 原生激活；keydown 再 pickActive 一次会跑两遍动作（真机压出两条通知）。
+    expect(menuScript).not.toContain('event.key === "Enter"');
   });
 });
 
@@ -216,7 +241,9 @@ describe("DocumentPane · 文案与计数口径都下沉 utils/（修复轮 F1/F
     expect(paneScript).toContain("usePreviewDraft(() => book.draft, viewMode)");
     // 2026-10-23：预览先剥 frontmatter 再渲染——草稿原文会印出 `---` / `title:` 三行元数据，
     // 标题在围栏里与正文 h1 里各说一遍。剥围栏复用 contracts 的 splitFrontmatter，不另写规则。
-    expect(paneScript).toContain("markdownToSimpleHtml(splitFrontmatter(previewDraft.value).body)");
+    // 2026-12-02：这段渲染搬进 utils/preview-document（顺带补预览态页首标题），面板只传 previewDraft。
+    expect(paneScript).toContain("previewHtmlOf(previewDraft.value");
+    expect(previewUtil).toContain("markdownToSimpleHtml(splitFrontmatter(draft).body)");
     expect(paneScript).not.toContain("markdownToSimpleHtml(book.draft)");
     expect(paneScript).not.toContain("setTimeout");
   });
@@ -272,7 +299,7 @@ describe("DocumentPane · 文案与计数口径都下沉 utils/（修复轮 F1/F
     expect(paneTemplate).not.toContain('class="save-state"');
     expect(footerTemplate).not.toContain('class="save-state"');
     // 副本去掉时，告警色必须跟着搬走——否则「有未保存修改」只剩字面变化、丢掉颜色信号。
-    const saveStatus = footerTemplate.match(/<span class="editor-save-status"[^>]*>/);
+    const saveStatus = footerTemplate.match(/<span[^>]*class="editor-save-status"[^>]*>/);
     expect(saveStatus, "底栏那一处必须还在").not.toBeNull();
     expect(saveStatus![0]).toContain("is-dirty");
   });
@@ -351,6 +378,21 @@ describe("DocumentTabBar · 抽出后闸门与文案不许漂移（Ruling T10-3�
   });
 });
 
+describe("DocumentPane · 右栏初始化顺序与宿主报到（2026-12-02）", () => {
+  it("mode 必须在 useFindBookScope(mode) 之前声明——否则 const 的 TDZ 会让整个组件挂载失败", () => {
+    const modeAt = paneScript.indexOf("const mode = computed(() => book.rightPaneMode)");
+    const useAt = paneScript.indexOf("useFindBookScope(mode)");
+    expect(modeAt).toBeGreaterThan(-1);
+    expect(useAt).toBeGreaterThan(-1);
+    expect(modeAt).toBeLessThan(useAt);
+  });
+
+  it("挂载/卸载向查找 store 报到宿主状态，Ctrl+F 的落点判据不再只信 layout", () => {
+    expect(paneScript).toContain("find.setHostMounted(true)");
+    expect(paneScript).toContain("find.setHostMounted(false)");
+  });
+});
+
 describe("BookDossier · 书卡那句「正文 M 字」的载体（#103a）", () => {
   // M5 那一课的复用品：判定/求和在 .ts 里改好不等于接通，钉的是「这个值真的走进了模板」。
   // 把 `{{ summary.chapterChars }}` 删掉、或改回在模板里自己加总，这条都要红。
@@ -366,6 +408,37 @@ describe("BookDossier · 书卡那句「正文 M 字」的载体（#103a）", ()
     // 汇总来自父侧唯一一次 dossierSummary()，子组件不自己从 store 取数。
     expect(scriptSource(dossier)).not.toContain("useBookStore");
     expect(paneScript).toContain("dossierSummary(book.meta, book.docs)");
+  });
+});
+
+describe("BookDossier · 资料行可点击（2026-12-02）", () => {
+  it("整行是一颗原生 button：emit open 只报 relPath，Enter/Space 走原生行为", () => {
+    const markup = templateSource(dossier);
+    expect(markup).toContain('class="dossier-doc-open"');
+    expect(markup).toContain('type="button"');
+    expect(markup).toContain("emit('open', doc.relPath)");
+    expect(scriptSource(dossier)).toContain("defineEmits<{ open: [relPath: string] }>()");
+  });
+
+  it("父侧接 open 走页签同一入口 openDocTab，不另写第二条打开路径", () => {
+    expect(paneTemplate).toContain('@open="openDossierDoc"');
+    expect(paneScript).toContain("book.openDocTab(relPath)");
+    // 页签那条入口仍在（selectTab → openDocTab），两处共用同一个 store 动作。
+    expect(paneScript).toContain("void book.openDocTab(id)");
+  });
+
+  it("命中区 ≥44px，焦点环与圆角用 token，不写死颜色", () => {
+    const css = styleSource("editor-pane.css");
+    const base = ruleBlock(css, ".dossier-doc-open");
+    const hover = ruleBlock(css, ".dossier-doc-open:hover");
+    const focus = ruleBlock(css, ".dossier-doc-open:focus-visible");
+    expect(base).toContain("min-height: 44px");
+    expect(base).toContain("border-radius: var(--radius-control)");
+    expect(focus).toContain("outline: var(--focus-ring)");
+    expect(focus).toContain("outline-offset: -2px");
+    for (const block of [base, hover, focus]) {
+      expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    }
   });
 });
 

@@ -35,14 +35,15 @@ async function namesIn(dir: string): Promise<string[]> {
 }
 
 describe("book-data：键白名单", () => {
-  it("四枚键各自登记在 .mochen/data/ 下，文件名固定", () => {
+  it("五枚键各自登记在 .mochen/data/ 下，文件名固定", () => {
     // 这枚表是「书里到底有哪几份随书保存的数据」的唯一事实源：加一枚必须在这里加，
     // 而不是在某个 store 里顺手拼一个路径。
     expect(Object.keys(BOOK_DATA_FILENAMES).sort()).toEqual(
-      ["notes", "story-bible", "writing-goal", "review-issues"].sort()
+      ["notes", "story-bible", "story-bible-trash", "writing-goal", "review-issues"].sort()
     );
     expect(BOOK_DATA_FILENAMES.notes).toBe("notes.json");
     expect(BOOK_DATA_FILENAMES["story-bible"]).toBe("story-bible.json");
+    expect(BOOK_DATA_FILENAMES["story-bible-trash"]).toBe("story-bible-trash.json");
     expect(BOOK_DATA_FILENAMES["writing-goal"]).toBe("writing-goal.json");
     expect(BOOK_DATA_FILENAMES["review-issues"]).toBe("review-issues.json");
   });

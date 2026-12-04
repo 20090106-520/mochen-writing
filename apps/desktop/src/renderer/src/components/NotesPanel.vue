@@ -413,13 +413,16 @@ function jumpToDoc(note: Note): void {
   gap: 4px;
 }
 
+/* 页签（批次 B）：下划线页签收成 30px 一条带，与设定集那颗同档。
+   原先靠 8px 上下内边距撑出 33px，两个面板并排时基线差 4px（真机量过）。 */
 .notes-tab {
-  padding: 8px 12px;
-  font-size: 0.857143rem;
+  padding: 0 12px;
+  height: var(--control-h-tab);
+  font-size: var(--control-font-md);
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: var(--text-muted, #777);
+  color: var(--text-tertiary, #777);
   cursor: pointer;
 }
 
@@ -433,10 +436,16 @@ function jumpToDoc(note: Note): void {
   align-items: center;
   gap: 8px;
   margin: 8px 12px;
-  padding: 6px 10px;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 6px;
-  color: var(--text-muted, #777);
+  padding: 0 10px;
+  min-height: var(--control-h-input);
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
+  color: var(--text-tertiary, #777);
+  transition: border-color var(--dur-fast) var(--ease-out-soft);
+}
+
+.notes-search:hover {
+  border-color: var(--line, rgba(255, 255, 255, 0.18));
 }
 
 .notes-search-input {
@@ -445,7 +454,7 @@ function jumpToDoc(note: Note): void {
   border: none;
   outline: none;
   color: var(--text-primary, #e8e8e8);
-  font-size: 0.857143rem;
+  font-size: var(--control-font-md);
 }
 
 .notes-new-form {
@@ -472,13 +481,19 @@ function jumpToDoc(note: Note): void {
 .notes-input {
   width: 100%;
   margin-top: 6px;
-  padding: 4px 6px;
+  padding: 0 8px;
+  min-height: var(--control-h-sm);
   background: transparent;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 6px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
   outline: none;
   color: var(--text-primary, #e8e8e8);
-  font-size: 0.857143rem;
+  font-size: var(--control-font-md);
+  transition: border-color var(--dur-fast) var(--ease-out-soft);
+}
+
+.notes-input:hover {
+  border-color: var(--line, rgba(255, 255, 255, 0.18));
 }
 
 .notes-attach {
@@ -584,11 +599,12 @@ function jumpToDoc(note: Note): void {
   opacity: 0.6;
 }
 
+/* 卡片（批次 B）：与设置卡 / 扩展卡同一档圆角与边线。 */
 .note-card {
   padding: 10px 12px;
   margin-bottom: 6px;
-  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
-  border-radius: 6px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.06));
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 2%, transparent);
 }
 
@@ -617,9 +633,9 @@ function jumpToDoc(note: Note): void {
 }
 
 .note-tag {
-  font-size: 0.714286rem;
-  padding: 1px 6px;
-  border-radius: 8px;
+  font-size: var(--control-font-sm);
+  padding: 1px 7px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 6%, transparent);
   color: var(--text-secondary, #999);
 }
@@ -628,8 +644,8 @@ function jumpToDoc(note: Note): void {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.785714rem;
-  color: var(--text-muted, #777);
+  font-size: var(--control-font-sm);
+  color: var(--text-tertiary, #777);
 }
 
 .note-doc-ref {
@@ -662,6 +678,7 @@ function jumpToDoc(note: Note): void {
 
 .note-time {
   margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .note-actions {
@@ -673,12 +690,12 @@ function jumpToDoc(note: Note): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
   background: transparent;
   border: none;
-  border-radius: 4px;
-  color: var(--text-muted, #777);
+  border-radius: var(--radius-control);
+  color: var(--text-tertiary, #777);
   cursor: pointer;
 }
 
@@ -707,12 +724,13 @@ function jumpToDoc(note: Note): void {
   gap: 4px;
 }
 
+/* 标签胶囊（批次 B）：与设定集标签同档 —— 11px、胶囊、发丝边。 */
 .tag-pill {
-  padding: 2px 8px;
-  font-size: 0.714286rem;
+  padding: 2px 9px;
+  font-size: var(--control-font-sm);
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 4%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: 10px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.08));
+  border-radius: 999px;
   color: var(--text-secondary, #999);
   cursor: pointer;
 }

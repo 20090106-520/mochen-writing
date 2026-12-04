@@ -52,7 +52,7 @@ describe("思考摘要：折起来不是一张卡", () => {
   it("卡框整套挂在 [open] 上，折起来只剩一行安静注脚", () => {
     const open = ruleBlock(CARD, ".thinking-card[open]");
     expect(open).toContain("border: 1px solid var(--line-soft)");
-    expect(open).toContain("border-radius: 12px");
+    expect(open).toContain("border-radius: var(--radius-card)");
     expect(open).toContain("box-shadow:");
     // 折起来那档：没有边框、没有阴影，字号也退到注脚级。
     const closed = ruleBlock(CARD, ".thinking-card");
@@ -186,7 +186,9 @@ describe("对话流一条行宽：气泡 / 工具卡 / 提案卡同读 --transcr
 
   it("token 住在 styles.css 的 :root 里（不是某个块的局部变量）", () => {
     // styles.css 是主样式表本身、不在 styles/ 目录下，而 styleSource 只读后者。
+    // 2026-12-02 版式批次：从 68ch 改成 43rem——`ch` 在使用它的元素上求值，
+    // 正文 15px 与工具卡 13px 会把同一个 68ch 算成两种物理宽度；rem 才是三块共用的一条版心。
     const root = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-    expect(root).toMatch(/--transcript-measure:\s*72ch;/);
+    expect(root).toMatch(/--transcript-measure:\s*43rem;/);
   });
 });

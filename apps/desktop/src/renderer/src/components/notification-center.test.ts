@@ -100,11 +100,12 @@ describe("B4：形态与材质照浮层家族", () => {
     expect(strippedStyleSource("liquid-glass.css")).toContain(".notification-center");
   });
 
-  it("面板形状：12px 圆角、发丝线、浮层阴影、370px 宽（历史对话同族）", () => {
+  it("面板形状：卡片圆角、发丝线、浮层阴影、370px 宽（历史对话同族）", () => {
     const panel = ruleBlock(centerCss, ".notification-center");
-    expect(panel).toContain("border-radius: 12px");
+    // 2026-12-02：12px 写死改成 --radius-card / --shadow-lg，与其它浮层同读一套皮肤 token。
+    expect(panel).toContain("border-radius: var(--radius-card)");
     expect(panel).toContain("var(--line-soft)");
-    expect(panel).toContain("var(--shadow-color)");
+    expect(panel).toContain("var(--shadow-lg)");
     expect(panel).toContain("min(370px");
   });
 

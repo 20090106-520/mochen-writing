@@ -117,6 +117,26 @@ describe("AgentSettingsPanel · 发送键（2026-10-05 新增）", () => {
   });
 });
 
+describe("AgentSettingsPanel · 新书默认权限档（2026-12-03）", () => {
+  it("读 localStorage 偏好、点卡写偏好；这一格不碰当前书的 book.json", () => {
+    expect(script).toContain('from "../utils/new-book-permission-preference"');
+    expect(script).toContain("loadNewBookPermission(newBookPermissionStorage())");
+    expect(script).toMatch(
+      /function chooseNewBookMode[\s\S]{0,140}saveNewBookPermission\(storage, mode\)/
+    );
+    expect(template).toContain('role="group" aria-label="新书默认权限档"');
+    expect(template).toContain(':aria-pressed="currentNewBookMode === option.value"');
+    // 反向：误把这一格接到 setPermissionMode 就会「一改默认档把当前书也收紧」。
+    expect(script).not.toMatch(/chooseNewBookMode[\s\S]{0,160}book\.setPermissionMode/);
+  });
+
+  it("建书时真的递进主进程：对话框读同一份偏好，并放进 createBook 的 extras", () => {
+    const dialog = scriptSource("components/NewBookDialog.vue");
+    expect(dialog).toContain("loadNewBookPermission(newBookPermissionStorage())");
+    expect(dialog).toMatch(/permissionMode/);
+  });
+});
+
 describe("SettingsPage · 「智能体」这一页接进去了", () => {
   it("侧栏有这一项、内容区有这一支渲染分支，两边缺一就是半截", () => {
     expect(page).toContain('id: "agent"');

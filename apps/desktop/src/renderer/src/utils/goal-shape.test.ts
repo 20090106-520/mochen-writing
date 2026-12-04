@@ -4,7 +4,10 @@ import {
   DEFAULT_STREAK,
   emptyWritingGoalData,
   isDefaultWritingGoalData,
-  normalizeWritingGoalData
+  normalizeTotalWordTarget,
+  normalizeWritingGoalData,
+  TOTAL_WORD_TARGET_MAX,
+  TOTAL_WORD_TARGET_MIN
 } from "./goal-shape";
 
 /**
@@ -223,5 +226,23 @@ describe("isDefaultWritingGoalData：「这份旧数据没有可迁的东西」�
     expect(
       isDefaultWritingGoalData({ ...base, streak: { ...base.streak, currentStreak: 1 } })
     ).toBe(false);
+  });
+});
+
+describe("normalizeTotalWordTarget：全书字数目标的取值范围", () => {
+  it("0 与负数都是「不设」：明确清掉目标，不是压到下限", () => {
+    expect(normalizeTotalWordTarget(0)).toBe(0);
+    expect(normalizeTotalWordTarget(-1)).toBe(0);
+  });
+
+  it("区间内原样（取整）；低于下限抬到下限、高于上限压到上限", () => {
+    expect(normalizeTotalWordTarget(123_456)).toBe(123_456);
+    expect(normalizeTotalWordTarget(15)).toBe(TOTAL_WORD_TARGET_MIN);
+    expect(normalizeTotalWordTarget(TOTAL_WORD_TARGET_MAX * 10)).toBe(TOTAL_WORD_TARGET_MAX);
+  });
+
+  it("NaN / Infinity 返回 null：面板据此把输入框拨回当前值，而不是静默清空目标", () => {
+    expect(normalizeTotalWordTarget(Number.NaN)).toBeNull();
+    expect(normalizeTotalWordTarget(Number.POSITIVE_INFINITY)).toBeNull();
   });
 });

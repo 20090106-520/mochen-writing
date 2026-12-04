@@ -212,7 +212,12 @@ export const useWritingGoalStore = defineStore("writingGoal", () => {
    * 记录一次写入。每次保存完成时调用，累计今日字数。
    * @param docRelPath 文档路径（可选）
    * @param fullContent 保存后的完整内容
-   * @param previousContent 保存前的内容（可选，用于算 delta；不传则按整篇长度兜底）
+   * @param previousContent 这一篇上一次已保存的正文；**没有基准时不要传**。
+   *
+   * 【为什么不传就按整篇兜底是错的（2026-12-02）】旧实现把 `undefined` 当空串，
+   * 于是「打开一篇已有正文的章、敲一个字触发首次保存」会把整章字数记成今天写的。
+   * 现在没有基准 ⇒ 这次不记（宁可少记一次），基准由装配层在干净载入时补上。
+   * 空稿的基准是 `""`，与「没基准」不是一回事：新章从零写到五百字仍然照记。
    */
   function recordWriting(
     docRelPath: string | undefined,
@@ -220,8 +225,9 @@ export const useWritingGoalStore = defineStore("writingGoal", () => {
     previousContent?: string
   ): void {
     if (!goal.value.enabled) return;
+    if (previousContent === undefined) return;
     const wordsNow = countWords(fullContent);
-    const wordsPrev = previousContent !== undefined ? countWords(previousContent) : 0;
+    const wordsPrev = countWords(previousContent);
     todayRow(docRelPath).wordsWritten += Math.max(0, wordsNow - wordsPrev);
 
     // 检查是否刚达标（用于连续天数）

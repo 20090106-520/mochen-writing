@@ -51,14 +51,20 @@ describe("接线：外观页与键盘缩放共用同一张表", () => {
 
   it("Ctrl+= / - / 0 在判定层就落成三个动作，且排在面板族之前", () => {
     const hotkeys = src("./hotkeys.ts");
+    const bindings = src("./hotkey-bindings.ts");
     expect(hotkeys).toContain('if (k === "=" || k === "+") return { action: "zoom-in" };');
     expect(hotkeys).toContain('if (k === "-" || k === "_") return { action: "zoom-out" };');
     expect(hotkeys).toContain('if (k === "0") return { action: "zoom-reset" };');
-    // Ctrl+Shift+= 的 key 是 "+"，若先落进 `if (mods.shift)` 面板族，放大键永远按不出来。
+    // Ctrl+Shift+= 的 key 是 "+"：面板七枚现在走可改绑定表（2026-12-04），
+    // 绑定匹配必须排在缩放之前，否则改过键之后 Ctrl+Shift+= 会先被某条绑定截走。
     const zoomAt = hotkeys.indexOf('if (k === "=" || k === "+")');
-    const panelAt = hotkeys.indexOf("if (mods.shift) {");
+    const bindAt = hotkeys.indexOf("matchHotkeyBinding(");
     expect(zoomAt).toBeGreaterThan(0);
-    expect(panelAt).toBeGreaterThan(zoomAt);
+    expect(bindAt).toBeGreaterThan(0);
+    expect(bindAt).toBeLessThan(zoomAt);
+    expect(bindings).toContain('"panel:goals": "ctrl+shift+g"');
+    // 反向：面板族不许再回到 hotkeys.ts 里的 `if (mods.shift)` 分支。
+    expect(hotkeys).not.toContain("if (mods.shift) {");
   });
 
   it("派发同时写两套皮肤（只写一套时换肤字号会跳回去）", () => {

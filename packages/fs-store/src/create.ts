@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import path from "node:path";
-import type { BookMeta, DocCreateResult } from "@mochen/contracts";
-import { bookConventionBody, parseBookMeta } from "@mochen/contracts";
+import type { BookMeta, BookTemplateId, DocCreateResult } from "@mochen/contracts";
+import { bookConventionBody, bookTemplateFiles, parseBookMeta } from "@mochen/contracts";
 import { makeFingerprint } from "./fingerprint.js";
 import { defaultAtomicFs, writeFileAtomic, type AtomicWriteFs } from "./atomic-write.js";
 import { writeBookMetaFile } from "./book-meta.js";
@@ -133,7 +133,13 @@ export async function createBookSkeleton(
   directory: string,
   rawMeta: BookMeta,
   /** 原子写的 fs 缝（P0-1）：book.json 半截 = 这本书打不开。 */
-  fs: AtomicWriteFs = defaultAtomicFs
+  fs: AtomicWriteFs = defaultAtomicFs,
+  /**
+   * 结构模板（2026-12-02）：分卷长篇 / 短篇集 / 剧本式。
+   * 不传＝只建五个分组目录（旧行为逐字不变）；传了才多写几篇带写作提示的空白稿。
+   * 模板文件的内容住在 contracts 的 `book-template.ts`，与对话框预览是同一份。
+   */
+  template?: BookTemplateId
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const meta = parseBookMeta(rawMeta);
   const entries = await readdir(directory).catch((error: NodeJS.ErrnoException) => {
@@ -163,6 +169,14 @@ export async function createBookSkeleton(
       `${docTemplate("创作约定")}${convention}\n`,
       fs
     );
+  }
+  // 模板文件（2026-12-02）：卷纲 / 篇目规划 / 分场大纲 + 第一篇带提示的空白稿。
+  // 父目录用 `path.dirname(target)` 补建，不走上面那几条 `mkdir(path.join(directory, DOC_DIRS.*))`
+  // ——那些行是「基础目录」的真身，结构预览守卫按它们逐条对账，模板文件不该混进去。
+  for (const file of bookTemplateFiles(template)) {
+    const target = path.join(directory, ...file.relPath.split("/"));
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFileAtomic(target, `${docTemplate(file.title)}${file.body}`, fs);
   }
   return { ok: true };
 }

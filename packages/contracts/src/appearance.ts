@@ -524,6 +524,11 @@ export const AppearanceThemeConfigSchema = z.object({
   accent: HexColorSchema,
   background: HexColorSchema,
   foreground: HexColorSchema,
+  /* 2026-12-01「中性纸白」：分级文字可以由**这套皮肤自己带**。
+     不填的皮肤仍走运行时那组混合系数（见 `SECONDARY_TEXT_MIX` / `TERTIARY_TEXT_MIX`），
+     所以老 JSON 与另外 15 套的行为逐字不变。 */
+  textSecondary: HexColorSchema.optional(),
+  textTertiary: HexColorSchema.optional(),
   uiFontSize: fontSizeSchema(APPEARANCE_FONT_SIZE_LIMITS.uiFontSize),
   codeFontSize: fontSizeSchema(APPEARANCE_FONT_SIZE_LIMITS.codeFontSize),
   translucentSidebar: z.boolean(),
@@ -599,7 +604,10 @@ export function createDefaultAppearanceTheme(scheme: AppearanceColorScheme): App
 
 export function createDefaultAppearanceSettings(): AppearanceSettings {
   return {
-    mode: "system",
+    /* 2026-12-02：出厂默认落在浅色。此前是 `system`，而系统的深色偏好会把整套纸面
+       连同正文一起压暗——用户反馈「太暗太丑」时，诊断到的正是运行窗口 `data-theme=dark`。
+       默认值只影响「没存过设置」的那一次；用户显式选过深色仍以他的盘上值为准。 */
+    mode: "light",
     density: DEFAULT_APPEARANCE_DENSITY,
     liquidGlass: DEFAULT_APPEARANCE_LIQUID_GLASS,
     liquidGlassIntensity: DEFAULT_APPEARANCE_LIQUID_GLASS_INTENSITY,

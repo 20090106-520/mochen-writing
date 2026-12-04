@@ -22,12 +22,29 @@ import {
 } from "../utils/send-key-preference";
 import { useAgentStore } from "../stores/useAgentStore";
 import { useBookStore } from "../stores/useBookStore";
+import {
+  loadNewBookPermission,
+  newBookPermissionStorage,
+  saveNewBookPermission
+} from "../utils/new-book-permission-preference";
 
 const book = useBookStore();
 const agent = useAgentStore();
 
 const options = permissionOptions();
 const currentMode = computed(() => book.meta?.permissionMode ?? null);
+
+/**
+ * 新书默认权限档（2026-12-03）：只影响之后新建的书，不动任何已打开的 book.json。
+ * 真身是 localStorage 那一格偏好；建书时 NewBookDialog 读它并递进主进程。
+ */
+const currentNewBookMode = ref(loadNewBookPermission(newBookPermissionStorage()));
+
+function chooseNewBookMode(mode: PermissionMode): void {
+  const storage = newBookPermissionStorage();
+  if (storage !== null) saveNewBookPermission(storage, mode);
+  currentNewBookMode.value = mode;
+}
 
 /**
  * 无书时不禁用按钮：点了是真响应——setPermissionMode 自己会回一句中文 notice（「还没打开作品目录…」）。
@@ -84,6 +101,32 @@ function chooseSubmitKey(value: SubmitKey): void {
     </p>
     <p class="settings-group-note">
       换档只影响之后发起的那几轮；已经生成待审的提案仍旧逐条等你批准。
+    </p>
+  </section>
+
+  <section class="settings-group">
+    <h2 class="settings-group-title">新书默认权限档</h2>
+    <div class="agent-mode-grid" role="group" aria-label="新书默认权限档">
+      <button
+        v-for="option in options"
+        :key="option.value"
+        class="agent-mode-card"
+        :class="{ 'is-active': currentNewBookMode === option.value }"
+        type="button"
+        :aria-pressed="currentNewBookMode === option.value"
+        @click="chooseNewBookMode(option.value)"
+      >
+        <span class="agent-mode-head">
+          <strong>{{ option.label }}</strong>
+          <AppIcon v-if="currentNewBookMode === option.value" name="check" :size="15" />
+        </span>
+        <small>{{ option.note }}</small>
+      </button>
+    </div>
+    <!-- 说清边界：这一档只管「之后新建的书」，当前这本书仍在上一节改自己的 book.json。
+         不写这句，用户会以为在这里换档就把手头这本收紧了。 -->
+    <p class="settings-group-note">
+      只对之后新建的书生效；当前这本要改档，用上面的「写盘权限档」。已建好的书不会被这一格动到。
     </p>
   </section>
 

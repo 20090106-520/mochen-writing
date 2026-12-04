@@ -7,7 +7,11 @@
  */
 import type { BookReplaceResult } from "@mochen/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bookReplaceNotice, runBookReplace } from "./book-replace.js";
+import {
+  bookReplaceNotice,
+  reloadCleanActiveAfterReplace,
+  runBookReplace
+} from "./book-replace.js";
 
 function done(
   partial: Partial<Extract<BookReplaceResult, { ok: true }>>
@@ -79,6 +83,63 @@ describe("bookReplaceNotice", () => {
     expect(notice.level).toBe("warning");
     expect(notice.message).toContain("一个字都没动");
     expect(notice.message).toContain("没法确认有没有这一处");
+  });
+
+  it("活动稿已自动重载：不再说「需要重新打开」那句假话", () => {
+    const notice = bookReplaceNotice(done({ changedDocs: 1, replacedCount: 2 }), "小明", "阿明", {
+      editorReloaded: true
+    });
+    expect(notice.message).not.toContain("不会自己变");
+    expect(notice.message).toContain("改了 1 篇");
+  });
+});
+
+describe("reloadCleanActiveAfterReplace", () => {
+  it("干净的活动稿：重载一次并返回 true", async () => {
+    const reloadActive = vi.fn(async () => undefined);
+    const reloaded = await reloadCleanActiveAfterReplace({
+      activeDocTab: "chapters/01.md",
+      dirty: false,
+      conflict: null,
+      reloadActive
+    });
+    expect(reloaded).toBe(true);
+    expect(reloadActive).toHaveBeenCalledTimes(1);
+  });
+
+  it("脏稿或冲突：绝不覆盖，返回 false 且不读盘", async () => {
+    const reloadActive = vi.fn(async () => undefined);
+    expect(
+      await reloadCleanActiveAfterReplace({
+        activeDocTab: "chapters/01.md",
+        dirty: true,
+        conflict: null,
+        reloadActive
+      })
+    ).toBe(false);
+    expect(
+      await reloadCleanActiveAfterReplace({
+        activeDocTab: "chapters/01.md",
+        dirty: false,
+        conflict: { currentFingerprint: "fp" },
+        reloadActive
+      })
+    ).toBe(false);
+    expect(reloadActive).not.toHaveBeenCalled();
+  });
+
+  it("重载读盘失败：吞掉异常并返回 false，不让替换结果跟着报错", async () => {
+    const reloadActive = vi.fn(async () => {
+      throw new Error("读不到");
+    });
+    await expect(
+      reloadCleanActiveAfterReplace({
+        activeDocTab: "chapters/01.md",
+        dirty: false,
+        conflict: null,
+        reloadActive
+      })
+    ).resolves.toBe(false);
   });
 });
 

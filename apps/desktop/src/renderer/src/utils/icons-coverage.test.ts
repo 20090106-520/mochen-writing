@@ -46,7 +46,8 @@ describe("图标体系 · IconName 与 AppIcon 字形分支一一对应", () => 
     for (const file of allVue) {
       const source = read(file);
       for (const tag of source.matchAll(/<AppIcon\b[\s\S]*?>/g)) {
-        const name = /\bname="([a-z-]+)"/.exec(tag[0]);
+        // `:name="icon"` 是动态绑定，不是写死的成员名；`\b` 在冒号后也会成立，必须显式排除。
+        const name = /(?<![:\w-])name="([a-z-]+)"/.exec(tag[0]);
         if (name === null) continue; // 动态绑定归下一条用例管
         expect([file, name[1], unionMembers.includes(name[1])]).toEqual([file, name[1], true]);
       }

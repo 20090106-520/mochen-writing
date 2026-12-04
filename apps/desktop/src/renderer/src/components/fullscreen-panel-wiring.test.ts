@@ -105,6 +105,7 @@ describe("App.vue 装配层 · 九枚都在同一份快照里", () => {
       "WordCountPanel",
       "ChapterInventoryPanel",
       "ExportDialog",
+      "TrashPanel",
       "PromptTemplatePanel",
       "OutlinePanel",
       "WritingGoalPanel",

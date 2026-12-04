@@ -3,7 +3,7 @@
 长篇小说与长文写作的**本地 Agent 桌面端**。Electron 42 + Vue 3 + Pinia，pnpm workspace。
 正文、会话、修改记录全在你自己的磁盘上；模型走你配的任意 OpenAI 兼容端点，本仓库不含任何云端服务。
 
-目录名还叫 `深渊写作`，这是故意的——品牌定稿为「墨宸 AI」，仓库与本地目录沿用了旧名。
+本地目录现在叫 `魔渊写作`（早期名为 `深渊写作`），品牌定稿为「墨宸 AI」，代码内沿用 `@mochen/*` / `.mochen/` / `window.mochen`。
 
 ## 打开就能做的事
 
@@ -41,16 +41,15 @@
 ## 怎么跑
 
 ```bash
-corepack pnpm install        # 系统里没装全局 pnpm 就用 corepack（Node 自带），版本见 packageManager
+pnpm install                 # 没装全局 pnpm 时先 `npm i -g pnpm@11`，版本见 packageManager
 pnpm mock-provider           # 本地假模型服务（8787），不联网也能把整条链路跑通
 pnpm dev                     # 开发
 pnpm build && pnpm smoke     # 构建后起一次真实例做冒烟
 pnpm verify:smoke            # 真机冒烟门禁：预加载真的跑没跑、IPC 通不通、有没有错误
 ```
 
-> 本机实测（2026-11-26）：`pnpm` 不在 PATH 时上面的命令会直接 `CommandNotFound`。
-> 用 `corepack pnpm verify` 可以完整跑完门禁；`node -v` 是 22.x 而 `engines` 写的是 ≥24，
-> 两者不影响构建，但「按 engines 装」和「按 README 跑」现在对不上，先按实际环境来。
+> 本机实测（2026-11-30）：`pnpm` 在 PATH 里（11.7.0），`node -v` 是 26.13.0，
+> 两者都满足 `engines`（node ≥24 / pnpm ≥11）；本机没有 `corepack`，直接用 `pnpm` 即可。
 
 > **构建约定**（2026-11-26 真机教训）：渲染进程开了 `sandbox: true`，而沙箱**不加载 ESM 预加载**。
 > `apps/desktop/src/preload/` 必须产出 CJS 的 `index.cjs`（`electron.vite.config.ts` 已钉死 format 与扩展名）。
@@ -71,6 +70,7 @@ pnpm verify:smoke            # 真机冒烟门禁：预加载真的跑没跑、I
 | `packages/contracts/`        | 跨进程共享的 zod 契约与工具/档案/皮肤的表                  |
 | `packages/fs-store/`         | 作品目录读写、变更历史、技能装载                           |
 | `packages/agent-runtime/`    | 与模型对话的运行时：流式解析、工具调用、每轮出站字段       |
+| `packages/plugin-kernel/`    | 插件宿主内核：插件工具的挂载与调用                         |
 | `tools/`                     | 假模型服务、图标容器检查与各类工程脚本                     |
 | `apps/desktop/scripts/`      | 人像画像素闸 G1/G2 与矢量画生成器（皮肤那套不在 `tools/`） |
 | `docs/superpowers/plans/`    | 逐批的实现计划与「本轮真机量到了什么」的账（中文）         |

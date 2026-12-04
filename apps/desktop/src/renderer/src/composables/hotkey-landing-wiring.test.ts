@@ -195,6 +195,8 @@ describe("键位落点 · 判据必须与它所镜像的那两处 v-if 对得上
     expect(body).toContain("centerChatIsMounted()");
     expect(body).toContain("!rightCollapsed.value");
     expect(body).toContain('book.rightPaneMode === "manuscript"');
+    // 宿主自己报到（2026-12-02）：layout 说「该有」不代表 DocumentPane 真挂上了。
+    expect(body).toContain("findReplace.hostMounted");
 
     // 宿主那一格（App.vue 模板）
     const host = vIfOf(templateSource(APP), "DocumentPane");

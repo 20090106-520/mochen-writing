@@ -3,6 +3,8 @@
 import type { DossierGroup, DossierSummary } from "../utils/book-dossier";
 
 defineProps<{ summary: DossierSummary | null; groups: DossierGroup[] }>();
+/** 资料行点击（2026-12-02）：只报 relPath，打开动作由父侧走页签同一入口。 */
+const emit = defineEmits<{ open: [relPath: string] }>();
 </script>
 
 <template>
@@ -25,8 +27,15 @@ defineProps<{ summary: DossierSummary | null; groups: DossierGroup[] }>();
         <h3 class="dossier-group-heading">{{ group.label }}</h3>
         <ul class="dossier-doc-list">
           <li v-for="doc in group.docs" :key="doc.relPath" class="dossier-doc-card">
-            <span class="dossier-doc-title">{{ doc.title }}</span>
-            <span class="dossier-doc-excerpt">{{ doc.excerpt ?? "" }}</span>
+            <button
+              type="button"
+              class="dossier-doc-open"
+              :aria-label="'打开《' + doc.title + '》'"
+              @click="emit('open', doc.relPath)"
+            >
+              <span class="dossier-doc-title">{{ doc.title }}</span>
+              <span class="dossier-doc-excerpt">{{ doc.excerpt ?? "" }}</span>
+            </button>
           </li>
         </ul>
       </section>

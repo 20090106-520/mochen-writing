@@ -90,7 +90,8 @@ describe("composer-chips · 入口与分区", () => {
         "id",
         "slot",
         "text",
-        "title"
+        "title",
+        "toggle"
       ]);
     }
   });

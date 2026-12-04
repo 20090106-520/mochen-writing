@@ -255,11 +255,13 @@ export const FORESHADOW_REL_PATH = "foreshadow:pending";
 const BIBLE_TYPE_ORDER: Record<BibleEntry["type"], number> = {
   character: 0,
   location: 1,
-  timeline: 2
+  item: 2,
+  timeline: 3
 };
 const BIBLE_TYPE_LABEL: Record<BibleEntry["type"], string> = {
   character: "人物",
   location: "地点",
+  item: "物品",
   timeline: "事件"
 };
 

@@ -24,7 +24,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   MODAL_DIALOGS,
-  countNeedle,
   cssRules,
   popInSelectors,
   ruleBlock,
@@ -49,9 +48,14 @@ function ruleFor(css: string, selector: string): string | undefined {
 }
 
 describe("对话框族样式不进 .vue：ImportTxtDialog 收编进 styles/", () => {
-  it("五个 MODAL_DIALOGS 全都不带 <style> 块", () => {
+  it("五个 MODAL_DIALOGS 全都不带内联 <style> 块", () => {
     for (const dialog of MODAL_DIALOGS) {
-      expect(countNeedle("<style", vueSource(dialog.file)), `${dialog.name} 还在内联样式`).toBe(0);
+      // `<style scoped src="...">` 是外置样式表（2026-12-01 导出对话框为过 800 行预算而搬出），
+      // 规则不在 .vue 里，与这条守卫要防的「各自写一套」不是一回事。
+      expect(
+        /<style(?![^>]*\bsrc=)/.test(vueSource(dialog.file)),
+        `${dialog.name} 还在内联样式`
+      ).toBe(false);
     }
   });
 

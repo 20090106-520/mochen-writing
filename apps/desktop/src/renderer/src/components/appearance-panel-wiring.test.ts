@@ -41,11 +41,14 @@ describe("设置中心 · 整页视图与分类", () => {
     expect(markup).toContain("v-else-if=\"settingsTab === 'about'\"");
   });
 
-  it("侧栏搜索是真过滤：过滤逻辑读 SECTIONS 的 label+keywords，空结果有兜底文案", () => {
+  it("侧栏搜索是两层过滤：分类 label+keywords，加「这一页里有设置项命中索引」", () => {
     const script = scriptSource(PAGE);
     const markup = templateSource(PAGE);
     expect(script).toContain("category.keywords");
-    expect(script).toContain(".toLocaleLowerCase().includes(query)");
+    expect(script).toContain(".toLocaleLowerCase().includes(lower)");
+    // 2026-12-03：分类关键词之外，索引命中也要把这一页留在侧栏（搜「行距」不该只剩写作页
+    // 却点不进去）。两层都在才算「真过滤」。
+    expect(script).toContain("settingEntryMatches(entry, query)");
     expect(markup).toContain("没有匹配的设置项");
   });
 
@@ -188,6 +191,24 @@ describe("AppearancePanel · 改设置只经 useAppearanceStore.update", () => {
     expect(markup).toContain(':value="appearance.settings.light.uiFontSize"');
     expect(markup).toContain(':value="appearance.settings.light.codeFontSize"');
   });
+
+  /**
+   * 恢复默认外观（2026-12-03）。
+   *
+   * 【病灶】密度、玻璃浓度、字号调完没有回头路；皮质皮肤换掉更找不回来。
+   * 【判据】默认值只有一个真身（contracts 的 createDefaultAppearanceSettings，住在 store 的
+   * `resetToDefaults`），面板不许自己拼一份；「减少动效」住在 localStorage，所以重置时
+   * 要一并写回关，且仍然是两步确认。
+   */
+  it("恢复默认走 store.resetToDefaults，面板不自己拼默认值；两步确认 + 动效一并复位", () => {
+    const script = scriptSource(PANEL);
+    const markup = templateSource(PANEL);
+    expect(script).toContain("appearance.resetToDefaults()");
+    expect(script).not.toContain("createDefaultAppearanceSettings");
+    expect(markup).toContain('@click="confirmReset = true"');
+    expect(markup).toContain("settings-confirm-row");
+    expect(script).toMatch(/resetAppearance[\s\S]{0,360}saveReducedMotion\(storage, false\)/);
+  });
 });
 
 /**
@@ -220,6 +241,109 @@ describe("HotkeysPanel / AboutPanel · 文案不抄第二份", () => {
     const whole = vueSource(ABOUT);
     expect(whole).not.toContain("deepwrite");
     expect(whole).not.toContain("Apache");
+  });
+});
+
+describe("HotkeysPanel · 当前发送键与页内筛选（2026-12-04 新增）", () => {
+  /**
+   * 【病灶】键位表是**默认档**写的。用户把发送键换成 Ctrl+Enter 之后，表里「Enter 发送 /
+   * Shift+Enter 换行」那两行与事实相反，而页面上没有任何一处说清「你现在是哪一档」。
+   * 【判据】只读 send-key-preference 的 label / note 摆出当前档，并给一条去「智能体」页
+   * 更换的活路；本页不做第二枚开关（saveSubmitKey 不许出现在这里）。
+   */
+  it("顶上摆当前发送键，只读偏好 + 指路，不复制第二枚开关", () => {
+    const HOTKEYS = "components/HotkeysPanel.vue";
+    const script = scriptSource(HOTKEYS);
+    const markup = templateSource(HOTKEYS);
+    expect(script).toContain('from "../utils/send-key-preference"');
+    expect(script).toContain("loadSubmitKey(submitKeyPreferenceStorage())");
+    expect(script).toContain('layout.showSettings("agent")');
+    expect(script).not.toContain("saveSubmitKey");
+    expect(markup).toContain("{{ submitLabel }}");
+    expect(markup).toContain("{{ submitNote }}");
+    expect(markup).toContain('@click="goAgent"');
+  });
+
+  it("页内筛选按键名 / 说明 / 生效前提过滤，空组收起并给一句空态", () => {
+    const HOTKEYS = "components/HotkeysPanel.vue";
+    const script = scriptSource(HOTKEYS);
+    const markup = templateSource(HOTKEYS);
+    expect(script).toContain("filteredGroups");
+    expect(script).toContain("row.keys, row.label, row.when");
+    expect(markup).toContain('v-for="group in filteredGroups"');
+    expect(markup).toContain('v-model="query"');
+    expect(markup).toContain('@keydown="onFilterKeydown"');
+    // Esc 清查询必须先让输入法、再 stopPropagation：不拦就顺手把设置页关掉。
+    expect(script).toMatch(
+      /function onFilterKeydown[\s\S]{0,220}imeOwnsKey\(event\)[\s\S]{0,260}stopPropagation\(\)/
+    );
+    expect(markup).toContain("filteredGroups.length === 0");
+    // 键位文案仍只从 guide 表来：筛选不改变每一行的渲染来源。
+    expect(markup).toContain("{{ row.keys }}");
+    expect(markup).toContain("{{ row.label }}");
+  });
+
+  /**
+   * 【病灶】13 枚全局键原本硬编码在 resolveHotkey 里，用户改不了、也不想改；
+   * 但「快捷键」页既然叫快捷键页，就得能改，改完还必须立刻生效、不许和固定键打架。
+   * 【判据】本页只做捕获与校验，默认表 / 冲突 / 存取全在 utils/hotkey-bindings；
+   * 捕获必须 stopPropagation，否则按 Ctrl+S 会真的存稿、Ctrl+F 会弹查找框。
+   */
+  it("可改行显示当前绑定并带「改键」按钮；固定行标「固定」", () => {
+    const HOTKEYS = "components/HotkeysPanel.vue";
+    const script = scriptSource(HOTKEYS);
+    const markup = templateSource(HOTKEYS);
+    expect(script).toContain('from "../utils/hotkey-bindings"');
+    expect(script).toContain("loadHotkeyBindings(hotkeyBindingsPreferenceStorage())");
+    expect(script).toContain("formatHotkeyCombo");
+    expect(script).toContain("displayGroups");
+    expect(markup).toContain("row.bindable === undefined");
+    expect(markup).toContain("固定");
+    expect(markup).toContain('@click="startEdit(row.bindable)"');
+    expect(markup).toContain('@keydown="capture(row.bindable, $event)"');
+    expect(markup).toContain("按下新组合…");
+  });
+
+  it("捕获新组合：拦下全局监听、只认窄白名单、冲突给中文原因、可单行或全部恢复", () => {
+    const HOTKEYS = "components/HotkeysPanel.vue";
+    const script = scriptSource(HOTKEYS);
+    const markup = templateSource(HOTKEYS);
+    expect(script).toMatch(
+      /function capture[\s\S]{0,700}event\.preventDefault\(\)[\s\S]{0,160}event\.stopPropagation\(\)/
+    );
+    expect(script).toContain("hotkeyBindingFromEvent(event)");
+    expect(script).toContain("hotkeyBindingConflict(bindings.value, action, next)");
+    expect(script).toContain(
+      "saveHotkeyBindings(hotkeyBindingsPreferenceStorage(), bindings.value)"
+    );
+    expect(script).toContain("restoreOne");
+    expect(script).toContain("restoreAll");
+    // 单行恢复也要过冲突闸：别人正占着这枚默认键时只报不做，不能存出一份重复表。
+    expect(script).toMatch(/function restoreOne[\s\S]{0,500}hotkeyBindingConflict\(candidate/);
+    expect(markup).toContain('@click="restoreOne(row.bindable)"');
+    expect(markup).toContain('@click="restoreAll"');
+    expect(markup).toContain("hotkeys-binding-error");
+    // 反向：捕获不得顺手写第二份默认表，也不得在页面里硬编码组合串。
+    expect(script).not.toMatch(/"ctrl\+/);
+  });
+});
+
+/**
+ * 【病灶】保存键可改之后，保存按钮的 title 与 aria-keyshortcuts 仍写死 Ctrl+S：
+ * 屏幕与读屏软件会继续教一枚已经按不出来的键。
+ * 【判据】两处都从 useHotkeyBindingLabel("save-doc") 读当前绑定；改键/导入时广播重读。
+ */
+describe("SaveButton · 键位文案跟当前绑定，不抄默认值（2026-12-04）", () => {
+  it("title 与 aria-keyshortcuts 都走同一枚绑定，模板里不再出现写死的 Ctrl+S", () => {
+    const script = scriptSource("components/SaveButton.vue");
+    const markup = templateSource("components/SaveButton.vue");
+    expect(script).toContain('useHotkeyBindingLabel("save-doc")');
+    expect(script).toContain("saveShortcut");
+    expect(script).toContain("ariaShortcut");
+    expect(markup).toContain("saveShortcut");
+    expect(markup).toContain("aria-keyshortcuts");
+    expect(markup).not.toContain("Ctrl+S");
+    expect(markup).not.toContain("Control+S");
   });
 });
 

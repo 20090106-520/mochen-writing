@@ -23,4 +23,5 @@ export {
   CHANGE_KEEP_BYTES_MIN
 } from "./retention-defaults.js";
 export * from "./create.js";
+export * from "./zip-archive.js";
 export * from "./export-service.js";

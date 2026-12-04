@@ -15,13 +15,14 @@ import type { BibleEntry, BibleEntryType } from "../stores/useStoryBibleStore";
  * 出纯函数用例、接线进 `*-wiring.test.ts` 读源文件、行为进 store 用例。
  */
 
-/** 五档：三档类型 + 全档 + 归档档。类型与 `BIBLE_SCOPES` 必须一一对应，用例钉着双向对齐。 */
+/** 六档：四档类型 + 全档 + 归档档。类型与 `BIBLE_SCOPES` 必须一一对应，用例钉着双向对齐。 */
 export type BibleScope = "all" | BibleEntryType | "archived";
 
 /** 类型标签的唯一一份：面板列表、详情、档位表都从这里取。 */
 export const BIBLE_TYPE_LABEL: Record<BibleEntryType, string> = {
   character: "人物",
   location: "地点",
+  item: "物品",
   timeline: "时间线"
 };
 
@@ -29,9 +30,16 @@ export const BIBLE_SCOPES: readonly { id: BibleScope; label: string }[] = [
   { id: "all", label: "全部" },
   { id: "character", label: BIBLE_TYPE_LABEL.character },
   { id: "location", label: BIBLE_TYPE_LABEL.location },
+  { id: "item", label: BIBLE_TYPE_LABEL.item },
   { id: "timeline", label: BIBLE_TYPE_LABEL.timeline },
   { id: "archived", label: "已归档" }
 ];
+
+/** 新建表单的类型 chip：从档位表里摘掉「全部 / 已归档」，顺序与档位一致。 */
+export const BIBLE_CREATABLE_TYPES = BIBLE_SCOPES.filter(
+  (scope): scope is { id: BibleEntryType; label: string } =>
+    scope.id !== "all" && scope.id !== "archived"
+);
 
 /**
  * 「未归档」与「已归档」两份列表由 store 给。这里刻意收两份而不是一份再自己筛：

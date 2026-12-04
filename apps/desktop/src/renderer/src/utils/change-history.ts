@@ -175,6 +175,98 @@ export function changeDiffCaption(diff: string | null): string | null {
 }
 
 /**
+ * 两个历史版本能不能互相比（2026-12-01）。
+ * 只有同一篇的两个不同快照才有意义：跨篇对比出来的 diff 是在比两个故事，
+ * 而同一份快照与自己比一定是空的（面板该提示「换一条」而不是摆一份空对比）。
+ */
+export function canCompareChangeVersions(
+  a: Pick<ChangeEntry, "docRelPath" | "backupRelPath">,
+  b: Pick<ChangeEntry, "docRelPath" | "backupRelPath">
+): boolean {
+  return a.docRelPath === b.docRelPath && a.backupRelPath !== b.backupRelPath;
+}
+
+/**
+ * 对比方向固定「早 → 晚」：时间戳目录名定长且字典序即时序（见文件头），
+ * 不另造一份日期解析。入参顺序由用户点击顺序决定，方向不跟着点击顺序变。
+ */
+export function orderChangeVersions<T extends Pick<ChangeEntry, "stamp">>(
+  a: T,
+  b: T
+): {
+  older: T;
+  newer: T;
+} {
+  return a.stamp <= b.stamp ? { older: a, newer: b } : { older: b, newer: a };
+}
+
+/** 两版本对比上方那句话。`null` = 还没算出来（面板不摆这一行）。 */
+export function changeCompareCaption(
+  older: Pick<ChangeEntry, "stamp">,
+  newer: Pick<ChangeEntry, "stamp">,
+  diff: string | null
+): string | null {
+  if (diff === null) return null;
+  if (diff === "") return "两个版本逐行相同——这一对没有可看的差别。";
+  const { added, removed } = countDiffMarks(diff);
+  return `两版对照（${changeTimeLabel(older.stamp)} → ${changeTimeLabel(
+    newer.stamp
+  )}）：新增 ${added} 行、删除 ${removed} 行。`;
+}
+
+/**
+ * 「对照两个版本」的编排（2026-12-01）。
+ *
+ * 与回滚一样，组件不自己摸 IPC：这里只递两个句柄与篇名，读哪两份、
+ * 怎么算 diff 全在主进程（`changes:diff-pair` → 同一份 `unifiedDiff`）。
+ * 两条备份都读得到才摆对比；读不到就把原因交回去，不拿空 diff 冒充「没差别」。
+ */
+export interface ChangeCompareIo {
+  diffPair(
+    backupARelPath: string,
+    backupBRelPath: string,
+    docRelPath: string
+  ): Promise<ChangeDiffResult>;
+}
+
+export interface ChangeCompareHost {
+  changeCompareBusy: boolean;
+  /** 用户点的第一条（基准）；null = 还没选。 */
+  changeCompareBase: ChangeEntry | null;
+  changeCompare: { older: ChangeEntry; newer: ChangeEntry; diff: string } | null;
+  changeCompareNotice: string;
+}
+
+export async function compareChangeVersions(
+  host: ChangeCompareHost,
+  io: ChangeCompareIo,
+  a: ChangeEntry,
+  b: ChangeEntry
+): Promise<void> {
+  if (!canCompareChangeVersions(a, b)) {
+    host.changeCompare = null;
+    host.changeCompareNotice = "只能对比同一篇的两个版本；换一条同篇的快照再试。";
+    return;
+  }
+  const { older, newer } = orderChangeVersions(a, b);
+  host.changeCompareBusy = true;
+  host.changeCompare = null;
+  try {
+    const result = await io.diffPair(older.backupRelPath, newer.backupRelPath, older.docRelPath);
+    if (!result.ok) {
+      host.changeCompareNotice = `两版对比没算出来：${result.message}`;
+      return;
+    }
+    host.changeCompareNotice = "";
+    host.changeCompare = { older, newer, diff: result.diff };
+  } catch (err) {
+    host.changeCompareNotice = `两版对比没算出来：${failureReasonOf(err)}`;
+  } finally {
+    host.changeCompareBusy = false;
+  }
+}
+
+/**
  * 回滚一条件用到的两扇 IPC：先现读盘上此刻的那一篇（拿它的指纹），再把备份落回去。
  * 只许现读现传——指纹传旧了，主进程那道「这之后还有人改过没有」的闸就白设了。
  */

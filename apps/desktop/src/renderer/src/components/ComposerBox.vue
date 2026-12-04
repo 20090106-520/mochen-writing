@@ -212,6 +212,12 @@ const referenceMenu = useReferenceMenuStore();
  * 那样一旦 chip 重排或改名，锚点会静默指空、浮层跟着飞到屏幕角落。
  */
 const modelChip = ref<HTMLElement | null>(null);
+const composerInput = ref<HTMLTextAreaElement | null>(null);
+
+/** 点发送/停止后焦点会留在按钮上；下一句应当能直接打，不用再点一次输入框。 */
+function focusComposer(): void {
+  void nextTick(() => composerInput.value?.focus());
+}
 
 function setChipRef(id: ComposerChipId, el: unknown): void {
   if (id === "model" && el instanceof HTMLElement) modelChip.value = el;
@@ -499,6 +505,12 @@ function submit(): void {
   const value = props.modelValue.trim();
   if (value === "") return;
   emit("send", value);
+  focusComposer();
+}
+
+function stop(): void {
+  emit("stop");
+  focusComposer();
 }
 
 // 回车提交 / Shift+Enter 与 Ctrl+J 换行 / 运行中 Tab 排队全在 utils/hotkeys + composables/useHotkeys 判定（裁定 G5）。
@@ -547,10 +559,13 @@ function submit(): void {
              `.composer-input-zone` 留着，它管的是这一行的内边距与最小高度。 -->
         <div class="composer-input-zone">
           <textarea
+            ref="composerInput"
             v-model="draft"
             data-mochen-composer
             class="composer-textarea"
             rows="1"
+            aria-label="对话输入"
+            :aria-invalid="counter.over"
             :placeholder="placeholder"
           />
         </div>
@@ -559,6 +574,7 @@ function submit(): void {
           v-if="counter.over || counter.near"
           class="composer-counter"
           :class="{ 'composer-counter--over': counter.over }"
+          role="status"
         >
           {{
             counter.over ? `已超出上限，先删一点（${counter.text}）` : `接近上限（${counter.text}）`
@@ -571,6 +587,7 @@ function submit(): void {
           v-if="voice.hint.text"
           class="composer-voice-hint"
           :class="{ 'composer-voice-hint--warn': voice.hint.warn }"
+          role="status"
         >
           {{ voice.hint.text }}
         </div>
@@ -596,7 +613,7 @@ function submit(): void {
               :data-chip="chip.id"
               :disabled="chip.disabled || running"
               :aria-label="chip.text"
-              :aria-pressed="chip.active"
+              :aria-pressed="chip.toggle ? chip.active : undefined"
               @click="onChipClick(chip.id)"
             >
               <AppIcon class="composer-chip-icon" :name="chip.icon" :size="14" />
@@ -645,7 +662,7 @@ function submit(): void {
                     :aria-disabled="chip.disabled"
                     :aria-haspopup="true"
                     :aria-expanded="false"
-                    :aria-pressed="chip.active"
+                    :aria-pressed="chip.toggle ? chip.active : undefined"
                     @click="onMoreChipClick(chip.id)"
                   >
                     <AppIcon class="composer-chip-icon" :name="chip.icon" :size="14" />
@@ -688,7 +705,7 @@ function submit(): void {
               :data-chip="chip.id"
               :disabled="chip.disabled || running"
               :aria-label="chip.text"
-              :aria-pressed="chip.active"
+              :aria-pressed="chip.toggle ? chip.active : undefined"
               @click="onChipClick(chip.id)"
             >
               <AppIcon class="composer-chip-icon" :name="chip.icon" :size="14" />
@@ -718,7 +735,7 @@ function submit(): void {
               class="send-button stop-button"
               type="button"
               aria-label="停止生成"
-              @click="emit('stop')"
+              @click="stop()"
             >
               <AppIcon name="stop" :size="13" />
             </button>

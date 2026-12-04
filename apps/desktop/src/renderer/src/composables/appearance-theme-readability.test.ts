@@ -38,7 +38,9 @@ const DAY_SCENE_IDS = [
   "firefly-river-day",
   "torii-path-day",
   "valley-cabin-day",
-  "sakura-stop-day"
+  "sakura-stop-day",
+  // 2026-12-01：纸白（无画的干净纸面）用户点名保留为可选项，按广场规范昼夜成对。
+  "paper-white-day"
 ];
 /**
  * 刻意例外：浅色版本来就该是深底的那几套。
@@ -62,7 +64,9 @@ const NIGHT_SCENE_IDS = [
   "firefly-river-night",
   "torii-path-night",
   "valley-cabin-night",
-  "sakura-stop-night"
+  "sakura-stop-night",
+  // 2026-12-01：纸白的夜读半边（浅色版就是近黑纸面，与「纸白 · 中性」成对）。
+  "paper-white-night"
 ];
 
 describe("广场每一条的底色亮度（不是靠眼睛估）", () => {
@@ -169,7 +173,9 @@ describe("广场的 id 是用户盘上的真身，不许改名", () => {
       "valley-cabin-day",
       "valley-cabin-night",
       "sakura-stop-day",
-      "sakura-stop-night"
+      "sakura-stop-night",
+      "paper-white-day",
+      "paper-white-night"
     ]);
   });
 });

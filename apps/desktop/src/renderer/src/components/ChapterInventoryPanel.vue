@@ -17,14 +17,12 @@ import { useLayoutStore } from "../stores/layoutStore";
 import { useWritingGoalStore } from "../stores/useWritingGoalStore";
 import { useModalFocus } from "../composables/useModalFocus";
 import AppIcon from "./AppIcon.vue";
+import PanelSkeleton from "./PanelSkeleton.vue";
 import { formatCharCount } from "../utils/char-count";
 import {
   chapterInventoryRows,
   chapterInventorySummary,
-  INVENTORY_CHANGE_NOTE,
-  INVENTORY_EMPTY_TEXT,
-  INVENTORY_GOAL_NOTE,
-  INVENTORY_NOTE
+  INVENTORY_EMPTY_TEXT
 } from "../utils/chapter-inventory";
 
 const props = defineProps<{ visible: boolean }>();
@@ -34,7 +32,9 @@ const panelRoot = ref<HTMLElement>();
 useModalFocus({
   root: panelRoot,
   close: () => emit("close"),
-  isOpen: toRef(() => props.visible)
+  isOpen: toRef(() => props.visible),
+  // 2026-12-02：打开时不把焦点交给右上角那枚关闭键（那圈焦点框看着像「被选中的错误」）。
+  initialFocus: "root"
 });
 
 const book = useBookStore();
@@ -100,7 +100,6 @@ function goSetTotalTarget(): void {
         <span v-if="inventory.loading" class="ci-reading" role="status" aria-live="polite">
           正在读改稿记录…
         </span>
-        <span v-else class="ci-readonly">只读</span>
         <button
           class="icon-btn"
           type="button"
@@ -163,14 +162,15 @@ function goSetTotalTarget(): void {
           </div>
         </template>
         <div v-else class="ci-goal-unset">
-          <span>全书目标未设——不编默认值。</span>
+          <span>全书目标未设</span>
           <button class="ci-goal-link" type="button" @click="goSetTotalTarget">
             去字数统计设定
           </button>
         </div>
       </div>
 
-      <p v-if="rows.length === 0" class="ci-empty">{{ INVENTORY_EMPTY_TEXT }}</p>
+      <PanelSkeleton v-if="inventory.loading" :lines="5" label="正在读改稿记录…" />
+      <p v-else-if="rows.length === 0" class="ci-empty">{{ INVENTORY_EMPTY_TEXT }}</p>
 
       <div v-else class="ci-list">
         <div
@@ -207,12 +207,6 @@ function goSetTotalTarget(): void {
           </span>
         </div>
       </div>
-
-      <footer class="ci-foot">
-        <p>{{ INVENTORY_NOTE }}</p>
-        <p>{{ INVENTORY_CHANGE_NOTE }}</p>
-        <p>{{ INVENTORY_GOAL_NOTE }}</p>
-      </footer>
     </div>
   </div>
 </template>
@@ -228,8 +222,17 @@ function goSetTotalTarget(): void {
   z-index: var(--z-drawer);
 }
 
+/* 打开时焦点落在面板本身（见 useModalFocus 的 initialFocus: "root"），
+   这一圈金色描边会把整张对话框框住、像报错。焦点环仍留给内部的键盘控件；
+   面板根只是键盘旅程的起点，不需要自己再画一环。 */
+.ci-panel:focus,
+.ci-panel:focus-visible {
+  outline: none;
+}
+
 .ci-panel {
-  width: 640px;
+  /* 2026-12-02 界面基准：报表类对话框走 720 档（480 / 560 / 720 三档里的最大一档）。 */
+  width: 720px;
   max-width: 92vw;
   max-height: 82vh;
   display: flex;
@@ -255,7 +258,6 @@ function goSetTotalTarget(): void {
   color: var(--text-primary, #e8e8e8);
 }
 
-.ci-readonly,
 .ci-reading {
   font-size: 0.785714rem;
   color: var(--text-tertiary, rgba(232, 232, 232, 0.45));
@@ -345,12 +347,14 @@ function goSetTotalTarget(): void {
 }
 
 .ci-goal-link {
-  padding: 2px 8px;
+  /* 2026-12-02 界面基准：按钮 36 高、13px；11px 在这一档读起来像链接。 */
+  min-height: 36px;
+  padding: 0 14px;
   border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
   border-radius: 6px;
   background: none;
   color: var(--accent, #c9a86a);
-  font-size: 0.785714rem;
+  font-size: 0.928571rem;
   cursor: pointer;
 }
 
@@ -472,20 +476,5 @@ function goSetTotalTarget(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.ci-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  padding-top: 8px;
-}
-
-.ci-foot p {
-  margin: 0;
-  font-size: 0.785714rem;
-  line-height: 1.5;
-  color: var(--text-tertiary, rgba(232, 232, 232, 0.45));
 }
 </style>

@@ -81,8 +81,8 @@ function formatTime(ts: number): string {
       aria-haspopup="dialog"
       :aria-expanded="open"
       :aria-controls="panelId"
-      aria-label="通知中心"
-      title="通知中心"
+      :aria-label="unreadCount > 0 ? `通知中心，${unreadCount} 条未读` : '通知中心'"
+      :title="unreadCount > 0 ? `通知中心，${unreadCount} 条未读` : '通知中心'"
       @click="open = !open"
     >
       <AppIcon name="bell" :size="16" />

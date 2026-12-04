@@ -21,7 +21,10 @@ async function until(check: () => boolean): Promise<void> {
   throw new Error("等不到期望状态");
 }
 
-function fakeBook(content = "正文"): { book: RecapBook; meta: () => BookMeta } {
+function fakeBook(
+  content = "正文",
+  digest?: BookDigest
+): { book: RecapBook; meta: () => BookMeta } {
   let meta: BookMeta = {
     id: "b1",
     title: "深渊之下",
@@ -29,7 +32,8 @@ function fakeBook(content = "正文"): { book: RecapBook; meta: () => BookMeta }
     stages: [{ id: "draft", name: "正文" }],
     activeStage: "draft",
     permissionMode: "full-access",
-    chapterOrder: []
+    chapterOrder: [],
+    ...(digest === undefined ? {} : { digest })
   };
   return {
     book: {
@@ -188,6 +192,27 @@ describe("createChapterRecap", () => {
     await until(() => summarize.mock.calls.length === 1);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(summarize).toHaveBeenCalledTimes(1);
+  });
+
+  it("手动接管时只跳过状态卡，章末前情摘要照旧生成（2026-12-04）", async () => {
+    const { book, meta } = fakeBook("正文", {
+      summary: "用户手写",
+      cast: "用户手写人物",
+      manual: true
+    });
+    const digestize = vi.fn(async () => ({ summary: "模型写的", cast: "模型写的人物" }));
+    createRecapQueue({ book, recap: recapOf(async () => "本章摘要", digestize) }).queue([
+      "chapters/01-开局.md"
+    ]);
+    await until(() => meta().recaps?.["chapters/01-开局.md"] === "本章摘要");
+    // 状态卡绝不能生成：这是「下一章写完把手改记忆覆盖掉」的入口。
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(digestize).not.toHaveBeenCalled();
+    expect(meta().digest).toEqual({
+      summary: "用户手写",
+      cast: "用户手写人物",
+      manual: true
+    });
   });
 
   it("上游报错或回空文本都回 null，绝不抛给调用方", async () => {

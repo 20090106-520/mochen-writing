@@ -131,6 +131,10 @@ function stubSettings(seen: unknown[]): ProviderSettings {
       seen.push("view");
       return view;
     },
+    async reload() {
+      seen.push("reload");
+      return view;
+    },
     async configFor(role: "chat" | "utility") {
       const connection = view.connections[0];
       if (connection === undefined) throw new Error("夹具里少了一条连接");

@@ -14,8 +14,8 @@
  * `color` 不是字符串就不带；它们坏了不代表整份文件不是我们的。
  */
 
-/** 故事圣经只认这三类：人物、地点、时间线（世界观/势力住在文稿树里，不在这份 JSON）。 */
-export type BibleEntryType = "character" | "location" | "timeline";
+/** 故事圣经只认这四类：人物、地点、物品、时间线（世界观/势力住在文稿树里，不在这份 JSON）。 */
+export type BibleEntryType = "character" | "location" | "item" | "timeline";
 
 /**
  * 人物关系的七种「写法」（2026-11-26 关系图）。
@@ -218,7 +218,7 @@ export function mergeBibleEntries(
   return { merged, added, skipped };
 }
 
-const ENTRY_TYPES: readonly BibleEntryType[] = ["character", "location", "timeline"];
+const ENTRY_TYPES: readonly BibleEntryType[] = ["character", "location", "item", "timeline"];
 const IMPORTANCES = ["high", "medium", "low"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

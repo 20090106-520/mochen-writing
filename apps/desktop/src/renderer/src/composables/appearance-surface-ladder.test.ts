@@ -160,6 +160,10 @@ function collectBlocks(): FoundBlock[] {
      少普查的那一条规则会因为不在表里而先让上面那条 `toEqual([])` 红。 */
   for (const path of listComponentFiles()) {
     if (!vueSource(path).includes("<style")) continue;
+    /* 外部样式表（`<style scoped src="...">`，2026-12-01 起导出对话框这么放）已经由上面
+       `styles/*.css` 那一轮按真实文件名枚举过；这里再按组件名收一次会让同一条规则记两遍，
+       「唯一命中」那条反而变成假红。约定：外置的 scoped 样式必须落在 styles/ 下。 */
+    if (/<style[^>]*\bsrc=/.test(vueSource(path))) continue;
     push(path, scopedStyleSource(path));
   }
   return out;

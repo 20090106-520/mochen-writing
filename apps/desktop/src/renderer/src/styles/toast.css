@@ -11,8 +11,8 @@
  *    与七张检查浮层那套「发丝线 + 12px 圆角 + 浮层阴影」不是一种材质——虽然进了玻璃族，
  *    形状没跟上。现在级别区分从「粗色条」改成**图标徽章**（级别色的淡底圆片），
  *    error/warning 再加一档发丝描边强调；边线与圆角与浮层家族同一档。
- * ② 多行错误（A4）：`.toast-msg` 原先一律单行截断，而全局错误兜底把整段失败理由
- *    写进通知——最需要读全的一类消息被截成一行。error / warning 放开为三行钳制。
+ * ② 多行消息（A4）：`.toast-msg` 原先一律单行截断，而全局错误兜底把整段失败理由
+ *    写进通知——最需要读全的一类消息被截成一行。现在默认两行，error / warning 三行。
  * ③ 曲线换 token（B2）：入场/出场改读 motion.css 的手感 token，不再自带一套 ease。
  */
 
@@ -26,6 +26,13 @@
   /* 6px → 8px（B5）：三枚同屏时读起来不再挤成一坨，与浮层内间距档一致。 */
   gap: 8px;
   pointer-events: none;
+}
+
+/* macOS 的 titleBarStyle="hidden" 把红绿灯画在左上 36px 条里：
+   toast 若仍钉 16px，提示会正好压住关闭/最小化，点错的代价是直接退应用。
+   Windows 的窗控在右上，不受影响。用平台属性而不是 UA 嗅探，与 left-nav 同一条。 */
+html[data-platform="darwin"] .toast-stack {
+  top: 44px;
 }
 
 .toast {
@@ -98,15 +105,20 @@
   font-weight: 500;
 }
 
+/* 默认两行钳制：单行截断会把「操作失败 + 原因」切掉一半，普通提示也常有半句说明。 */
 .toast-msg {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: 0.785714rem;
   color: var(--text-soft);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
-/* error / warning 放开为三行钳制（A4）：失败理由是最需要读全的一类消息。 */
+/* error / warning 再放开为三行钳制（A4）：失败理由是最需要读全的一类消息。 */
 .toast.is-error .toast-msg,
 .toast.is-warning .toast-msg {
   display: -webkit-box;
@@ -118,6 +130,9 @@
 
 /* 动作按钮（A3+C2 落地）：通知可以带一枚真动作。描边小钮，不抢关闭钮的主次。 */
 .toast-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   align-self: flex-start;
   margin-top: 4px;
   padding: 3px 10px;
@@ -150,19 +165,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 22px 并到 .icon-btn-sm 那一档（2026-10-11），字形仍是 10px。 */
-  width: 22px;
-  height: 22px;
+  /* 28px 方形热区，圆角对齐 6px 档（2026-11-30 从 22px 放大，点起来不再像针尖）。 */
+  width: 28px;
+  height: 28px;
   background: transparent;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   color: var(--text-faint);
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .toast-close:hover {
-  color: var(--text-soft);
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 /* 这一枚原先只有 :hover，键盘用户看不见焦点在哪。环的形状照全仓既有写法。 */

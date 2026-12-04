@@ -307,6 +307,13 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnOut
       if (deps.signal.aborted) return finishInterrupted(pendingProposals);
       const message =
         error instanceof ProviderError ? error.message : `本轮执行失败：${String(error)}`;
+      // 失败也不能把已经流到屏上的字丢了（2026-12-03）：turn-end 会把 streaming 清空，
+      // 而异常分支此前只发 error，用户眼前已显示的半截正文会随收尾一起消失。
+      // 打断分支已经有同一条做法（见下面 aborted 分支），这里照同一口径先入库再报错。
+      if (collected.reasoning !== "")
+        emitSimple({ type: "reasoning", text: collected.reasoning, interrupted: true });
+      if (collected.text !== "")
+        emitSimple({ type: "message", text: collected.text, interrupted: true });
       emitSimple({ type: "error", message });
       return finish({ status: "failed", message });
     }

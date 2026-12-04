@@ -36,9 +36,17 @@ export interface SearchResult {
    * 面板要把这一轮如实标出来——容错结果是「相似」不是「相同」，不标就是骗人。
    */
   mode: "exact" | "fuzzy";
+  /**
+   * 结果是否撞到 `SEARCH_HIT_LIMIT` 上限（2026-12-03）。
+   * true 时界面必须说「可能还有更多」——只显示 200 条却报「共 200 处」，
+   * 会让作者以为全书只有 200 处。
+   */
+  truncated: boolean;
 }
 
-const MAX_HITS = 200;
+/** 一次搜索最多带回来的命中数（界面文案与截断判定共用这一格）。 */
+export const SEARCH_HIT_LIMIT = 200;
+const MAX_HITS = SEARCH_HIT_LIMIT;
 const CONTEXT_RADIUS = 30;
 
 export const useSearchStore = defineStore("search", () => {
@@ -75,7 +83,9 @@ export const useSearchStore = defineStore("search", () => {
           lineNumber: lineIdx + 1,
           matchStart: foundAt,
           matchEnd: foundAt + queryLower.length,
-          beforeContext: beforeStart > 0 ? "…" : "" + currentLine.slice(beforeStart, foundAt),
+          // 括号必须留着：`a ? b : "" + c` 在 JS 里是 `a ? b : ("" + c)`，
+          // 命中前面有上下文时整段被吞成只剩一个省略号（2026-12-02 实测）。
+          beforeContext: (beforeStart > 0 ? "…" : "") + currentLine.slice(beforeStart, foundAt),
           matchText: currentLine.slice(foundAt, foundAt + queryLower.length),
           afterContext:
             currentLine.slice(foundAt + queryLower.length, afterEnd) +
@@ -106,7 +116,8 @@ export const useSearchStore = defineStore("search", () => {
         totalHits: 0,
         durationMs: 0,
         searchedAt: Date.now(),
-        mode: "exact"
+        mode: "exact",
+        truncated: false
       };
     }
 
@@ -158,14 +169,20 @@ export const useSearchStore = defineStore("search", () => {
       totalHits: allHits.length,
       durationMs: Math.round(performance.now() - start),
       searchedAt: Date.now(),
-      mode
+      mode,
+      // 撞到上限就可能还有没带回来的命中。恰好 200 条时也按「可能还有」提示：
+      // 不额外扫完整本来证明没有，是这条上限存在的本意（搜索要快）。
+      truncated: allHits.length >= MAX_HITS
     };
 
     lastResult.value = result;
     isSearching.value = false;
 
-    // 搜索历史（去重，最多20条）
-    const histIdx = searchHistory.value.indexOf(trimmed);
+    // 搜索历史（去重，最多20条）。去重按大小写不敏感：检索本身就不分大小写，
+    // 「Foo」与「foo」在历史里摆两条只会让人以为搜了两件事。
+    const histIdx = searchHistory.value.findIndex(
+      (item) => item.toLocaleLowerCase() === queryLower
+    );
     if (histIdx !== -1) searchHistory.value.splice(histIdx, 1);
     searchHistory.value.unshift(trimmed);
     if (searchHistory.value.length > 20) searchHistory.value.pop();

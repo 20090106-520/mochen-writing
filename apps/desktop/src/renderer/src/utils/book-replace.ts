@@ -36,6 +36,36 @@ export interface BookReplaceNotice {
   message: string;
 }
 
+/** 这一次替换后，正开着的干净稿有没有被自动重载（决定还要不要说「不会自己变」）。 */
+export interface BookReplaceNoticeOptions {
+  editorReloaded?: boolean;
+}
+
+/** 替换成功后重载活动稿所需的最小宿主（useBookStore 结构性相容）。 */
+export interface ReplaceReloadHost {
+  activeDocTab: string | null;
+  dirty: boolean;
+  conflict: { currentFingerprint: string } | null;
+  reloadActive(): Promise<void>;
+}
+
+/**
+ * 干净的活动稿在替换成功后自动重载（2026-12-03）。
+ *
+ * 脏稿绝不覆盖：那会把用户没保存的字盖掉，提示条照旧告诉他重开才看得到新正文。
+ * 干净稿没有理由还停在旧内容上——不重载的话，下一次保存必然撞 stale。
+ * 读盘失败也只退回「不重载」，不让替换结果因为这一格读不出来而变成失败。
+ */
+export async function reloadCleanActiveAfterReplace(host: ReplaceReloadHost): Promise<boolean> {
+  if (!host.activeDocTab || host.dirty || host.conflict !== null) return false;
+  try {
+    await host.reloadActive();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 把人递进来的那段文本原样放进引号里：空串有专门的读法，不写成「」这种空对空。 */
 function describe(text: string): string {
   return text === "" ? "（空）" : `「${text}」`;
@@ -50,7 +80,8 @@ const SKIPPED_SUMMARY_LIMIT = 3;
 export function bookReplaceNotice(
   result: BookReplaceResult,
   query: string,
-  replacement: string
+  replacement: string,
+  options: BookReplaceNoticeOptions = {}
 ): BookReplaceNotice {
   if (!result.ok) return { level: "error", message: result.message };
 
@@ -76,8 +107,11 @@ export function bookReplaceNotice(
       : `已把全书 ${scannedDocs} 篇里的${describe(query)}换成${describe(replacement)}：改了 ${changedDocs} 篇、共 ${replacedCount} 处。`;
 
   const tail = "每篇改前的样子都留在改稿历史里，随时能看 diff、能回滚。";
+  // 已经替用户重载过干净活动稿时，这句就不要再说了（说了反而是假话）。
   const editorNote =
-    "正开在编辑器里的篇不会自己变，需要重新打开才能看到新正文（免得盖掉你没保存的字）。";
+    options.editorReloaded === true
+      ? ""
+      : "正开在编辑器里的篇不会自己变，需要重新打开才能看到新正文（免得盖掉你没保存的字）。";
   const skipNote =
     skipped.length === 0
       ? ""

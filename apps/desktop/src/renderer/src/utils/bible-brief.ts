@@ -39,7 +39,7 @@ export interface BibleBrief {
 export const EMPTY_BIBLE_BRIEF: BibleBrief = { rows: [], count: 0, chipText: "", fullText: "" };
 
 function typeLabelOf(raw: string): string {
-  if (raw === "character" || raw === "location" || raw === "timeline") {
+  if (raw === "character" || raw === "location" || raw === "item" || raw === "timeline") {
     return BIBLE_TYPE_LABEL[raw];
   }
   return "设定";

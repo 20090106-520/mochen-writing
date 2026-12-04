@@ -70,7 +70,9 @@ describe("AgentTimeline · 助手正文真的走 markdown 渲染", () => {
     const line = /<p v-else-if="block\.kind === 'error'"[\s\S]*?<\/p>/.exec(tpl)?.[0] ?? "";
     expect(line, "错误那一行读不到").not.toBe("");
     // 纯文本插值：这一行不许走 v-html（走 v-html 的只有正文那一格）。
-    expect(line).toContain("{{ block.text }}");
+    // 2026-12-02：可见文案收敛成人话（去掉 request id），完整原文留在 title 里给悬停详情。
+    expect(line).toContain("{{ summarizeError(block.text) }}");
+    expect(line).toContain(':title="block.text"');
     expect(line).not.toContain("v-html");
     // 2026-10-23：前面挂一格时间戳——回放旧会话时，一屏失败条没有日期就等于「应用现在坏了」。
     expect(line).toContain("formatHistoryTime(block.at)");

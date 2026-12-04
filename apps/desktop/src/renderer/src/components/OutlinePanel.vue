@@ -432,14 +432,21 @@ onBeforeUnmount(() => panelScrollbar.dispose());
   align-items: center;
   gap: 8px;
   margin: 10px 12px 6px;
-  padding: 7px 10px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
-  border-radius: 8px;
+  padding: 0 10px;
+  min-height: var(--control-h-input);
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-control);
   background: var(--surface-raised, rgba(255, 255, 255, 0.03));
+  transition: border-color var(--dur-fast) var(--ease-out-soft);
+}
+
+.outline-search-wrap:hover:not(:focus-within) {
+  border-color: var(--line, rgba(255, 255, 255, 0.18));
 }
 
 .outline-search-wrap:focus-within {
   border-color: var(--accent, #4a76c4);
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--accent-soft);
 }
 
 .outline-search-icon {
@@ -453,8 +460,8 @@ onBeforeUnmount(() => panelScrollbar.dispose());
   border: none;
   outline: none;
   color: var(--text-primary, #e8e8e8);
-  font-size: 0.928571rem;
-  padding: 2px 0;
+  font-size: var(--control-font-md);
+  padding: 0;
 }
 
 .outline-search-input::placeholder {
@@ -475,12 +482,13 @@ onBeforeUnmount(() => panelScrollbar.dispose());
 }
 
 .outline-sort-btn {
-  padding: 3px 8px;
-  font-size: 0.785714rem;
+  min-height: var(--control-h-sm);
+  padding: 0 8px;
+  font-size: var(--control-font-sm);
   color: var(--text-tertiary, #777);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -502,8 +510,8 @@ onBeforeUnmount(() => panelScrollbar.dispose());
 .outline-toolbar-btn {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
   border-radius: 6px;
   background: transparent;
   color: var(--text-tertiary, #777);
@@ -532,11 +540,13 @@ onBeforeUnmount(() => panelScrollbar.dispose());
   gap: 8px;
   padding: 48px 24px;
   color: var(--text-tertiary, #777);
+  font-size: var(--control-font-lg);
+  line-height: var(--leading-body);
   text-align: center;
 }
 
 .outline-empty p {
-  font-size: 0.928571rem;
+  font-size: inherit;
   margin: 0;
 }
 

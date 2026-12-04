@@ -106,7 +106,9 @@ function onKeydown(event: KeyboardEvent): void {
         {{ tool.label }}
       </button>
       <p class="list-keys">
-        <kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>Enter</kbd> 打开 · <kbd>Esc</kbd> 关闭
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>Enter</kbd> 打开</span>
+        <span><kbd>Esc</kbd> 关闭</span>
       </p>
     </div>
   </Teleport>

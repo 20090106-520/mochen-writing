@@ -8,8 +8,9 @@ import ChapterQuota from "./ChapterQuota.vue";
 import StyleReadoutChips from "./StyleReadoutChips.vue";
 import { useBookStore, type RightPaneMode } from "../stores/useBookStore";
 import { chapterChipsOf } from "../utils/style-readout";
+import { volumeQuotaStats } from "../utils/volume-quota";
 
-defineProps<{
+const props = defineProps<{
   mode: RightPaneMode;
   characterCount: number;
   readingTimeLabel: string;
@@ -20,6 +21,24 @@ defineProps<{
 const book = useBookStore();
 /** 随草稿实时变：扫的是编辑器里这一篇的当前内容，不是盘上那份。 */
 const chips = computed(() => chapterChipsOf(book.draft));
+
+/**
+ * 分卷页脚的「本卷已写」：卷纲自己列出的章 → 书内那一篇的扫描字数。
+ * 卷纲还没列出任何章（或都还没建稿）时返回 null，页脚就不摆这一格——
+ * 一个永远显示 0 的目标输入框比不摆更误导。
+ */
+const volumeStats = computed(() => {
+  if (props.activeDoc?.kind !== "volume") return null;
+  const stats = volumeQuotaStats(book.draft, book.docs);
+  return stats.chapterCount > 0 ? stats : null;
+});
+
+/**
+ * 干净态的那句「已保存到本机」与最右边的「已保存」按钮重复（2026-12-02）。
+ * 400px 栏宽里它占 60px，把「腔调」读数挤成 40px；干净时改成只读屏可见，
+ * 宽度让给读数胶囊。有未保存修改、或有 notice 要说时照常显示。
+ */
+const quiet = computed(() => props.mode === "manuscript" && !book.dirty && !book.notice);
 </script>
 
 <template>
@@ -32,10 +51,22 @@ const chips = computed(() => chapterChipsOf(book.draft));
         :chars="characterCount"
         :rel-path="activeDoc?.relPath ?? ''"
       />
+      <ChapterQuota
+        v-else-if="activeDoc?.kind === 'volume' && volumeStats"
+        scope="volume"
+        :chars="volumeStats.chars"
+        :rel-path="activeDoc.relPath"
+      />
     </template>
     <!-- 批次 5-⑳：保存状态全栏只此一处（栏头那份已去掉，见上）。`is-dirty` 是从那边搬过来的：
          原来只有栏头那份会变色，去掉副本若不补上，「有未保存修改」就只剩字面变化、丢了告警色。 -->
-    <span class="editor-save-status" :class="{ 'is-dirty': book.dirty }">
+    <span
+      class="editor-save-status"
+      :class="{ 'is-dirty': book.dirty, 'is-quiet': quiet }"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
       {{ book.notice || stateText }}
     </span>
     <StyleReadoutChips v-if="mode === 'manuscript'" :chips="chips" />

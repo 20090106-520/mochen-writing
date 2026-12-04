@@ -28,6 +28,7 @@
 }
 
 .composer-auto-manage {
+  min-height: 24px;
   margin-left: auto;
   padding: 1px 7px;
   border: 0;

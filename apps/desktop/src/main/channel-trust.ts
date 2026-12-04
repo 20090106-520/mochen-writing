@@ -110,6 +110,7 @@ export const IPC_TRUST_LEVELS: Record<string, "public" | "self" | "sensitive"> =
   [IPC_CHANNELS.changesList]: "self",
   [IPC_CHANNELS.changesRead]: "self",
   [IPC_CHANNELS.changesDiff]: "self",
+  [IPC_CHANNELS.changesDiffPair]: "self",
   [IPC_CHANNELS.changesRestore]: "self",
   [IPC_CHANNELS.changesRetentionGet]: "self",
   [IPC_CHANNELS.changesRetentionSave]: "self",
@@ -118,6 +119,10 @@ export const IPC_TRUST_LEVELS: Record<string, "public" | "self" | "sensitive"> =
   [IPC_CHANNELS.bookBackupCreate]: "self",
   [IPC_CHANNELS.bookBackupList]: "self",
   [IPC_CHANNELS.bookBackupRestore]: "self",
+  // 整本备份导出只读当前书；从文件恢复会整书覆盖，按 sensitive 档挡在轮次之外
+  // （与 book:replace-all / import:commit 同一条理由：不能和 agent 待落盘的改动打架）。
+  [IPC_CHANNELS.bookArchiveExport]: "self",
+  [IPC_CHANNELS.bookArchiveRestore]: "sensitive",
   // —— 整书级批量改写（sensitive 档：要有书，且没有一轮 agent 正在跑） ——
   [IPC_CHANNELS.bookReplaceAll]: "sensitive",
   [IPC_CHANNELS.importCommit]: "sensitive"

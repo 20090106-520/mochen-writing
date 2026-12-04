@@ -11,6 +11,7 @@
  * 调用方传的是相对 src 的片段（如 "components/LeftSidebar.vue"）。
  */
 import { readFileSync, readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** 整份 SFC 原文，不剥注释：普查型断言（数出现次数、比对整文件字面量）用这个。 */
@@ -69,9 +70,21 @@ export function typeScriptSource(pathRelativeToRendererSrc: string): string {
  * 「规则里真的写了 padding」这条断言喂饱。
  */
 export function scopedStyleSource(componentPathRelativeToRendererSrc: string): string {
-  const body = /<style[^>]*>([\s\S]*?)<\/style>/.exec(
-    vueSource(componentPathRelativeToRendererSrc)
-  )?.[1];
+  const sfc = vueSource(componentPathRelativeToRendererSrc);
+  const match = /<style([^>]*)>([\s\S]*?)<\/style>/.exec(sfc);
+  if (match === null) {
+    throw new Error(`${componentPathRelativeToRendererSrc} 里没有 <style> 块`);
+  }
+  // `<style scoped src="../styles/x.css">`：样式搬到外部表之后，规则仍要能被守卫读到。
+  // 路径相对**组件文件**解析，和 Vue 编译器的口径一致（不是相对 renderer/src）。
+  const src = /\bsrc="([^"]+)"/.exec(match[1] ?? "")?.[1];
+  if (src !== undefined) {
+    const componentAbs = fileURLToPath(
+      new URL(`../${componentPathRelativeToRendererSrc}`, import.meta.url)
+    );
+    return stripJsComments(readFileSync(resolve(dirname(componentAbs), src), "utf8"));
+  }
+  const body = match[2];
   if (body === undefined) {
     throw new Error(`${componentPathRelativeToRendererSrc} 里没有 <style> 块`);
   }
@@ -228,6 +241,12 @@ export const MODAL_DIALOGS: readonly ModalDialogSpec[] = [
     mustPassIsOpen: false
   },
   { file: "components/ImportTxtDialog.vue", name: "导入 TXT 对话框", mustPassIsOpen: false },
+  {
+    // 拆分本章（2026-12-01）：由章节树右键菜单 v-if 挂载 ⇒ 挂载即开，不传 isOpen。
+    file: "components/ChapterSplitDialog.vue",
+    name: "拆分本章对话框",
+    mustPassIsOpen: false
+  },
   {
     // 删除作品确认条（2026-11-24）：作品库列表与项目设置面板两处入口共用的同一个模态。
     // 由父组件 v-if 挂载 ⇒ 挂载即开，不传 isOpen（与 NewBookDialog 同一支）。

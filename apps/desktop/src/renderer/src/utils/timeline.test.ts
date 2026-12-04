@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AgentEvent, ProposalStatus } from "@mochen/contracts";
 import {
+  buildTailBlocks,
   buildTimeline,
   cardTurnLabel,
   replayProposalStatuses,
@@ -374,6 +375,14 @@ describe("buildTimeline", () => {
     ]);
     // 纯空白的正文残字也不成块：上面那条只钉住了 reasoning 侧的空串判定，message 侧要单独钉。
     expect(buildTimeline([], { reasoning: "", message: "  " })).toEqual([]);
+  });
+
+  it("流式尾巴单独建块：只认非空，顺序思考在前正文在后", () => {
+    expect(buildTailBlocks({ reasoning: "  ", message: "" })).toEqual([]);
+    expect(buildTailBlocks({ reasoning: "在想", message: "正在写" })).toEqual([
+      { kind: "thinking", id: "tail-thinking", text: "在想", streaming: true, interrupted: false },
+      { kind: "message", id: "tail-message", text: "正在写", streaming: true, interrupted: false }
+    ]);
   });
 
   it("块 id 不重复：v-for 的 key 撞车就是渲染错位", () => {

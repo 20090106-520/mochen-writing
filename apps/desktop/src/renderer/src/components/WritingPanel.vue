@@ -43,6 +43,17 @@ import {
   type EditorMeasure
 } from "../utils/editor-measure-preference";
 import {
+  editorIndentOptions,
+  editorParagraphGapOptions,
+  loadEditorIndent,
+  loadEditorParagraphGap,
+  editorTypographyPreferenceStorage,
+  saveEditorIndent,
+  saveEditorParagraphGap,
+  type EditorIndent,
+  type EditorParagraphGap
+} from "../utils/editor-typography-preference";
+import {
   autoBehaviorOptions,
   autoBehaviorPreferenceStorage,
   loadAutoSwitch,
@@ -106,6 +117,54 @@ function chooseMeasure(value: EditorMeasure): void {
 }
 
 /**
+ * 正文排版（2026-12-04）：首行缩进与段间距。只作用于读稿面（预览 / 分栏 / 浏览态正文），
+ * 编辑面的 `<textarea>` 做不到「每段各缩一次」——理由见 editor-typography-preference 顶部。
+ */
+const indentOptions = editorIndentOptions();
+const gapOptions = editorParagraphGapOptions();
+const currentIndent = ref<EditorIndent>(loadEditorIndent(editorTypographyPreferenceStorage()));
+const currentGap = ref<EditorParagraphGap>(
+  loadEditorParagraphGap(editorTypographyPreferenceStorage())
+);
+
+function chooseIndent(value: EditorIndent): void {
+  const storage = editorTypographyPreferenceStorage();
+  if (storage !== null) saveEditorIndent(storage, value);
+  currentIndent.value = value;
+}
+
+function chooseGap(value: EditorParagraphGap): void {
+  const storage = editorTypographyPreferenceStorage();
+  if (storage !== null) saveEditorParagraphGap(storage, value);
+  currentGap.value = value;
+}
+
+/**
+ * 正文预览（2026-12-03）。
+ *
+ * 【病灶】行距/字号/列宽三档改完要「回正文才看得到」——设置页里没有任何即时反馈，
+ * 用户只能来回切两次才知道 1.75 和 1.95 差在哪。
+ *
+ * 【判据】预览与真正文读**同一组变量名**（`--editor-leading` / `--editor-font-size` /
+ * `--editor-measure`，DocumentPane 挂在正文宿主上的就是它们），值也从同一份档位 ref 来；
+ * 于是「预览里看着舒服」与「正文里就是这样」不会各说各话。字体不走变量，直接吃全局
+ * `--editor-font`（外观页那一档写进主题的就是它）。
+ */
+const previewMeasureLabel = computed(
+  () => measureOptions.find((option) => option.value === currentMeasure.value)?.label ?? "满宽"
+);
+const previewGapLabel = computed(
+  () => gapOptions.find((option) => option.value === currentGap.value)?.label ?? "默认"
+);
+const previewVars = computed(() => ({
+  "--editor-leading": String(currentLeading.value),
+  "--editor-font-size": `${currentSize.value}px`,
+  "--editor-measure": String(currentMeasure.value),
+  "--editor-indent": String(currentIndent.value),
+  "--editor-paragraph-gap": String(currentGap.value)
+}));
+
+/**
  * 「自动行为」两枚开关。id / 文案 / 关掉之后的后果全在 auto-behavior-preference 那张表里，
  * 面板只渲染，不抄第二份；改一格就写回那枚 key。
  */
@@ -155,6 +214,31 @@ async function chooseMb(mb: number): Promise<void> {
 </script>
 
 <template>
+  <!-- 正文预览（2026-12-03）：粘在内容区顶部，滚到下面任一档时它还看得见。
+       三档都改这块样例，改完不用回正文就能判断「这行距是不是我要的」。 -->
+  <section class="settings-group writing-preview-group">
+    <div class="settings-card writing-preview-card" :style="previewVars">
+      <div class="writing-preview-head">
+        <span class="settings-item-text">
+          <strong>正文预览</strong>
+          <small>随下面三档实时变化；正文字体跟「外观」页那一档走。</small>
+        </span>
+        <span class="writing-preview-readout"
+          >{{ currentSize }}px · 行距 {{ currentLeading }} · {{ previewMeasureLabel }} · 段距
+          {{ previewGapLabel }}</span
+        >
+      </div>
+      <div class="writing-preview-prose">
+        <p>
+          夜色压在城墙的缺口上。他把火把换了一只手，掌心还留着刚才那一下的烫。远处的风掠过瓦檐，像有人在屋顶上轻轻走过。
+        </p>
+        <p>
+          他数到第七声才停下。巷子尽头没有灯，只有一扇半掩的门，门缝里漏出的光是冷的——像雪落在铁上。
+        </p>
+      </div>
+    </div>
+  </section>
+
   <section class="settings-group">
     <h2 class="settings-group-title">自动保存</h2>
     <div class="agent-mode-grid" role="group" aria-label="自动保存静默窗">
@@ -176,7 +260,7 @@ async function chooseMb(mb: number): Promise<void> {
     </div>
     <p class="settings-group-note">
       停手满这一档时间就自动存一次；每次键入都会重置计时。改完从下一次键入起生效，
-      已在路上的那一次保存照旧。关了之后只有手动保存（保存按钮 / Ctrl S）会落盘。
+      已在路上的那一次保存照旧。关了之后只有手动保存（保存按钮或快捷键里的保存键）会落盘。
     </p>
   </section>
 
@@ -251,6 +335,55 @@ async function chooseMb(mb: number): Promise<void> {
     <p class="settings-group-note">
       只收窄文稿正文那一列（一行铺多少字），标题、对话与界面宽度不动；查找高亮与正文同宽，
       不会错行。分栏模式下左栏比这一档还窄时看不出变化。
+    </p>
+  </section>
+
+  <section class="settings-group">
+    <h2 class="settings-group-title">段首缩进</h2>
+    <div class="agent-mode-grid" role="group" aria-label="段首缩进">
+      <button
+        v-for="option in indentOptions"
+        :key="option.value"
+        class="agent-mode-card"
+        :class="{ 'is-active': currentIndent === option.value }"
+        type="button"
+        :aria-pressed="currentIndent === option.value"
+        @click="chooseIndent(option.value)"
+      >
+        <span class="agent-mode-head">
+          <strong>{{ option.label }}</strong>
+          <AppIcon v-if="currentIndent === option.value" name="check" :size="15" />
+        </span>
+        <small>{{ option.note }}</small>
+      </button>
+    </div>
+    <p class="settings-group-note">
+      只作用于读稿面（预览、分栏右栏、浏览态正文）；编辑框是纯文本，CSS
+      没法逐段缩进，正文输入不受影响。
+    </p>
+  </section>
+
+  <section class="settings-group">
+    <h2 class="settings-group-title">段间距</h2>
+    <div class="agent-mode-grid" role="group" aria-label="段间距">
+      <button
+        v-for="option in gapOptions"
+        :key="option.value"
+        class="agent-mode-card"
+        :class="{ 'is-active': currentGap === option.value }"
+        type="button"
+        :aria-pressed="currentGap === option.value"
+        @click="chooseGap(option.value)"
+      >
+        <span class="agent-mode-head">
+          <strong>{{ option.label }}</strong>
+          <AppIcon v-if="currentGap === option.value" name="check" :size="15" />
+        </span>
+        <small>{{ option.note }}</small>
+      </button>
+    </div>
+    <p class="settings-group-note">
+      同样只改读稿面的段与段之间；一行之内的行距在上面那一档。上面的预览会跟着这两档一起变。
     </p>
   </section>
 

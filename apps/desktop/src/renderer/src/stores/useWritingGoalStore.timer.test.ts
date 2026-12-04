@@ -97,6 +97,17 @@ describe("useWritingGoalStore · 活动驱动的写作时长（恒 0 的两枚�
     expect(store.sessions).toEqual([]);
   });
 
+  it("没有基准的首次保存不记整篇：打开旧章敲一个字，不会把整章算成今天写的", () => {
+    const store = useWritingGoalStore();
+    store.updateGoal({ dailyWordTarget: 1000 });
+    // 旧实现：undefined 被当空串 ⇒ 这一句直接记 6 字。
+    store.recordWriting(P, "一整章旧稿");
+    expect(store.todayProgress.wordsWritten).toBe(0);
+    // 有基准之后才按净增记：只多了一个字。
+    store.recordWriting(P, "一整章旧稿改", "一整章旧稿");
+    expect(store.todayProgress.wordsWritten).toBe(1);
+  });
+
   it("字数与时长合起来把平均速度算成真的：100 字 / 1 分钟 ⇒ 100 字/分钟", () => {
     const store = useWritingGoalStore();
     store.recordWriting(P, "一".repeat(100), "");

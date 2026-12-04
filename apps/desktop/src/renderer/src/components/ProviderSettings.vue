@@ -22,6 +22,31 @@ const editingModel = ref("");
 /** ⋯ 菜单开在哪张模型卡上（null = 全关）。点卡片外自动收起。 */
 const menuFor = ref<string | null>(null);
 
+/**
+ * 破坏性操作的二次确认（2026-12-03）。
+ * 病灶：删连接（连带清掉密钥与其下所有模型）、删模型原先都是一点就执行，
+ * 而「删除作品」有确认条——同一屏里两种安全等级。判据：先摆后果，再给「取消 / 确认」两步。
+ */
+interface PendingDelete {
+  kind: "connection" | "profile";
+  id: string;
+  label: string;
+}
+const pendingDelete = ref<PendingDelete | null>(null);
+const deleting = ref(false);
+const pendingTitle = computed(() => {
+  const pending = pendingDelete.value;
+  if (pending === null) return "";
+  return pending.kind === "connection"
+    ? `删除连接「${pending.label}」？`
+    : `删除模型「${pending.label}」？`;
+});
+const pendingNote = computed(() =>
+  pendingDelete.value?.kind === "connection"
+    ? "地址、密钥与它名下的模型会一起消失；密钥不保留，重加要重新填。"
+    : "只从名单里移除，随时可以在原来的连接下重新加回来。"
+);
+
 interface ConnectionGroup {
   connection: ProviderConnectionView;
   profiles: ProviderProfileView[];
@@ -63,14 +88,35 @@ function openEdit(profile: ProviderProfileView): void {
   dialogMode.value = profile.connectionId;
 }
 
-async function removeProfile(profile: ProviderProfileView): Promise<void> {
+function askRemoveProfile(profile: ProviderProfileView): void {
   menuFor.value = null;
-  await provider.removeProfile(profile.id);
+  pendingDelete.value = { kind: "profile", id: profile.id, label: profile.model };
 }
 
-async function removeConnection(connectionId: string): Promise<void> {
+function askRemoveConnection(connection: ProviderConnectionView): void {
   menuFor.value = null;
-  await provider.removeConnection(connectionId);
+  pendingDelete.value = { kind: "connection", id: connection.id, label: connection.label };
+}
+
+/** 这张连接卡里有没有待确认的删除（连接本身或它名下的某条模型）。 */
+function pendingDeleteIn(group: ConnectionGroup): boolean {
+  const pending = pendingDelete.value;
+  if (pending === null) return false;
+  if (pending.kind === "connection") return pending.id === group.connection.id;
+  return group.profiles.some((profile) => profile.id === pending.id);
+}
+
+async function confirmDelete(): Promise<void> {
+  const pending = pendingDelete.value;
+  if (pending === null || deleting.value) return;
+  deleting.value = true;
+  try {
+    if (pending.kind === "connection") await provider.removeConnection(pending.id);
+    else await provider.removeProfile(pending.id);
+  } finally {
+    deleting.value = false;
+    pendingDelete.value = null;
+  }
 }
 
 function toggle(profile: ProviderProfileView): void {
@@ -94,13 +140,15 @@ function onDocClick(event: MouseEvent): void {
   menuFor.value = null;
 }
 
-onMounted(() => {
+onMounted(async () => {
   document.addEventListener("click", onDocClick);
-  void provider.refresh();
-  // 打开面板就把每条连接体检一次：用户最想知道的正是「现在能不能用」。
-  for (const connection of provider.view?.connections ?? []) {
-    void provider.verifyConnection(connection.id);
-  }
+  // 先等视图回来再决定体检谁：原来「refresh() 之后立刻遍历 view」遍历的是上一份视图，
+  // refresh 还没落地时它可能一条连接都没有——于是打开面板时体检要么没发、要么发旧的那批。
+  await provider.refresh();
+  // 只体检启用中那条连接（2026-12-04）：打开设置就按连接数发一串体检请求，连接多时像扫号，
+  // 而且用户此刻真正关心的只有「现在用的这条能不能用」；其余卡片上的体检按钮照旧可点。
+  const active = provider.view?.profiles.find((profile) => profile.enabled);
+  if (active !== undefined) void provider.verifyConnection(active.connectionId);
 });
 onUnmounted(() => {
   document.removeEventListener("click", onDocClick);
@@ -187,7 +235,7 @@ onUnmounted(() => {
               class="icon-button"
               type="button"
               :aria-label="`删除 ${group.connection.label} 这条连接`"
-              @click="removeConnection(group.connection.id)"
+              @click="askRemoveConnection(group.connection)"
             >
               <AppIcon name="trash" :size="16" />
             </button>
@@ -250,7 +298,7 @@ onUnmounted(() => {
             </div>
             <div v-if="menuFor === profile.id" class="provider-profile-menu" role="menu">
               <button type="button" role="menuitem" @click="openEdit(profile)">编辑连接</button>
-              <button type="button" role="menuitem" @click="removeProfile(profile)">
+              <button type="button" role="menuitem" @click="askRemoveProfile(profile)">
                 删除模型
               </button>
             </div>
@@ -259,6 +307,31 @@ onUnmounted(() => {
         <p v-else class="provider-profile-empty">
           这条连接下还没有模型。点右上角「添加模型」，选回这家供应商加一个。
         </p>
+        <!-- 二次确认条落在这张卡里（2026-12-03）：删连接与删模型都先说后果，再给两步。 -->
+        <div v-if="pendingDeleteIn(group)" class="settings-item settings-confirm-row" role="alert">
+          <span class="settings-item-text">
+            <strong>{{ pendingTitle }}</strong>
+            <small>{{ pendingNote }}</small>
+          </span>
+          <div class="settings-confirm-actions">
+            <button
+              class="dialog-secondary-button"
+              type="button"
+              :disabled="deleting"
+              @click="pendingDelete = null"
+            >
+              取消
+            </button>
+            <button
+              class="dialog-primary-button is-danger"
+              type="button"
+              :disabled="deleting"
+              @click="confirmDelete"
+            >
+              {{ deleting ? "正在删除…" : "确认删除" }}
+            </button>
+          </div>
+        </div>
       </li>
     </ul>
     <p v-else class="provider-profile-empty">

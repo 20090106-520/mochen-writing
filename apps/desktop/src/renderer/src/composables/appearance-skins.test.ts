@@ -83,8 +83,10 @@ describe("皮肤表 · 形状", () => {
      数字继续钉死——加一套就红一次，逼人回来看下面那条入场判据还成不成立，
      并且**顺手把素材守卫那份也认一遍**：新加的每一档都得有真文件在盘上
      （appearance-skin-assets.test.ts），不是把名字加进枚举就算有了画。 */
-  it("十六条皮肤，id 与名字都不重", () => {
-    expect(appearanceSkins).toHaveLength(16);
+  it("十八条皮肤，id 与名字都不重", () => {
+    // 2026-12-01：「纸白 · 中性」作为可选项加进来，按广场规范昼夜成对（day + night），
+    // 总数 16→18（出厂仍是 xi-day，不动）。
+    expect(appearanceSkins).toHaveLength(18);
     const ids = appearanceSkins.map((one) => one.id);
     const labels = appearanceSkins.map((one) => one.label);
     expect(new Set(ids).size).toBe(ids.length);
@@ -103,15 +105,16 @@ describe("皮肤表 · 形状", () => {
    *
    * ⇒ 判据单独钉一遍。它一红，就是在往广场里放没画的东西。
    */
-  it("带画是广场的入场条件；唯一例外是原生「澄光」两套（2026-11-20 用户裁定）", () => {
+  it("带画是广场的入场条件；唯一例外是原生系列（澄光 + 纸白，用户裁定）", () => {
     /* 【例外的边界由这条钉死】用户裁定「把屎背景去掉、液态玻璃加上去」：
-       原生澄光（xi-day / xi-night）走干净纸面 + 液态玻璃，不压整窗插画。
-       例外**只有这两套**——第三套无画皮出现时下面这条立刻红，
+       原生澄光（xi-day / xi-night）走干净纸面 + 液态玻璃，不压整窗插画；
+       2026-12-01 用户又点名保留「纸白 · 中性 / 夜读」，同属原生、同样无画。
+       例外**只有这两个系列**——第三族无画皮出现时下面这条立刻红，
        「例外」不会悄悄扩张成新的素面族（那正是上面那段历史里用户两次否掉的东西）。 */
     expect(
       appearanceSkins.filter((skin) => skin.origin === NATIVE_SKIN_ORIGIN).map((skin) => skin.id),
-      "原生无画皮只能有澄光昼夜两套，多一套就是素面族复活"
-    ).toEqual(["xi-day", "xi-night"]);
+      "原生无画皮只能有澄光与纸白两个系列，多一族就是素面族复活"
+    ).toEqual(["xi-day", "xi-night", "paper-white-day", "paper-white-night"]);
     for (const skin of appearanceSkins) {
       if (skin.origin === NATIVE_SKIN_ORIGIN) {
         expect(skin.art, `${skin.id} 是原生澄光：干净纸面，不压整窗插画`).toBe("none");
@@ -421,7 +424,7 @@ describe("上游层档名 · 现在只为「老 JSON 解析得动」而存在", 
       "subtle"
     ]);
     // 三个「曾经没有皮肤在用」的档（none/regions/round-none）现在各有归宿；
-    // aurora 仍是出厂那套的背景层 —— 回落点不许换套（换套会让盘上老用户看到的与这里不符）。
+    // 2026-12-01：用户点名保留「纸白 · 中性」为可选项，第三套无画皮由他本人开口，不算悄悄扩张。
     expect(defaultAppearanceSkin.backdrop).toBe("aurora");
   });
 });

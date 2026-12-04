@@ -128,22 +128,24 @@ describe("关于页 · 标签 + 说明两栏左对齐", () => {
    顺带把它从 deepwrite 时期的旧口径（`--border` / `--bg-secondary` / 6px 圆角 /
    写死的 `#fff` / `0.15s ease`）换成与全仓同一套令牌。
    */
-describe("写作目标 · 三组装进卡片，控件回同一套令牌", () => {
+describe("写作目标 · 四组装进卡片，控件回同一套令牌", () => {
   const GOAL = readFileSync(path.join(__dirname, "WritingGoalSettingsPanel.vue"), "utf8");
   const GOAL_CSS = scopedStyleSource("components/WritingGoalSettingsPanel.vue");
   const markup = GOAL.slice(GOAL.indexOf("<template>"), GOAL.lastIndexOf("</template>"));
 
-  it("三组各套一张 settings-card（开关 / 字数 / 时长）", () => {
-    expect(markup.split('class="settings-card').length - 1).toBe(3);
+  it("四组各套一张 settings-card（开关 / 每日字数 / 每日时长 / 全书字数）", () => {
+    expect(markup.split('class="settings-card').length - 1).toBe(4);
   });
 
   it("开关行内缩 14px 18px，与 settings-item 那一族同一条竖线", () => {
     expect(ruleBlock(GOAL_CSS, ".goal-toggle-row")).toContain("padding: 14px 18px");
   });
 
-  it("预设钮圆角 8、面用 --surface-raised、线用 --line-soft（不再是 6px 的旧口径）", () => {
+  it("预设钮圆角走控件档、面用 --surface-raised、线用 --line-soft（不再是 6px 的旧口径）", () => {
     const btn = ruleBlock(GOAL_CSS, ".goal-preset-btn");
-    expect(btn).toContain("border-radius: 8px");
+    // 批次 B（2026-12-02）：圆角从写死 8px 改成 --radius-control，
+    // 默认皮肤仍是 8px，换「直角」皮肤时这一枚才跟着变（与其它按钮同一条口径）。
+    expect(btn).toContain("border-radius: var(--radius-control)");
     expect(btn).toContain("background: var(--surface-raised)");
     expect(btn).toContain("border: 1px solid var(--line-soft)");
     expect(btn, "又回到 --border / --bg-secondary 那套旧令牌了").not.toContain("var(--border)");

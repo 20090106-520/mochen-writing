@@ -1,0 +1,158 @@
+/* 导出排版预览：纸张分页的外观。只用既有 token，不引入新的配色与字号档。 */
+.layout-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.layout-preview-meta {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+  line-height: 1.5;
+}
+.layout-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-main);
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+}
+.layout-toc {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 168px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  scrollbar-width: thin;
+}
+.layout-toc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: 0 0;
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 0.12s) var(--ease-out-soft, ease),
+    color var(--dur-fast, 0.12s) var(--ease-out-soft, ease);
+}
+.layout-toc-row:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.layout-toc-title.is-volume {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.layout-toc-page {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.layout-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.layout-page {
+  padding: 18px 20px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+.layout-page.is-cover {
+  padding-top: 48px;
+  padding-bottom: 48px;
+  text-align: center;
+}
+.layout-page-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+}
+.layout-page-toc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.layout-toc-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+}
+.layout-toc-line.is-volume {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.layout-h1 {
+  margin: 18px 0 10px;
+  font-size: 1.285714rem;
+  font-weight: 650;
+  text-align: center;
+}
+.layout-h2 {
+  margin: 0 0 12px;
+  font-size: 1.142857rem;
+  font-weight: 620;
+}
+.layout-h3 {
+  margin: 14px 0 8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.layout-p {
+  margin: 0 0 10px;
+  font-size: 0.857143rem;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+.layout-quote {
+  margin: 0 0 10px;
+  padding: 4px 12px;
+  border-left: 3px solid var(--line-soft);
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+.layout-li {
+  margin: 0 0 6px;
+  padding-left: 14px;
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+  line-height: 1.8;
+}
+.layout-code {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--surface-main);
+  color: var(--text-secondary);
+  font-size: 0.785714rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.layout-divider {
+  margin: 12px 0;
+  border: none;
+  border-top: 1px solid var(--line-soft);
+}

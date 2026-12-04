@@ -5,7 +5,7 @@
      草稿 / 档位 / 远程目录名——服务器地址与盘上落点都由主进程按当前书的 meta.id 拼。
      卡片外壳是 settings-page.css 的 settings-card。 -->
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import type {
   WebdavConfigSnapshot,
   WebdavListResult,
@@ -13,6 +13,10 @@ import type {
   WebdavPushResult,
   WebdavVerifyResult
 } from "@mochen/contracts";
+import { useSettingsDraftStore } from "../stores/useSettingsDraftStore";
+
+/** 会话草稿：切分类会卸载本面板，地址/用户名/密码不能跟着一起消失。 */
+const draftStore = useSettingsDraftStore();
 
 /** 配置快照；null = 还没读回（首次加载）。 */
 const snapshot = ref<WebdavConfigSnapshot | null>(null);
@@ -33,13 +37,45 @@ const pullResult = ref<WebdavPullResult | null>(null);
 /** save 的回执（一句人话）；null = 没有新的。 */
 const saveReceipt = ref<string | null>(null);
 const busy = ref(false);
+/** 「清除密码」的二次确认条开着吗（2026-12-03：与删连接/删模型同一套规矩）。 */
+const confirmClear = ref(false);
 
 async function loadConfig(): Promise<void> {
   snapshot.value = await window.mochen.webdavConfigGet();
+  const saved = draftStore.webdav;
+  if (saved !== null) {
+    // 上次切分类前没存的草稿原样还回来（含密码；它只在内存里，从不落盘）。
+    urlDraft.value = saved.url;
+    usernameDraft.value = saved.username;
+    passwordDraft.value = saved.password;
+    return;
+  }
   urlDraft.value = snapshot.value.url;
   usernameDraft.value = snapshot.value.username;
   passwordDraft.value = "";
 }
+
+/**
+ * 三格草稿随键入进会话 store（2026-12-03）。
+ * 与盘上那份完全一致时清掉草稿——「没动过」不该在切页回来后被当成「上次没存」。
+ */
+watch([urlDraft, usernameDraft, passwordDraft], () => {
+  const saved = snapshot.value;
+  const sameAsSaved =
+    saved !== null &&
+    urlDraft.value === saved.url &&
+    usernameDraft.value === saved.username &&
+    passwordDraft.value === "";
+  if (sameAsSaved) {
+    draftStore.clearWebdav();
+    return;
+  }
+  draftStore.setWebdav({
+    url: urlDraft.value,
+    username: usernameDraft.value,
+    password: passwordDraft.value
+  });
+});
 
 async function save(): Promise<void> {
   busy.value = true;
@@ -57,6 +93,7 @@ async function save(): Promise<void> {
           };
     snapshot.value = await window.mochen.webdavConfigSave(input);
     passwordDraft.value = "";
+    draftStore.clearWebdav();
     saveReceipt.value = "已保存。";
   } finally {
     busy.value = false;
@@ -73,7 +110,9 @@ async function clearPassword(): Promise<void> {
       password: ""
     });
     passwordDraft.value = "";
+    draftStore.clearWebdav();
     saveReceipt.value = "已清除密码。";
+    confirmClear.value = false;
   } finally {
     busy.value = false;
   }
@@ -186,10 +225,36 @@ onMounted(loadConfig);
           class="dialog-secondary-button"
           type="button"
           :disabled="busy"
-          @click="clearPassword"
+          @click="confirmClear = true"
         >
           清除密码
         </button>
+      </div>
+      <!-- 清除密码是破坏性操作（2026-12-03）：原先一点就清。与删连接/删模型同一套规矩——
+           先说清后果（推 / 拉要重新输密码），再给「取消 / 确认」两步。 -->
+      <div v-if="confirmClear" class="settings-item settings-confirm-row" role="alert">
+        <span class="settings-item-text">
+          <strong>确认清除已存的密码？</strong>
+          <small>密码会从这台机器上清掉，之后推 / 拉都要重新输入；地址与用户名保留。</small>
+        </span>
+        <div class="settings-confirm-actions">
+          <button
+            class="dialog-secondary-button"
+            type="button"
+            :disabled="busy"
+            @click="confirmClear = false"
+          >
+            取消
+          </button>
+          <button
+            class="dialog-primary-button is-danger"
+            type="button"
+            :disabled="busy"
+            @click="clearPassword"
+          >
+            {{ busy ? "处理中…" : "确认清除" }}
+          </button>
+        </div>
       </div>
       <p v-if="saveReceipt !== null" class="webdav-receipt">{{ saveReceipt }}</p>
     </div>

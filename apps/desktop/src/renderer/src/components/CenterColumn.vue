@@ -21,6 +21,7 @@ import ModelSelect from "./ModelSelect.vue";
 import BookWorkbench from "./BookWorkbench.vue";
 import ChapterChatEmpty from "./ChapterChatEmpty.vue";
 import CenterHeaderActions from "./CenterHeaderActions.vue";
+import ConversationLocator from "./ConversationLocator.vue";
 import {
   cardTurnLabel,
   orphanErrorText,
@@ -597,6 +598,7 @@ onBeforeUnmount(() => {
             :tail="tail"
             :running="running"
             :emotion="assistantFace"
+            :agent-label="agentLabel"
             @prefill="onPrefillFromTimeline"
           />
 
@@ -678,7 +680,7 @@ onBeforeUnmount(() => {
           <AutoCheckupCard :thread-key="threadKey" />
         </div>
       </div>
-
+      <ConversationLocator :items="items" />
       <!-- 松手之后才会出现（`unseenBelow`）：下面在长东西，给一枚回去的钮。
            它挂在 scroll-shell 上、不跟着滚——挂在滚动容器里的话，滚上去之后它自己也滚没了。 -->
       <button v-if="unseenBelow" class="scroll-to-bottom" type="button" @click="jumpToBottom">

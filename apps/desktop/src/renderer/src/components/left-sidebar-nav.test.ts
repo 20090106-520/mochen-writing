@@ -40,6 +40,11 @@ describe("LeftSidebar · 主操作各调一个真身（F-C，§2.7）", () => {
     expect(template).not.toContain("模型配置");
   });
 
+  it("章节右键菜单调真身 chapterMenu.open（2026-12-02：openContextMenu 从未存在）", () => {
+    expect(template).toContain("chapterMenu.open($event, node, section.id)");
+    expect(template).not.toContain("openContextMenu(");
+  });
+
   it("子项 data-nav-id 语义化 + 文案诚实：模板只调 helper", () => {
     // 「写作」组（AI 写作 / 章节编辑器）2026-10-23 已删；同一天「审核检查」组也迁成内置技能，
     // 所以左栏不再有「缺章去开一章」这条引导（needChapterState 已删）。下面几条通用约束仍成立。

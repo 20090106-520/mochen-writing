@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useBookStore } from "./useBookStore";
+import { onDocWritten, type DocWrittenEvent } from "../utils/doc-write-bus";
 import {
   createBookApi,
   DRAFT_A,
@@ -201,6 +202,23 @@ describe("P0-3：关标签不再静默丢草稿", () => {
     expect(store.docTabs).toEqual([DRAFT_A]);
   });
 
+  it("关标签的兜底落盘也广播「写成了」：这一次字数不再漏记（2026-12-03）", async () => {
+    const events: DocWrittenEvent[] = [];
+    const off = onDocWritten((event) => events.push(event));
+    try {
+      const store = await openedStore();
+      store.onEdit("关标签前写的字\n");
+
+      await store.closeTab(DRAFT_A);
+
+      expect(events).toEqual([
+        { relPath: DRAFT_A, content: "关标签前写的字\n", fingerprint: "fp-next" }
+      ]);
+    } finally {
+      off();
+    }
+  });
+
   it("关标签落盘成功后：这一格的存档作废，重开时按盘上真身重读（不吃旧存档）", async () => {
     const store = await openedStore();
     store.onEdit("落盘的字\n");
@@ -226,6 +244,26 @@ describe("P0-6：退出前的落盘兜底", () => {
     expect(result.ok).toBe(true);
     expect(fx.writeDoc.mock.calls.map((c) => c[0])).toEqual([DRAFT_A, DRAFT_B]);
     expect(store.dirty).toBe(false);
+  });
+
+  it("退出兜底逐篇写盘也逐篇广播：两篇各一条，内容与归属都不串", async () => {
+    const events: DocWrittenEvent[] = [];
+    const off = onDocWritten((event) => events.push(event));
+    try {
+      const store = await openedStore();
+      store.onEdit("甲篇的字\n");
+      await store.openDocTab(DRAFT_B);
+      store.onEdit("乙篇的字\n");
+
+      await store.flushAllForQuit();
+
+      expect(events).toEqual([
+        { relPath: DRAFT_A, content: "甲篇的字\n", fingerprint: "fp-next" },
+        { relPath: DRAFT_B, content: "乙篇的字\n", fingerprint: "fp-next" }
+      ]);
+    } finally {
+      off();
+    }
   });
 
   it("有一篇落不下去：点名是哪一篇、为什么，其余的照旧救回来", async () => {

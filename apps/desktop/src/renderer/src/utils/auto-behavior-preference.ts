@@ -127,7 +127,7 @@ export function autoSaveBehavior(): AutoSaveBehaviorEntry {
   return {
     id: "autoSave",
     label: "自动保存",
-    note: "停手满一档时间就自动存一次；关这一档只剩手动保存（保存按钮 / Ctrl S）。",
+    note: "停手满一档时间就自动存一次；关这一档只剩手动保存（保存按钮或快捷键里的保存键）。",
     control: "autosave-delay",
     options: autosaveOptions(),
     defaultDelay: AUTOSAVE_DEFAULT_DELAY_MS

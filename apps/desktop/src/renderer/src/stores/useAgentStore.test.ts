@@ -293,6 +293,16 @@ describe("useAgentStore", () => {
     expect(await store().stop()).toBe(false);
   });
 
+  it("主进程说这一轮已经结束：stop 返回 false 并给出一句反馈", async () => {
+    await openChapter();
+    store().startListening();
+    push({ type: "turn-start", turnId: "t9", threadKey: CH });
+    interruptTurn.mockResolvedValueOnce(false);
+
+    expect(await store().stop()).toBe(false);
+    expect(store().notice).toContain("这一轮已经结束");
+  });
+
   it("tick 按最早开跑的线程计时；没有线程在跑就归零", async () => {
     store().startListening();
     push({ type: "turn-start", turnId: "t1", threadKey: CH });

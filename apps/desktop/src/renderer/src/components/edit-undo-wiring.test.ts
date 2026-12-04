@@ -27,6 +27,7 @@ const panelScript = scriptSource("components/FindReplacePanel.vue");
 const panelTemplate = templateSource("components/FindReplacePanel.vue");
 const panelCss = scopedStyleSource("components/FindReplacePanel.vue");
 const composable = typeScriptSource("composables/useEditUndo.ts");
+const snippetComposable = typeScriptSource("composables/useSnippetToolbar.ts");
 
 /** 取某个函数体的那段源码（从这里到文件末尾的粗切；本文件里用它钉调用顺序）。 */
 function paneFnBody(name: string): string {
@@ -102,9 +103,13 @@ describe("③ 组合态与接手条件的唯一真身在 composable，不散进 
 });
 
 describe("④ 片段插入接的是同一条通路（同类缺口：整篇赋值清掉原生撤销栈）", () => {
-  it("useSnippetToolbar 拿到第二枚实参，且那枚实参调的就是同一份 commitWithUndo", () => {
-    expect(paneScript).toContain("useSnippetToolbar(editorEl,");
-    expect(paneScript).toContain('commitWithUndo(nextText, "snippet", 1, caret)');
+  it("useSnippetToolbar 拿到第二枚实参，且那枚实参就是同一份 commitWithUndo", () => {
+    expect(paneScript).toContain("useSnippetToolbar(editorEl, commitWithUndo)");
+    // 2026-12-02：kind 改由 composable 决定（片段 / 排版），但写的仍是同一条通路。
+    expect(snippetComposable).toContain('commit(next.value, "snippet", 1, {');
+    expect(snippetComposable).toContain('commit(result.value, "typeset", 1, {');
+    // 2026-12-02：数字转中文也走同一条通路，处数由纯函数算好后一起进快照。
+    expect(snippetComposable).toContain('commit(result.value, "number", result.count, {');
   });
 
   it("先 useEditUndo 再 useSnippetToolbar：反序就是把还没解构出来的成员递进去", () => {
@@ -137,11 +142,12 @@ describe("④ 提示与按钮：界面说的和代码做的一致", () => {
   });
 
   it("批量替换把处数带到快照里——单处替换恒为 1，两个 kind 不许混", () => {
-    expect(panelScript).toContain('emit("replace-all", find.replaceAll(), count)');
+    // 2026-12-01：全部替换先出预览、确认后才动手（confirmReplaceAll）。
+    expect(panelScript).toContain('emit("replace-all", nextText, count)');
     expect(panelScript).toContain("const count = matchCount.value;");
     // 顺序钉死：先取处数，再替换（replaceAll 内部会重算 positions，反序就拿到换完剩下的数）。
     expect(panelScript.indexOf("const count = matchCount.value;")).toBeLessThan(
-      panelScript.indexOf('emit("replace-all"')
+      panelScript.indexOf("find.replaceAll()")
     );
     expect(panelScript).toContain('emit("replace", find.replaceCurrent(), 1)');
   });

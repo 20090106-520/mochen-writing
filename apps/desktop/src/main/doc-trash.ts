@@ -4,6 +4,7 @@ import {
   type DocTrashResult,
   type TrashEntry,
   type TrashListResult,
+  type TrashPurgeResult,
   type TrashRestoreResult
 } from "@mochen/contracts";
 import { assertSafeRelPath } from "@mochen/fs-store";
@@ -84,6 +85,8 @@ export interface TrashService {
   trashDoc(relPath: string): Promise<DocTrashResult>;
   list(): Promise<TrashListResult>;
   restore(trashName: unknown): Promise<TrashRestoreResult>;
+  /** 彻底删除：正文与小抄一起删。删之前先确认小抄在，删不存在的条目不假装成功。 */
+  purge(trashName: unknown): Promise<TrashPurgeResult>;
 }
 
 /** 默认 id：时间戳（36 进制）+ 同毫秒内的序号。 */
@@ -240,11 +243,38 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
         return { ok: false, reason: "io-error", message: ioError("还原", error) };
       }
       return { ok: true, relPath: rel };
+    },
+
+    async purge(trashName: unknown): Promise<TrashPurgeResult> {
+      const snapshot = deps.book();
+      if (snapshot === null) {
+        return {
+          ok: false,
+          reason: "no-book",
+          message: "还没打开作品——彻底删除跟着当前这本书走。"
+        };
+      }
+      if (!isTrashName(trashName)) {
+        return { ok: false, reason: "not-found", message: "认不出这条回收站条目。" };
+      }
+      const trashDir = trashDirOf(snapshot.root);
+      const metaPath = path.join(trashDir, `${trashName}.json`);
+      // 小抄不在就是不存在的条目：删一个「看不见的东西」然后报成功，用户会以为删掉了。
+      if (!(await fs.exists(metaPath))) {
+        return { ok: false, reason: "not-found", message: `回收站里没有这一条：${trashName}` };
+      }
+      try {
+        await fs.rm(path.join(trashDir, `${trashName}.md`), { force: true });
+        await fs.rm(metaPath, { force: true });
+      } catch (error) {
+        return { ok: false, reason: "io-error", message: ioError("彻底删除", error) };
+      }
+      return { ok: true };
     }
   };
 }
 
-/** 回收站三条 IPC 的注册点（与 book-service 同款：来源与形状判定只在 ipc-guard 那一份）。 */
+/** 回收站四条 IPC 的注册点（与 book-service 同款：来源与形状判定只在 ipc-guard 那一份）。 */
 export function registerTrashIpc(register: IpcRegistrar, service: TrashService): void {
   handleTrusted(register, IPC_CHANNELS.docTrash, (_event, relPath) =>
     service.trashDoc(relPath as string)
@@ -253,4 +283,5 @@ export function registerTrashIpc(register: IpcRegistrar, service: TrashService):
   handleTrusted(register, IPC_CHANNELS.trashRestore, (_event, trashName) =>
     service.restore(trashName)
   );
+  handleTrusted(register, IPC_CHANNELS.trashPurge, (_event, trashName) => service.purge(trashName));
 }

@@ -1,9 +1,8 @@
 <!-- 右栏：结构、类名与标签/工具栏/页脚 markup 取自 deepwrite的 RightEditorPane.vue -->
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { proseCharCount, splitFrontmatter } from "@mochen/contracts";
-import { markdownToSimpleHtml } from "@mochen/fs-store/export-shared";
 import AppIcon from "./AppIcon.vue";
 import BookDossier from "./BookDossier.vue";
 import DocumentTabBar from "./DocumentTabBar.vue";
@@ -20,17 +19,20 @@ import VolumeOutlinePanel from "./VolumeOutlinePanel.vue";
 import SnippetToolbar from "./SnippetToolbar.vue";
 import SelectionRewriteBar from "./SelectionRewriteBar.vue";
 import FindReplacePanel from "./FindReplacePanel.vue";
+import SettingMentions from "./SettingMentions.vue";
 import { useSnippetToolbar } from "../composables/useSnippetToolbar";
 import { imeOwnsKey, popoverOwnsKey } from "../utils/slash-commands";
 import { useEditUndo } from "../composables/useEditUndo";
 import { useBookStore, type EditorViewMode, type RightPaneMode } from "../stores/useBookStore";
 import { useFindReplaceStore } from "../stores/useFindReplaceStore";
+import { useFindBookScope } from "../composables/useFindBookScope";
 import { useTimelineStore } from "../stores/useTimelineStore";
 import { useCastCheckStore } from "../stores/useCastCheckStore";
 import type { ReviewToolId } from "../utils/review-tools";
 import type { HotkeyMods } from "../utils/hotkeys";
 import EditorFooterMeta from "./EditorFooterMeta.vue";
 import ReadingVoice from "./ReadingVoice.vue";
+import SaveButton from "./SaveButton.vue";
 import { useLayoutStore } from "../stores/layoutStore";
 import { isStructuredKind, useVolumeOutlineStore } from "../stores/useVolumeOutlineStore";
 import { dossierSummary, groupDocsForDossier } from "../utils/book-dossier";
@@ -48,10 +50,13 @@ import {
   loadEditorMeasure,
   editorMeasurePreferenceStorage
 } from "../utils/editor-measure-preference";
+import { loadEditorTypographyVars } from "../utils/editor-typography-preference";
 import { readingTimeLabel as formatReadingTime } from "../utils/reading-time";
 import { EDITOR_EMPTY_HINT, editorBodyState, editorLoadingLabel } from "../utils/editor-readout";
 import { browseBodyViewOf } from "../utils/browse-body";
+import { previewHtmlOf } from "../utils/preview-document";
 import { findMirrorHtml, FIND_MIRROR_DEBOUNCE_MS } from "../utils/find-mirror";
+import EditorTopControls from "./EditorTopControls.vue";
 import { usePreviewDraft } from "../composables/usePreviewDraft";
 import { useTrailingValue } from "../composables/useTrailingValue";
 import { BAND_LABELS, VIEW_TABS } from "../utils/right-pane-labels";
@@ -59,6 +64,13 @@ import { saveStateLabel } from "../utils/save-state";
 const emit = defineEmits<{ collapse: [] }>();
 const book = useBookStore();
 const find = useFindReplaceStore();
+// 查找面板的宿主报到（2026-12-02）：Ctrl+F 的落点判据读这一格，不再只信 layout 状态。
+onMounted(() => find.setHostMounted(true));
+onBeforeUnmount(() => find.setHostMounted(false));
+// 必须在 `useFindBookScope(mode)` 之前声明，否则命中 const 的 TDZ，整个组件挂载失败。
+const mode = computed(() => book.rightPaneMode);
+/** 全书查找/替换的编排（2026-12-01）：扫书、跳篇定位、高亮重算、全书替换都不在模板里写。 */
+const { jumpToHit: jumpToBookHit, replaceInBook } = useFindBookScope(mode);
 /** 改稿历史浮层（2026-10-05）：锚点是那颗按钮本身；开关与在途标记都住 store（面板自己那份会与「回滚完要重载正文」各说各话）。 */
 const changeHistoryButton = ref<HTMLElement>();
 const changeHistoryAnchor = computed(() => changeHistoryButton.value ?? null);
@@ -69,7 +81,6 @@ const changeHistoryOpen = computed({
     else book.closeChangeHistory();
   }
 });
-
 function toggleChangeHistory(): void {
   changeHistoryOpen.value = !changeHistoryOpen.value;
 }
@@ -137,14 +148,9 @@ const volumeOutlineAnchor = computed(() => volumeOutlineButton.value ?? null);
 const {
   visible: findVisible,
   query: findQuery,
-  caseSensitive,
-  useRegex,
-  wholeWord,
-  currentIndex
+  currentIndex,
+  scope: findScope
 } = storeToRefs(find);
-
-/** 文稿 / 浏览 / 作品资料共用右栏这一格：后两者只读，且永不改写文稿标签与草稿。 */
-const mode = computed(() => book.rightPaneMode);
 
 /** 文稿区本地视图态（编辑 / 分栏 / 预览）：从 store 读，切文档时跟着 store 重置。 */
 const viewMode = computed<EditorViewMode>({
@@ -176,7 +182,6 @@ const breadcrumbs = computed(() => {
   }
   return parts;
 });
-
 const title = computed(() =>
   mode.value === "manuscript" ? (activeDoc.value?.title ?? "") : (browseDoc.value?.title ?? "")
 );
@@ -188,14 +193,14 @@ const bodyState = computed(() =>
 const loadingLabel = computed(() => editorLoadingLabel(title.value));
 /** 骨架摆几行：够撑住一屏的视觉重量，又不至于把「正在读」撑成半个编辑器。 */
 const SKELETON_LINES = 7;
-
 const dossier = computed(() => dossierSummary(book.meta, book.docs));
 const dossierGroups = computed(() => groupDocsForDossier(book.docs));
+/** 资料行（2026-12-02）：只走 openDocTab——它自己会把右栏切回文稿，与页签同一入口。 */
+const openDossierDoc = (relPath: string): void => void book.openDocTab(relPath);
 const documentClasses = computed(() => ({
   "is-readonly": mode.value === "browse",
   "is-dossier": mode.value === "dossier"
 }));
-
 const editorEl = ref<HTMLTextAreaElement | null>(null);
 /** 预览区滚动容器 ref（分栏模式 scroll 同步用）。 */
 const previewPaneEl = ref<HTMLDivElement | null>(null);
@@ -215,31 +220,26 @@ const {
   invalidate: invalidateUndo,
   onEditorKeydown
 } = useEditUndo(editorEl);
-
 // 片段插入（加粗那种）与批量替换是同一种病：整篇赋值会清空 textarea 的原生撤销栈。
 // 所以它不自己写草稿，而是把新文本与新光标交给同一份撤销栈——点错一下也退得回来。
-const { snippetToolbar, applyToSelection } = useSnippetToolbar(editorEl, (nextText, caret) =>
-  commitWithUndo(nextText, "snippet", 1, caret)
-);
+const { snippetToolbar, applyToSelection } = useSnippetToolbar(editorEl, commitWithUndo);
 
 /**
- * 行距档 + 正文字号档 + 拼写检查（设置页「写作」）：设置中心与工作区是互斥挂载的两个视图，
- * 回到正文必然重新挂载，在这里读一次就够；拼写检查直接绑 textarea 的 :spellcheck（原本写死 false）。
- *
- * 行距/字号/列宽三档**一起**挂 `.editor-document`（2026-10-06 批次 5-㉒ 定下的挂法；5-㉑ 曾挂
- * `.editor-textarea-wrap`、更早挂 textarea）：那一格同时住着 ①文稿 textarea 与压在它底下的
- * `.find-replace-mirror`（inset:0 贴 wrap）、②分栏预览 `.markdown-body`、③浏览态 `.document-preview`。
- * 三个面读同一组变量、同一个兜底，天生该同版；变量挂其中任何一个盒子上，另外几个就读不到只能吃
- * 兜底——两种症状（mirror 字号对不上、分栏左右两种字号）真机量过，逐条记录在 5-㉑/5-㉒ 与
- * writing-preferences-contract 的用例里。挂共同祖先四个盒子才读到同一份值；
- * `var(xxx, 原值)` 缺席即原值，两边不互相冒充默认档。
+ * 行距 / 字号 / 列宽 / 正文排版四档一起挂 `.editor-document`（2026-10-06 批次 5-㉒ 定下的挂法；
+ * 5-㉑ 曾挂 `.editor-textarea-wrap`、更早挂 textarea）：那一格同时住着 ①文稿 textarea 与压在它
+ * 底下的 `.find-replace-mirror`、②分栏预览 `.markdown-body`、③浏览态 `.document-preview`。
+ * 三面读同一组变量、同一个兜底，天生该同版；挂到其中任意一个盒子上，另外几个读不到只能吃
+ * 兜底（mirror 字号对不上、分栏左右两种字号都真机量过，见 5-㉑/5-㉒ 与契约用例）。
+ * 设置中心与工作区互斥挂载，回到正文必然重新挂载，在这里读一次就够；拼写检查同理。
  */
 const editorLayoutStyle = {
   "--editor-leading": String(loadEditorLeading(editorLeadingPreferenceStorage())),
   "--editor-font-size": `${loadEditorSize(editorTextPreferenceStorage())}px`,
   // 正文列宽档（每行多少字）：样式表 `max-width: var(--editor-measure, none)` 的兜底 none
   // 就是原版式（不设上限）。
-  "--editor-measure": String(loadEditorMeasure(editorMeasurePreferenceStorage()))
+  "--editor-measure": String(loadEditorMeasure(editorMeasurePreferenceStorage())),
+  // 正文排版两档（2026-12-04，只被 `.markdown-body p` 消费）：读取与变量名在 util 里。
+  ...loadEditorTypographyVars()
 } as const;
 const editorSpellcheck = loadEditorSpellcheck(editorTextPreferenceStorage());
 
@@ -273,8 +273,8 @@ const tabs = computed(() =>
 
 /** Markdown 预览的 HTML：吃 `previewDraft`（落后一拍的草稿）。理由见 utils/preview-debounce 与 composables/usePreviewDraft。 */
 const previewDraft = usePreviewDraft(() => book.draft, viewMode);
-/** 2026-10-23：预览只该看正文——草稿含 `---` 围栏与 `title:`，原样渲染会把元数据当小说；剥围栏真身是 contracts 的 splitFrontmatter（不另写一套）。 */
-const previewHtml = computed(() => markdownToSimpleHtml(splitFrontmatter(previewDraft.value).body));
+/** 预览区渲染什么：正文剥离、预览态页首标题的补位都在 utils/preview-document（2026-12-02）。 */
+const previewHtml = computed(() => previewHtmlOf(previewDraft.value, title.value, viewMode.value));
 
 /** 高亮层 HTML：内容闸在这里；怎么切、为什么吃 mirrorSource 快照——见 utils/find-mirror 注释。 */
 const mirrorSource = useTrailingValue(
@@ -285,7 +285,13 @@ const mirrorSource = useTrailingValue(
   () => (findVisible.value ? FIND_MIRROR_DEBOUNCE_MS : 0)
 );
 const highlightMirrorHtml = computed(() => {
-  if (!findVisible.value || mode.value !== "manuscript" || findQuery.value === "") return "";
+  if (
+    !findVisible.value ||
+    mode.value !== "manuscript" ||
+    findScope.value !== "chapter" ||
+    findQuery.value === ""
+  )
+    return "";
   const snap = mirrorSource.value;
   return findMirrorHtml(snap.draft, snap.positions, snap.index);
 });
@@ -307,10 +313,7 @@ watch(findVisible, async (visible) => {
   syncMirrorScroll();
 });
 
-/**
- * 分栏模式滚动同步：textarea（左）滚到哪，预览区（右）按比例跟到哪。
- * 只在上游 textarea scroll 事件里调用，不回滚 textarea（避免循环）。
- */
+/** 分栏滚动同步：textarea 滚到哪，预览按比例跟；只在 scroll 事件里调用，不回滚（避免循环）。 */
 function syncPreviewScroll(): void {
   const ta = editorEl.value;
   const preview = previewPaneEl.value;
@@ -326,19 +329,7 @@ function syncPreviewScroll(): void {
   }
 }
 
-/** 查询 / 文档文本 / 选项 任一变动都重新算高亮 */
-watch(
-  [() => book.draft, findQuery, caseSensitive, useRegex, wholeWord, findVisible, mode],
-  () => {
-    if (findVisible.value && mode.value === "manuscript") {
-      find.highlightPositions(book.draft);
-    } else if (!findVisible.value) {
-      // 关面板时清掉，免得下次打开闪旧结果
-      find.highlightPositions("");
-    }
-  },
-  { immediate: true }
-);
+/** 查询 / 文档文本 / 选项 / 查找范围的变动由 composable 统一重算，见 useFindBookScope。 */
 
 const activeTabId = computed(() =>
   mode.value === "manuscript" ? book.activeDocTab : book.activeBrowse
@@ -381,7 +372,6 @@ function onEditorScroll(): void {
 function blurTitle(event: Event): void {
   (event.target as HTMLInputElement).blur();
 }
-
 /**
  * 标题行的键盘裁决（批次 5-㊶）。
  *
@@ -403,12 +393,10 @@ function onTitleKeydown(event: KeyboardEvent): void {
     revertTitle(event);
   }
 }
-
 function revertTitle(event: Event): void {
   const target = event.target as HTMLInputElement;
   target.value = title.value;
 }
-
 function commitTitle(event: Event): void {
   const target = event.target as HTMLInputElement;
   const relPath = activeTabId.value;
@@ -423,7 +411,6 @@ function commitTitle(event: Event): void {
     target.value = title.value;
   });
 }
-
 /** 三枚页签同一个入口：dossier 的判定住在这里，不留到模板（附录 F-F 的「表驱动」）。 */
 function switchMode(next: RightPaneMode): void {
   if (next === "dossier") {
@@ -447,16 +434,13 @@ function switchMode(next: RightPaneMode): void {
         </span>
       </div>
       <div class="editor-header-actions">
-        <!-- 批次 5-⑳：这里原来还有一份保存状态，与底栏 `.editor-save-status` 读同一个值。
-             真机 1440 视口：这一行要 407px、内容盒只有 328px，多出的 79px 把面包屑压成 0 宽、
-             最右两枚按钮画进窗控预留带；去掉这份重复显示正好腾出 79px，保存状态仍在底栏。 -->
-        <!-- P0-5：写作组常驻（改稿历史、素材库、卷纲→章纲、导出、字数统计），检查组五项收进
-             「审稿」下拉。入口一个都没少——1440 视口下右栏内容盒只有 328px，八枚平铺时面包屑已被压成 0 宽。 -->
+        <!-- 批次 5-⑳：保存状态只在底栏留一份（真机 1440 下这一行多 79px 会把面包屑压成 0 宽）。
+             P0-5：写作组常驻六枚，检查组五项收进「审稿」下拉；入口一个都没少。 -->
         <div class="editor-tool-group" role="group" aria-label="写作工具">
           <!-- 改稿历史：批准提案留下的改前备份只有这里读得回来。没开书时禁用。 -->
           <button
             ref="changeHistoryButton"
-            class="icon-button"
+            class="icon-button editor-tool-button"
             type="button"
             aria-label="改稿历史"
             title="改稿历史：回滚到某一次改稿之前"
@@ -470,7 +454,7 @@ function switchMode(next: RightPaneMode): void {
           <!-- 卷纲 → 章纲：把自由 markdown 拆成字段表，再一键落成大纲文稿。纯本地。 -->
           <button
             ref="volumeOutlineButton"
-            class="icon-button"
+            class="icon-button editor-tool-button"
             type="button"
             aria-label="卷纲转章纲"
             title="卷纲转章纲：把这一篇拆成章节字段表，可一键生成大纲文稿"
@@ -481,7 +465,7 @@ function switchMode(next: RightPaneMode): void {
           </button>
           <!-- 导出是整本书的事：面板住在 App 里，开合读 layoutStore 那一格。 -->
           <button
-            class="icon-button"
+            class="icon-button editor-tool-button"
             type="button"
             aria-label="导出作品"
             title="导出作品：Markdown / 纯文本 / HTML / Word / 电子书 (.epub) / JSON"
@@ -491,7 +475,7 @@ function switchMode(next: RightPaneMode): void {
             <AppIcon name="download" :size="17" />
           </button>
           <button
-            class="icon-button"
+            class="icon-button editor-tool-button"
             type="button"
             aria-label="字数统计"
             title="字数统计：全书字数、章节分布与写作目标进度"
@@ -500,12 +484,22 @@ function switchMode(next: RightPaneMode): void {
           >
             <AppIcon name="ledger" :size="17" />
           </button>
+          <button
+            class="icon-button editor-tool-button"
+            type="button"
+            aria-label="回收站"
+            title="回收站：找回误删的章节与设定"
+            :disabled="!book.meta"
+            @click="layout.openTrash()"
+          >
+            <AppIcon name="trash" :size="17" />
+          </button>
         </div>
         <span class="editor-tools-divider" aria-hidden="true"></span>
         <div class="editor-tool-group" role="group" aria-label="检查工具">
           <button
             ref="reviewMenuButton"
-            class="icon-button review-menu-toggle"
+            class="icon-button review-menu-toggle editor-tool-button"
             type="button"
             aria-label="审稿工具"
             aria-haspopup="listbox"
@@ -523,7 +517,7 @@ function switchMode(next: RightPaneMode): void {
         </div>
 
         <button
-          class="icon-button"
+          class="icon-button editor-tool-button"
           type="button"
           aria-label="收起文本内容栏"
           @click="emit('collapse')"
@@ -629,6 +623,10 @@ function switchMode(next: RightPaneMode): void {
           预览
         </button>
       </div>
+      <EditorTopControls
+        :editor="editorEl"
+        :outline-enabled="mode === 'manuscript' && viewMode !== 'preview'"
+      />
     </div>
 
     <div class="editor-toolbar">
@@ -656,6 +654,8 @@ function switchMode(next: RightPaneMode): void {
       @replace="(text, count) => replaceWithUndo(text, 'replace', count)"
       @replace-all="(text, count) => replaceWithUndo(text, 'replace-all', count)"
       @undo="undoLastEdit()"
+      @jump="jumpToBookHit"
+      @replace-book="replaceInBook"
     />
 
     <ChapterReference />
@@ -666,7 +666,9 @@ function switchMode(next: RightPaneMode): void {
     >
       <!-- 没打开文稿就不挂「md」格式徽标与标题框：没有文件时这句格式说明是摆设，
            悬空的胶囊看起来还像一枚没画出来的图标（2026-10-05 用户反馈）。title 同源：有标题才显示这一行。 -->
-      <template v-if="mode !== 'dossier' && title">
+      <template
+        v-if="mode !== 'dossier' && title && !(mode === 'manuscript' && viewMode === 'preview')"
+      >
         <div class="document-meta-row">
           <!-- 「Markdown 格式」用 file 字形说，不再用「md」两个字——这个带边框的小方块
                和上面的格式钮外形一模一样，装着文字会被当成一枚没画出来的图标（2026-10-05 用户反馈）。 -->
@@ -685,9 +687,12 @@ function switchMode(next: RightPaneMode): void {
           @blur="commitTitle($event)"
         />
       </template>
-
-      <BookDossier v-if="mode === 'dossier'" :summary="dossier" :groups="dossierGroups" />
-
+      <BookDossier
+        v-if="mode === 'dossier'"
+        :summary="dossier"
+        :groups="dossierGroups"
+        @open="openDossierDoc"
+      />
       <!-- 编辑区：edit 或 split 模式。
            读盘在途时摆骨架而不是正文：`activeDocTab` 先换、`draft` 后换，
            那一瞬摆旧正文等于「新标题配旧稿」，用户一打字就把上一篇写进了这一篇
@@ -700,6 +705,7 @@ function switchMode(next: RightPaneMode): void {
         "
         class="editor-pane-left"
       >
+        <SettingMentions :editor="editorEl" />
         <div v-if="bodyState === 'loading'" class="editor-skeleton" aria-busy="true">
           <p class="editor-skeleton-label">{{ loadingLabel }}</p>
           <span v-for="n in SKELETON_LINES" :key="n" class="editor-skeleton-line" />
@@ -732,7 +738,6 @@ function switchMode(next: RightPaneMode): void {
           <SelectionRewriteBar :editor="editorEl" />
         </div>
       </div>
-
       <!-- eslint-disable vue/no-v-html -- 预览区：preview 或 split 模式。
            放行理由：previewHtml 来自 markdownToSimpleHtml，它先整体 escapeHtml 源文再套 markdown 规则，
            裸标签进不来；回归线见 packages/fs-store/test/export-service-markdown.test.ts。 -->
@@ -763,13 +768,15 @@ function switchMode(next: RightPaneMode): void {
         <p
           v-else
           class="document-preview-empty"
-          :class="{ 'is-browse-failed': browseView.state === 'failed' }"
+          :class="{
+            'is-browse-failed': browseView.state === 'failed',
+            'is-browse-content': browseView.state === 'ready'
+          }"
         >
           {{ browseView.text }}
         </p>
       </article>
     </div>
-
     <footer class="editor-footer">
       <EditorFooterMeta
         :mode="mode"
@@ -785,15 +792,7 @@ function switchMode(next: RightPaneMode): void {
         :rel-path="book.activeDocTab ?? ''"
         :disabled="mode !== 'manuscript' || !book.activeDocTab"
       />
-      <button
-        class="save-button"
-        type="button"
-        :disabled="mode !== 'manuscript' || !book.activeDocTab || book.saving || !book.dirty"
-        @click="book.saveActive()"
-      >
-        <AppIcon name="save" :size="14" />
-        {{ book.saving ? "保存中…" : "保存" }}
-      </button>
+      <SaveButton :mode="mode" />
     </footer>
   </aside>
 </template>

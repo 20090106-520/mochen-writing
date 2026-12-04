@@ -54,12 +54,9 @@ function revealActive(): void {
   syncFades();
 }
 
-watch(
-  [() => props.activeId, () => props.tabs.length],
-  () => {
-    void nextTick(revealActive);
-  }
-);
+watch([() => props.activeId, () => props.tabs.length], () => {
+  void nextTick(revealActive);
+});
 
 onMounted(() => {
   revealActive();

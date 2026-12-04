@@ -136,12 +136,16 @@ describe("channelTrustVerdict：通道级授权（self 档要书、sensitive 档
     }
   });
 
-  it("sensitive 档清单恰为这两条（整书级批量改写）：多一条少一条都得先改这条断言", () => {
+  it("sensitive 档清单恰为这三条（整书级批量改写/恢复）：多一条少一条都得先改这条断言", () => {
     const sensitive = Object.keys(IPC_TRUST_LEVELS).filter(
       (channel) => IPC_TRUST_LEVELS[channel] === "sensitive"
     );
     expect(sensitive.sort()).toEqual(
-      [IPC_CHANNELS.bookReplaceAll, IPC_CHANNELS.importCommit].sort()
+      [
+        IPC_CHANNELS.bookReplaceAll,
+        IPC_CHANNELS.importCommit,
+        IPC_CHANNELS.bookArchiveRestore
+      ].sort()
     );
   });
 

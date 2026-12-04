@@ -157,15 +157,16 @@ onMounted(() => {
 .settings-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  gap: var(--control-gap);
+  min-height: var(--control-h-md);
+  padding: 0 14px;
   border: 1px solid var(--line-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface-card);
   box-shadow: var(--shadow-sm);
   color: var(--text);
   font: inherit;
-  font-size: 0.928571rem;
+  font-size: var(--control-font-md);
   cursor: pointer;
   transition:
     background var(--dur-fast) var(--ease-out-soft),
@@ -186,7 +187,8 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line-soft);
-  border-radius: 12px;
+  /* 2026-12-02：12px 写死 → 卡片档；换「直角」皮肤时整张清单跟着变方。 */
+  border-radius: var(--radius-card);
   background: var(--surface-card);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -218,7 +220,7 @@ onMounted(() => {
   min-width: 0;
   padding: 10px 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -249,10 +251,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  /* 2026-12-02：24 → 28，与作品库移除钮同一档（hit-target-ladder：行内小动作 28）。 */
+  width: 28px;
+  height: 28px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-soft);
   cursor: pointer;

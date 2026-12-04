@@ -74,3 +74,38 @@ describe("useNotificationStore 读回坏形状", () => {
     expect(store.notifications.map((one) => one.id)).toEqual(["n1"]);
   });
 });
+
+describe("useNotificationStore 同一错误合并（2026-12-02）", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    fakeStorage({});
+  });
+
+  it("同标题 + 同消息的 error 只留一条，重复上报刷新未读与时间", () => {
+    const store = useNotificationStore();
+    const first = store.notify({
+      title: "界面出了个错",
+      message: "渲染时：Cannot access 'mode' before initialization",
+      level: "error"
+    });
+    const second = store.notify({
+      title: "界面出了个错",
+      message: "渲染时：Cannot access 'mode' before initialization",
+      level: "error"
+    });
+
+    expect(store.notifications).toHaveLength(1);
+    expect(second.id).toBe(first.id);
+    expect(store.unreadCount).toBe(1);
+  });
+
+  it("不同错误仍然各留一条；非 error 档不做合并", () => {
+    const store = useNotificationStore();
+    store.notify({ title: "界面出了个错", message: "错误 A", level: "error" });
+    store.notify({ title: "界面出了个错", message: "错误 B", level: "error" });
+    store.notify({ title: "已保存", message: "同一句话", level: "success" });
+    store.notify({ title: "已保存", message: "同一句话", level: "success" });
+
+    expect(store.notifications).toHaveLength(4);
+  });
+});

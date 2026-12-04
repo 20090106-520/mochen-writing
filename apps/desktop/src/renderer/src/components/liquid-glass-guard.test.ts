@@ -157,9 +157,9 @@ describe("液态玻璃 · 只给浮在内容之上的表面", () => {
   });
 });
 
-describe("液态玻璃 · 十六套皮肤 × 两个色调的文字对比度", () => {
+describe("液态玻璃 · 十八套皮肤 × 两个色调的文字对比度", () => {
   it("每套皮肤都能算出一组参数，且文字到玻璃底的对比度 ≥ 4.5:1", () => {
-    expect(appearanceSkins.length).toBe(16);
+    expect(appearanceSkins.length).toBe(18);
     const failures: string[] = [];
 
     for (const skin of appearanceSkins) {

@@ -54,6 +54,7 @@ const EXTRA_HIT_MAX_CHARS = 160;
 const BIBLE_TYPE_LABEL: Record<BibleEntry["type"], string> = {
   character: "人物",
   location: "地点",
+  item: "物品",
   timeline: "时间线"
 };
 

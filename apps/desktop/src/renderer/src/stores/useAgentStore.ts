@@ -43,6 +43,7 @@ import {
 } from "../utils/agent-thread";
 import { DRAFT_DISCARD_DONE, nextDraftSampleCount, resolveDraft } from "../utils/draft-candidates";
 import { useBibleExclusionStore } from "./useBibleExclusionStore";
+import { stopTurn } from "./agent-stop";
 import { readRemote } from "../utils/agent-requests";
 import { type SlashCommand } from "../utils/slash-commands";
 import { prefillText } from "../utils/composer-draft";
@@ -610,17 +611,7 @@ export const useAgentStore = defineStore("agent", {
 
     /** 裁定 m1：打断的拒绝同样写成中文并返回 false，调用位（Esc/按钮）不需要再包 try。 */
     async stop(): Promise<boolean> {
-      const thread = this.threads[threadKeyFor(useBookStore().activeDocTab)];
-      const turnId = thread?.turnId;
-      if (!turnId) return false;
-      try {
-        return await window.mochen.interruptTurn(turnId);
-      } catch (err) {
-        const reason = reasonOf(err);
-        if (thread) thread.lastError = reason;
-        this.notice = `打断没能送达主进程：${reason}`;
-        return false;
-      }
+      return stopTurn(this.threads[threadKeyFor(useBookStore().activeDocTab)], this);
     },
 
     /** 水合入口（真身在 agent-session-view，2026-11-20 预算拆出）：这里只转交。 */

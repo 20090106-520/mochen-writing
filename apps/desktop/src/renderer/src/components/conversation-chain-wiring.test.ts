@@ -18,7 +18,6 @@
  * 钉不住「好不好看」——这正是用户这一条反馈的原话（「感觉不太行」）。
  */
 import { describe, expect, it } from "vitest";
-import fs from "node:fs";
 import {
   countNeedle,
   ruleBlock,
@@ -29,7 +28,6 @@ import {
 } from "../utils/vue-source-reader";
 
 const CARD = styleSource("agent-pane.css");
-const TPL = templateSource("components/AgentTimeline.vue");
 
 /** 色值字面量（十六进制 / rgb / rgba）——新规则一个都不许写，全走 token 与 color-mix。 */
 const COLOR_LITERAL = /#[0-9a-fA-F]{3,8}\b|rgba?\(/;
@@ -39,81 +37,40 @@ function shadowLayers(block: string): number {
   return (block.match(/var\(--shadow-color\)/g) ?? []).length;
 }
 
-describe("对话链 · 手机式人机气泡链（2026-10-17 用户裁定）", () => {
-  it("助手那一行挂一枚头像，且排在正文之前（模板层）", () => {
-    expect(countNeedle('class="message-avatar"', TPL), "助手头像没挂，或挂在两处").toBe(1);
-    const lineAt = TPL.indexOf('class="message-line"');
-    const avatarAt = TPL.indexOf('class="message-avatar"');
-    const bodyAt = TPL.indexOf('class="message-body"');
-    expect(lineAt, '模板里找不到 class="message-line"').toBeGreaterThan(-1);
-    expect(avatarAt, "头像不在 .message-line 里").toBeGreaterThan(lineAt);
-    expect(bodyAt, "头像排在正文之后——链上那一枚会掉到气泡下面").toBeGreaterThan(avatarAt);
+describe("对话链 · 文档流与单边气泡（2026-12-02 界面基准）", () => {
+  it("对话流里没有任何头像：助手字标与用户圆标都不在模板里", () => {
+    const tpl = templateSource("components/AgentTimeline.vue");
+    expect(countNeedle('class="message-avatar"', tpl), "助手头像还在").toBe(0);
+    expect(countNeedle('class="user-tag"', tpl), "用户头像还在").toBe(0);
+    const script = scriptSource("components/AgentTimeline.vue");
+    expect(script, "头像资产仍被引用").not.toContain("user-avatar.png");
   });
 
-  it("自己的话换成 row-reverse：头像落右端、气泡贴右", () => {
+  it("自己的话靠右、助手正文靠左：位置承担「谁在说话」", () => {
     expect(
       ruleBlock(CARD, ".user-line"),
-      "没有 row-reverse 时自己的话与助手的话都从左边开始，屏上就没有「谁说的」这一层了"
+      "没有 row-reverse 时自己的话与助手的话都从左边开始"
     ).toContain("flex-direction: row-reverse");
+    const line = ruleBlock(CARD, ".message-line");
+    expect(line, "助手那一行不再需要 flex 排版").toContain("display: block");
+    expect(line).not.toContain("display: flex");
   });
 
-  it("助手那枚头像是细描边「M」字标，不再是插画脸（2026-11-28 大厂感）", () => {
-    const tpl = templateSource("components/AgentTimeline.vue");
-    expect(tpl, "头像格里没有 M 字标").toContain(
-      '<span class="message-avatar" aria-hidden="true">M</span>'
-    );
-    expect(tpl, "插画头像还挂在模板里").not.toContain('class="message-avatar-image"');
-    const avatar = ruleBlock(CARD, ".message-avatar");
-    expect(avatar).toContain("border-radius: 50%");
-    expect(avatar, "字标要落在细描边空圆上，不是实心黑块").toContain("box-shadow: inset 0 0 0 1px");
-    expect(avatar).toContain("font-family: var(--ui-font)");
+  it("助手无泡：正文顶格落在纸面上，行宽走 43rem 那个共用数", () => {
+    const body = ruleBlock(CARD, ".message-line .message-body");
+    expect(body).toContain("max-width: min(100%, var(--transcript-measure))");
+    expect(body, "助手正文不许再套底色").toContain("background: transparent");
+    expect(body).toContain("padding: 0");
+    expect(styleSource("../styles.css")).toContain("--transcript-measure: 43rem");
   });
 
-  it("那枚「你」是一个圆头像，不是第二枚标签（2026-10-25 用户批注：圆标里换成真的头像）", () => {
-    const tag = ruleBlock(CARD, ".user-tag");
-    expect(tag).toContain("border-radius: 50%");
-    expect(tag).toContain("width: 34px");
-    expect(tag).toContain("height: 34px");
-    // 圆裁由**这层**做：图铺满圆框、多余的裁掉。不在图上做圆角的话边缘会留锯齿。
-    expect(tag, "圆裁没做在这一层 ⇒ 头像的四角会露出方角").toContain("overflow: hidden");
-    // 底色与字色留着当兜底：图没加载出来时（离线 / 缓存失效）它就是那枚深色圆标。
-    expect(tag, "兜底底色必须是那一对 solid/contrast，否则暗色皮肤下会糊成一块").toContain(
-      "var(--neutral-solid)"
-    );
-    expect(tag).toContain("var(--neutral-solid-contrast)");
-  });
-
-  it("圆标里挂的是真头像：模板接了资产文件，资产在盘上", () => {
-    const tpl = templateSource("components/AgentTimeline.vue");
-    const script = scriptSource("components/AgentTimeline.vue");
-    expect(tpl, "圆标里没有头像那张图").toContain('class="user-tag-image"');
-    expect(tpl, "头像没接上那张图").toContain(':src="userAvatar"');
-    // alt 保留原来的语义：这一格说的是「这是你自己说的话」。
-    expect(tpl).toMatch(/class="user-tag-image"[^>]*alt="你"/);
-    expect(script).toContain('import userAvatar from "../assets/avatar/user-avatar.png"');
-    // 资产真的在盘上（引一个不存在的文件不会在构建期报错，只会在屏上出现一枚空圆）。
-    expect(
-      fs.existsSync(new URL("../assets/avatar/user-avatar.png", import.meta.url)),
-      "assets/avatar/user-avatar.png 不在盘上"
-    ).toBe(true);
-  });
-
-  it("头像那张图铺满圆框、不拉伸（object-fit: cover）", () => {
-    const image = ruleBlock(CARD, ".user-tag-image");
-    expect(image).toContain("width: 100%");
-    expect(image).toContain("height: 100%");
-    expect(image, "不裁切的话方图会被拉成椭圆").toContain("object-fit: cover");
-  });
-
-  it("自己的话裹成气泡：底色 + 圆角 + 内边距 + 收窄，且仍是可断行的 flex item", () => {
+  it("用户气泡：中性暖灰、10/16、16 16 4 16、72% 上限", () => {
     const user = ruleBlock(CARD, ".user-text");
-    expect(user).toMatch(/background:/);
-    expect(user).toContain("border-radius");
-    expect(user).toContain("padding:");
-    expect(user, "没有 max-width 时一条长问句会拉满整列，读起来不是气泡是通栏").toContain(
-      "max-width:"
-    );
-    expect(user, "机制必需，原样保留：掀掉 flex 的自动地板，粘过来的长链接才断得开").toContain(
+    expect(user).toContain("max-width: min(72%, 520px)");
+    expect(user).toContain("padding: 10px 16px");
+    expect(user).toContain("border-radius: 16px 16px 4px 16px");
+    expect(user, "品牌色气泡会让整屏变成客服窗口").toContain("background: var(--surface-muted)");
+    expect(user, "机制必需：掀掉 flex 的自动地板，粘过来的长链接才断得开").toContain(
       "min-width: 0"
     );
     expect(
@@ -122,36 +79,51 @@ describe("对话链 · 手机式人机气泡链（2026-10-17 用户裁定）", (
     ).not.toContain("overflow-wrap: anywhere");
   });
 
-  it("助手那一行是并排的两列：头像不缩 + 正文按内容收缩", () => {
-    expect(ruleBlock(CARD, ".message-line")).toContain("display: flex");
-    const avatar = ruleBlock(CARD, ".message-avatar");
-    expect(avatar, "少了这一行头像会被长正文挤扁").toContain("flex: 0 0 auto");
-    expect(avatar).toContain("border-radius: 50%");
-    expect(avatar).toContain("width: 34px");
-    const body = ruleBlock(CARD, ".message-line .message-body");
-    expect(
-      body,
-      "父级那条 .message-body{width:100%} 会赢：不写回 auto 的话短回复也成一张通栏大卡"
-    ).toContain("width: auto");
-    expect(body).toContain("border-radius");
-    expect(body).toMatch(/background:/);
+  it("助手正文 15px / 1.75（写作工具要读得下去，不是扫得快）", () => {
+    const text = ruleBlock(CARD, ".message-text");
+    expect(text).toContain("font-size: 1.071429rem");
+    expect(text).toContain("line-height: 1.75");
   });
 
-  it("过程块缩进到助手那一列（头像 34 + 间隙 10 = 44），别顶格成「另一个人的发言」", () => {
+  it("轮距 32px：同轮 12 + 用户块前 20", () => {
+    expect(ruleBlock(CARD, ".agent-timeline")).toContain("gap: 12px");
+    expect(
+      ruleBlock(CARD, '.agent-block + .agent-block[data-kind="user"]'),
+      "轮与轮之间没有拉开，长对话会糊成一片"
+    ).toContain("margin-top: 20px");
+  });
+
+  it("轮首署名：模板挂一次，样式 12px 次要色", () => {
+    const tpl = templateSource("components/AgentTimeline.vue");
+    expect(tpl).toContain('class="message-name"');
+    expect(tpl).toContain("{{ agentLabel }}");
+    expect(templateSource("components/CenterColumn.vue")).toContain(':agent-label="agentLabel"');
+    const name = ruleBlock(CARD, ".message-name");
+    expect(name).toContain("font-size: 0.857143rem");
+    expect(name).toContain("color: var(--text-faint)");
+  });
+
+  it("过程块与正文同一条左缘（头像撤掉后不再缩 44px）", () => {
     expect(
       ruleBlock(CARD, '.agent-block:not([data-kind="user"]):not([data-kind="message"])'),
-      "思考/计划/工具卡从 x=0 开始，而正文裹在气泡里从 36px 开始——同一条链上两种左边距"
-    ).toContain("padding-left: 44px");
+      "思考/计划/工具卡还缩着 44px，而正文已经从 x=0 开始——一条链两种左边距"
+    ).toContain("padding-left: 0");
+  });
+
+  it("动作条 hover 才显形且不占位（不再把 46px 的气泡撑到 78px）", () => {
+    const actions = ruleBlock(CARD, ".message-actions");
+    expect(actions).toContain("position: absolute");
+    expect(actions).toContain("opacity: 0");
+    expect(actions).toContain("pointer-events: none");
   });
 
   it("这几条新规则里零色值字面量（全走 token 与 color-mix）", () => {
     const selectors = [
       ".user-line",
-      ".user-tag",
       ".user-text",
       ".message-line",
-      ".message-avatar",
-      ".message-line .message-body"
+      ".message-line .message-body",
+      ".message-name"
     ];
     for (const selector of selectors) {
       expect(ruleBlock(CARD, selector), `${selector} 里写了色值字面量`).not.toMatch(COLOR_LITERAL);

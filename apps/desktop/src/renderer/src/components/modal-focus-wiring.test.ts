@@ -46,7 +46,12 @@ describe("弹层 · 焦点与 Esc 的真身只有一处", () => {
       expect(script).toContain("useModalFocus({");
       // 第二处裁决不许有：组件里自己判 Escape 就是同一判定的第二份实现。
       expect(script).not.toContain('"Escape"');
-      expect(templateSource(dlg.file)).not.toContain("@keydown");
+      // NewBookDialog 的 @keydown.enter 是「回车新建」，那是另一个判定；
+      // 这里钉的仍是「不许自己判 Esc」，而不是「模板里不许出现 keydown」。
+      const markup = templateSource(dlg.file);
+      expect(markup).not.toContain("@keydown.esc");
+      expect(markup).not.toContain("'Escape'");
+      expect(markup).not.toContain('"Escape"');
     });
 
     it(`${dlg.name}：对话框根节点带 tabindex="-1" 且有模板 ref`, () => {
@@ -78,11 +83,14 @@ describe("useModalFocus 本体", () => {
   const SRC = "composables/useModalFocus.ts";
   const src = typeScriptSource(SRC);
 
-  it("Esc 在这一处被吃掉：preventDefault + stopPropagation，绝不越级打断回合", () => {
-    // stopPropagation 是关键：全局 utils/escape-policy 那条链里还有「打断正在跑的一轮」，
-    // 弹层开着时按 Esc 若透过去，一次按键会先关弹窗再把对话打断。
-    expect(src).toContain('if (event.key === "Escape")');
-    expect(countNeedle("event.stopPropagation()", src)).toBe(1);
+  it("Esc 不在本层判：统一交给 utils/escape-policy 的唯一入口，焦点在哪都能关", () => {
+    // 2026-12-02 收口：Esc 从前挂在层根上（焦点不在层内就收不到），现在层根只留 Tab，
+    // Esc 走 useHotkeys 那条全局监听 → resolveEscape 的 `close-modal` → 栈顶 close()。
+    expect(src).not.toContain('event.key === "Escape"');
+    expect(src).toContain("export function hasOpenModalLayer");
+    expect(src).toContain("export function closeTopModalLayer");
+    // 一条路径：层里不再自己 stopPropagation（否则全局那一下会被吞掉，变成第二套机制）。
+    expect(countNeedle("event.stopPropagation()", src)).toBe(0);
   });
 
   it("监听挂在弹层根上，不挂 document（裁定 G5：全局 keydown 监听全仓只允许一处）", () => {
@@ -107,7 +115,7 @@ describe("useModalFocus 本体", () => {
   });
 
   it("只让最上面那层吃键：need-book 引导会在同一 tick 里换层", () => {
-    expect(src).toContain("const openStack: symbol[] = []");
+    expect(src).toContain("const openStack: OpenLayer[] = []");
     // 钉**调用点**而不是定义：变异实验里把 onKeydown 开头那句 `|| !isTopmost()` 删掉、
     // 函数本身留着没删，断言照样全绿 —— 绿的是「定义还在」，不是「判定还在生效」。
     expect(src).toMatch(/if \(\s*el === undefined\s*\|\|\s*!\s*isTopmost\(\)\s*\)\s*return;/);

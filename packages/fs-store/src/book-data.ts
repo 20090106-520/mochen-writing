@@ -24,6 +24,7 @@ import { defaultAtomicFs, writeFileAtomic, type AtomicWriteFs } from "./atomic-w
 export const BOOK_DATA_FILENAMES: Record<BookDataKey, string> = {
   notes: "notes.json",
   "story-bible": "story-bible.json",
+  "story-bible-trash": "story-bible-trash.json",
   "writing-goal": "writing-goal.json",
   "review-issues": "review-issues.json"
 };

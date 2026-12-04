@@ -8,6 +8,9 @@ export interface StreamingTail {
   message: string;
 }
 
+/** 没有流式尾巴时的那一格：给「只按已落定事件建时间线」的调用方用，避免每次现造对象。 */
+export const EMPTY_TAIL: StreamingTail = { reasoning: "", message: "" };
+
 export interface PlanItemView {
   text: string;
   done: boolean;
@@ -232,6 +235,19 @@ export function buildTimeline(items: AgentEvent[], tail: StreamingTail): Timelin
       blocks.push({ kind: "interrupted", id: event.id, pending: event.pendingProposals });
     }
   }
+  blocks.push(...buildTailBlocks(tail));
+  return markStaleFailures(blocks);
+}
+
+/**
+ * 流式尾巴的两块（2026-12-03）。
+ *
+ * 单独一处是为了让 `buildTimeline` 只依赖已落定事件：流式期每来一个 token 都重跑
+ * 整条事件数组（工具参数解析、失败条判定）会把长对话拖慢，而尾巴本来就只有这两块。
+ * 判空口径与原先完全一致：只 trim 不为空的才出块。
+ */
+export function buildTailBlocks(tail: StreamingTail): TimelineBlock[] {
+  const blocks: TimelineBlock[] = [];
   if (tail.reasoning.trim() !== "")
     blocks.push({
       kind: "thinking",
@@ -248,7 +264,7 @@ export function buildTimeline(items: AgentEvent[], tail: StreamingTail): Timelin
       streaming: true,
       interrupted: false
     });
-  return markStaleFailures(blocks);
+  return blocks;
 }
 
 /**

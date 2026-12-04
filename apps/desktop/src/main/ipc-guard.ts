@@ -78,6 +78,7 @@ export function installedRendererTrust(): RendererTrust | null {
 
 // 通道级授权（台账第六十九节）：判据真身在 channel-trust.ts，这里只 import（铁律 6）。
 import { channelTrustVerdict } from "./channel-trust.js";
+import { TRASH_DENY_REPLIES } from "./trash-deny.js";
 
 function parseUrl(raw: unknown): URL | null {
   if (typeof raw !== "string" || raw === "") return null;
@@ -403,10 +404,13 @@ export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
   // 还原只递条目名，盘上路径由主进程按当前书拼（与 market:install 同一条铁律）。
   [IPC_CHANNELS.docTrash]: [relPath("要移入回收站的文稿")],
   [IPC_CHANNELS.trashRestore]: [id("回收站条目名")],
+  [IPC_CHANNELS.trashPurge]: [id("回收站条目名")],
   // 整书备份（2026-10-10）：create 递触发方式（非 "daily" 一律按 manual 处理，回退在 service）；
   // restore 只递备份目录名，盘上路径由主进程按当前书拼（与 trash:restore 同一条铁律）。
   [IPC_CHANNELS.bookBackupCreate]: [id("备份触发方式")],
   [IPC_CHANNELS.bookBackupRestore]: [id("备份条目名")],
+  // 整本备份文件（2026-12-02）：恢复只递 merge / overwrite 两个词，路径由选文件框定。
+  [IPC_CHANNELS.bookArchiveRestore]: [id("恢复方式")],
   [IPC_CHANNELS.agentStartTurn]: [objectRule("这一轮对话")],
   [IPC_CHANNELS.agentInterrupt]: [id("打断的轮次")],
   [IPC_CHANNELS.agentDecide]: [objectRule("这条审批")],
@@ -459,6 +463,11 @@ export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
   [IPC_CHANNELS.pluginsConsentDiff]: [id("要看改动的插件")],
   [IPC_CHANNELS.changesRead]: [relPath("那条备份")],
   [IPC_CHANNELS.changesDiff]: [relPath("那条备份"), relPath("要比的那一篇")],
+  [IPC_CHANNELS.changesDiffPair]: [
+    relPath("第一条备份"),
+    relPath("第二条备份"),
+    relPath("要比的那一篇")
+  ],
   [IPC_CHANNELS.changesRestore]: [relPath("那条备份"), id("期望指纹")],
   [IPC_CHANNELS.changesRetentionSave]: [objectRule("保留上限")],
   [IPC_CHANNELS.appearanceSave]: [objectRule("外观设置")],
@@ -471,6 +480,15 @@ export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
     textOrBytesRule("要导出的内容"),
     textRule({ maxLength: MAX_REL_PATH_CHARS, label: "导出文件名" }),
     optionalTextRule({ maxLength: MAX_REL_PATH_CHARS, label: "保存对话框的标题" })
+  ],
+  // 设置备份（2026-12-03）：两条都只收 JSON 文本，反序列化与形状判定在主进程服务里。
+  // 上限取单篇正文那档：设置包再大也远小于一本书。
+  [IPC_CHANNELS.settingsBackupExport]: [
+    textRule({ maxLength: MAX_BODY_CHARS, label: "设置包内容" }),
+    textRule({ maxLength: MAX_REL_PATH_CHARS, label: "设置包文件名" })
+  ],
+  [IPC_CHANNELS.settingsBackupImportProvider]: [
+    textRule({ maxLength: MAX_BODY_CHARS, label: "模型配置段" })
   ],
   [IPC_CHANNELS.appNotify]: [
     textRule({ maxLength: MAX_ID_CHARS, label: "通知标题" }),
@@ -524,6 +542,8 @@ export const IPC_NO_ARG_CHANNELS: readonly string[] = [
   IPC_CHANNELS.appearanceGet,
   IPC_CHANNELS.trashList,
   IPC_CHANNELS.bookBackupList,
+  // 导出整本备份文件（2026-12-02）：落点由主进程弹保存框定，渲染层不递参数。
+  IPC_CHANNELS.bookArchiveExport,
   IPC_CHANNELS.importPreview,
   IPC_CHANNELS.updateCheck,
   // WebDAV 远程备份（2026-10-15）：config-get / verify / push / list 全部无参——
@@ -534,24 +554,14 @@ export const IPC_NO_ARG_CHANNELS: readonly string[] = [
   IPC_CHANNELS.webdavList
 ];
 
-/**
- * WebDAV 那四条（verify / push / list / pull）被挡时的**同一份**回话：
- * `io-error` 是它们四份契约里的共同兜底档。抽出来是因为四条各写一段一模一样的闭包，
- * 等于在加固层里维持四份可能分家的形状，也在 800 行预算里白占十行。
- */
+/** WebDAV 四条（verify / push / list / pull）被挡时同一份回话：`io-error` 是共同兜底档。 */
 const webdavDenyIo = (info: DenyInfo): unknown => ({
   ok: false,
   reason: "io-error",
   message: info.message
 });
 
-/**
- * 通道 → 被挡时**照原契约**的回话形状。
- *
- * 为什么必须照抄：这些通道的渲染层调用点是按 `result.ok` / `result.reason` 解析的，
- * 加固如果改成抛错或回一个没写过的形状，轻则红色错误条、重则那一格永远空着（P1-9 那种病）。
- * 抛错类的通道（`book:open`、`doc:read`、两条 shell 桥…）本来就有抛错路径，用默认抛错。
- */
+/** 通道 → 被挡时照原契约的回话形状（调用点按 result.ok / reason 解析；抛错类用默认抛错）。 */
 /**
  * 文档类五条（写 / 新建 / 改名 / 重算 / 回收）被挡时是**同一形状**：把 DenyInfo 译成
  * 各自契约里同形的失败档。抽一处是因为五份一模一样的闭包只会分家，也在预算里白占行数。
@@ -586,18 +596,9 @@ const IPC_DENY_REPLIES: Record<string, (info: DenyInfo) => unknown> = {
     reason: info.kind === "arg" ? "not-json" : "write-failed",
     message: info.message
   }),
-  // 回收站三条（2026-10-10）被挡时照各自契约的失败档回话：调用点都按 result.ok 分支。
+  // 回收站四条（2026-10-10；彻底删除 2026-12-01）被挡时的契约回话住在 trash-deny.ts（行数预算）。
   [IPC_CHANNELS.docTrash]: docDeny,
-  [IPC_CHANNELS.trashList]: (info) => ({
-    ok: false,
-    reason: "no-book",
-    message: info.message
-  }),
-  [IPC_CHANNELS.trashRestore]: (info) => ({
-    ok: false,
-    reason: "not-found",
-    message: info.message
-  }),
+  ...TRASH_DENY_REPLIES,
   // 检查更新被挡（只有形状闸一种：它没有参数）——按 UpdateCheckResult 的 error 档回，
   // 别让「关于」页那颗按钮在闸拦下时悬死在 await 上。
   [IPC_CHANNELS.updateCheck]: (info) => ({

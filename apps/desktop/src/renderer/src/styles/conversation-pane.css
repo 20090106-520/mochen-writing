@@ -7,7 +7,9 @@
   height: 32px;
   flex: 0 0 auto;
   border: 1px solid transparent;
-  border-radius: 8px;
+  /* 2026-12-02 控件统一批次 A：圆角跟皮肤走（默认皮肤下仍是 8px）。
+     .header-text-button 的 8px 被 center-header-actions.test.ts 钉着，不在此列。 */
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
   color: var(--text-secondary);
   cursor: pointer;
@@ -292,6 +294,78 @@ html[data-theme] .conversation-scroll:has(.chapter-chat-empty) {
   flex: 0 0 auto;
   transform: rotate(90deg);
   color: var(--text-faint);
+}
+
+/* 长对话定位（2026-12-01）：与「回到底部」同一族的外形，挂在右上角、不跟滚动走。
+   列表是它自己的浮层，但**不做入场动画**：那需要进 motion.css 的 mochen-pop-in 白名单，
+   而这是一枚常驻定位钮，不是面板（白名单只收「没有 popover 接线的手写入场」）。 */
+.conversation-locator {
+  position: absolute;
+  right: var(--conversation-inline-inset, 24px);
+  top: 10px;
+  z-index: var(--z-raise-3);
+}
+
+.conversation-locator-toggle {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 11px 5px 7px;
+  border: 1px solid var(--theme-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-soft);
+  font-size: 0.785714rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.conversation-locator-toggle:hover {
+  border-color: var(--text-faint);
+  color: var(--text-primary);
+}
+
+.conversation-locator-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(320px, 70vw);
+  max-height: 320px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--theme-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-raised) 94%, transparent);
+  box-shadow: var(--shadow-sm);
+  list-style: none;
+}
+
+.conversation-locator-list button {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.857143rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-locator-list button:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
+}
+
+.conversation-locator-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .conversation-empty {

@@ -1,5 +1,10 @@
 /* 源自 deepwrite，同源实现。 */
 
+/* 章内定位列表的层级缩进（2026-12-01）：每行由行内 style 覆盖成标题层级，默认 0。 */
+:root {
+  --outline-depth: 0;
+}
+
 /* Right editor */
 
 /*
@@ -31,7 +36,7 @@
   /* 同上：五处各钉一行，落格才是判定（详见 conversation-pane.css 与 extensions.css 那两段）。 */
   grid-row: 1;
   display: grid;
-  grid-template-rows: 50px 42px 40px auto auto minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 34px 32px auto auto minmax(0, 1fr) 36px;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -47,7 +52,7 @@
   gap: 6px;
   min-width: 0;
   padding-right: 10px;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid transparent;
   background: var(--editor);
 }
 
@@ -57,7 +62,7 @@
   border-bottom: 0;
 }
 
-/* 浏览态无页签：第 2 根轨道收成 0，正文直接上移 42px。
+/* 浏览态无页签：第 2 根轨道收成 0，正文直接上移 34px。
    只在「行里既没有页签、也没有视图切换」时命中——文稿态哪怕页签为空也有切换条，不收。
    刻意**不动模板子元素个数**：行还在，只是高度 0 + 裁掉溢出，第 3 根之后的自动落格
    与写死行号（本章参考 5 / 正文 6 / 页脚 7）全部不变，行号契约无需再改一次。
@@ -65,7 +70,7 @@
    `:not(:has(...))`（整条规则被解析器丢掉，selectorText 都读不到），
    所以用两个并列的 `:not(:has())` 挂在 `.editor-pane` 上。 */
 .editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) {
-  grid-template-rows: 50px 0 40px auto auto minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 0 32px auto auto minmax(0, 1fr) 36px;
 }
 
 .editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) > .editor-tab-row {
@@ -89,7 +94,7 @@
 
 /* 作品资料页不渲染文稿标签条与视图切换条，行数相应减两（其余照旧）。 */
 .editor-pane.is-dossier {
-  grid-template-rows: 50px 40px minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 32px minmax(0, 1fr) 36px;
 }
 
 .editor-pane.is-dossier > .editor-document {
@@ -101,28 +106,27 @@
 }
 
 html[data-platform="darwin"] .editor-pane {
-  grid-template-rows: 52px 40px minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 32px minmax(0, 1fr) 36px;
 }
 
 html[data-platform="darwin"] .editor-pane.has-section-tabs {
-  grid-template-rows: 52px 42px 40px auto auto minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 34px 32px auto auto minmax(0, 1fr) 36px;
 }
 
 /* 浏览态无页签的 macOS 版：页头 52，第 2 根同样归零。 */
-html[data-platform="darwin"]
-  .editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) {
-  grid-template-rows: 52px 0 40px auto auto minmax(0, 1fr) 36px;
+html[data-platform="darwin"] .editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) {
+  grid-template-rows: 44px 0 32px auto auto minmax(0, 1fr) 36px;
 }
 
-/* 作品资料态整条标签带不渲染（评审 T6-4）：五行轨收成四行，剩余四格各归位，不留 42px 空带。
+/* 作品资料态整条标签带不渲染（评审 T6-4）：五行轨收成四行，剩余四格各归位，不留 34px 空带。
    别只按类名理解：`.has-section-tabs` 是 DocumentPane.vue 模板里无条件挂在 <aside> 上的类，
    作品资料态的收带全靠下面这条 :has(.editor-document.is-dossier) 覆盖，不是「有才挂上」。 */
 .editor-pane.has-section-tabs:has(.editor-document.is-dossier) {
-  grid-template-rows: 50px 40px minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 32px minmax(0, 1fr) 36px;
 }
 
 html[data-platform="darwin"] .editor-pane.has-section-tabs:has(.editor-document.is-dossier) {
-  grid-template-rows: 52px 40px minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 32px minmax(0, 1fr) 36px;
 }
 
 .editor-header {
@@ -131,18 +135,22 @@ html[data-platform="darwin"] .editor-pane.has-section-tabs:has(.editor-document.
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
-  padding: 7px 9px 7px 16px;
+  padding: 5px 9px 5px 16px;
   /* 无边框窗口：栏头在最右列，右侧让出窗控叠加区（—□×）的地盘。
      env() 相消式 fallback：不支持 titlebar-area-* 时 100vw - 0px - 100vw = 0，退回原 padding。 */
   padding-right: calc(9px + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
   border-bottom: 1px solid var(--line-soft);
   -webkit-app-region: drag;
+  /* 2026-12-02：栏头动作区按栏宽自己收缩——这是给下面那条 @container 用的查询容器。
+     栏内浮层全部 Teleport 到 body（素材库 / 审稿 / 改稿历史 / 卷纲），
+     所以 inline-size 这颗容器不会把 fixed 浮层的定位基准改到栏头身上。 */
+  container: editor-header / inline-size;
 }
 
 html[data-platform="darwin"] .editor-header {
-  min-height: 52px;
-  padding-top: 10px;
-  padding-bottom: 8px;
+  min-height: 44px;
+  padding-top: 5px;
+  padding-bottom: 5px;
   border-top: 0;
 }
 
@@ -207,7 +215,61 @@ html[data-platform="darwin"] .editor-header {
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  gap: 5px;
+  gap: 3px;
+}
+
+/* 2026-12-02：八枚动作钮按 26px 收一档（独立类名，不复用 .icon-button 的 width/height——
+   那一格是全局 32px 的基准，密度档测试钉着「一个类一条基准值」）。
+   400px 栏宽里，窗控叠加区先占 137px（env(titlebar-area-*)），左侧留 16px 内边距，
+   动作区只有约 237px；原先每枚 32px + 5px 间距共 301px，
+   最右两枚（审稿 / 收起）画进了窗控区——屏上被系统的 —□× 盖住，点下去命中的是最小化。
+   收到 26px（审稿 28px）+ 3px 间距后整组约 235px，最右一枚停在窗控区左边。
+   图标本身仍是 17px，只收按钮留白，不缩小图形。 */
+.editor-header-actions .editor-tool-button {
+  width: 26px;
+  height: 26px;
+}
+
+.editor-header-actions .review-menu-toggle.editor-tool-button {
+  width: 28px;
+}
+
+/* 紧凑档再收一档；选择器照抄基规则那条复合链，否则压不过上面的 26px。 */
+html[data-density="compact"] .editor-header-actions .editor-tool-button {
+  width: 24px;
+  height: 24px;
+}
+
+/* 栏头装不下面包屑时按两档收，不留一条被压成 0 宽的省略号。
+   注意容器查询量的是 .editor-header 的**内容盒**（栏宽 − 16px 左内边距 − 146px 窗控预留）：
+   动作区 235px + 当前章 44px + 间距 ≈ 289px，所以内容盒 288px 以下整段收掉；
+   内容盒 374px 以下只留当前章那一级（书名 + 「章节」两级收起，章名仍看得全）。
+   省下的宽度先给动作钮。书名与层级在左栏、页签里各有一份，收掉不丢信息。 */
+@container editor-header (max-width: 288px) {
+  .editor-breadcrumbs {
+    display: none;
+  }
+}
+
+@container editor-header (max-width: 374px) {
+  .editor-breadcrumbs > span:not(:last-child) {
+    display: none;
+  }
+}
+
+/* 内容盒连动作区（235px）都放不下时（栏宽 < 约 400px，拖拽下限 320px 就在这一档）：
+   八枚钮在那个宽度里无论如何排不进窗控区左边。此时让动作条在自己的内容盒里横滚，
+   宁可最右几枚被裁掉，也不许画到系统的 —□× 底下（那里点下去是最小化）。 */
+@container editor-header (max-width: 237px) {
+  .editor-header-actions {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .editor-header-actions::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* P0-5：头部按钮分「写作 / 检查」两组。
@@ -216,7 +278,7 @@ html[data-platform="darwin"] .editor-header {
 .editor-tool-group {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
 }
 
 .editor-tools-divider {
@@ -255,7 +317,7 @@ html[data-platform="darwin"] .editor-header {
   align-items: stretch;
   min-width: 0;
   padding: 0 10px 0 14px;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid transparent;
   background: var(--editor);
 }
 
@@ -265,7 +327,7 @@ html[data-platform="darwin"] .editor-header {
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 4px 0;
+  padding: 2px 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -300,21 +362,26 @@ html[data-platform="darwin"] .editor-header {
 /* 2026-11-08 标签页换语言：原来是一条「浏览器式」的下划线页签（灰字 + accent 2px 底线），
    与中栏的过程卡/输入区那套「浅底圆角块」不是同一族。
    现在收起底部着色条，改成 8px 圆角的软胶囊：当前页一枚浅侧栏底，未选只有字色，
-   用底色而不是色条表达「在哪一页」。高度落回 29px，42px 的标签带里上下各留 4px 呼吸。 */
+   用底色而不是色条表达「在哪一页」。高度落回 28px（2026-12-02 收尾：与 `.view-tabs`
+   的 28px 齐平，同一条栏里两种页签不再差 1px），34px 的标签带里上下各留 3px 呼吸。 */
 .section-tab {
   position: relative;
   flex: 0 0 auto;
   max-width: 144px;
-  height: 29px;
+  height: 28px;
   padding: 0 10px;
   overflow: hidden;
   border-radius: 8px;
   background: transparent;
   color: var(--text-tertiary);
-  font-size: 0.785714rem;
+  font-size: var(--control-font-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+  /* 页签的底与字色在 140ms 里过渡：同一行里三组页签（文稿 / 编辑 / 分栏）硬切会像闪一下。 */
+  transition:
+    background-color var(--dur-control) ease,
+    color var(--dur-control) ease;
 }
 
 .section-tab:hover {
@@ -333,10 +400,10 @@ html[data-platform="darwin"] .editor-header {
   place-items: center;
   align-self: center;
   flex: 0 0 auto;
-  width: 27px;
-  height: 27px;
+  width: 26px;
+  height: 26px;
   margin-left: 5px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-tertiary);
   cursor: pointer;
@@ -380,8 +447,8 @@ html[data-platform="darwin"] .editor-header {
   align-items: center;
   gap: 3px;
   min-width: 0;
-  padding: 5px 13px;
-  border-bottom: 1px solid var(--line-soft);
+  padding: 0 13px;
+  border-bottom: 1px solid transparent;
   background: var(--surface-muted);
 }
 
@@ -406,20 +473,31 @@ html[data-platform="darwin"] .editor-header {
 }
 
 .view-tabs button {
-  height: 25px;
+  height: 28px;
   padding: 0 9px;
   border-radius: 6px;
   background: transparent;
   color: var(--text-tertiary);
-  font-size: 0.714286rem;
+  font-size: var(--control-font-sm);
   cursor: pointer;
   /* 同上：两个字不许折成两行——上面那条只挡住「整条被压扁」，这一条挡住「按钮自己内部折行」。 */
   white-space: nowrap;
+  transition:
+    background-color var(--dur-control) ease,
+    color var(--dur-control) ease;
+}
+
+.view-tabs button:hover:not(.is-active):not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .view-tabs button.is-active {
   background: var(--surface-main);
   color: var(--text-primary);
+  /* 2026-12-02 版式批次：与 `.section-tab.is-active` 同一手——当前页除了底色与浅阴影，
+     字重也抬到 600。三组页签（文稿/浏览、编辑/分栏/预览、章节标签）此后同一套「当前」语言。 */
+  font-weight: 600;
   /* 2026-11-08：写死的 rgba 暗影换主题不跟，改走高程第一档（--shadow-sm 由主题层算）。 */
   box-shadow: var(--shadow-sm);
 }
@@ -448,6 +526,9 @@ html[data-platform="darwin"] .editor-header {
   color: var(--text-secondary);
   cursor: pointer;
   flex-shrink: 0;
+  transition:
+    background-color var(--dur-control) ease,
+    color var(--dur-control) ease;
 }
 
 .format-button:hover {
@@ -481,6 +562,35 @@ html[data-platform="darwin"] .editor-header {
   outline-offset: 2px;
 }
 
+/* 「排版」拆分按钮（2026-12-02）：主键仍是 27px 方块，右侧小三角只占 16px，
+   两半在内侧贴合成一枚控件；整组比原来只多 16px，工具行不至于重新挤爆。 */
+.typeset-split {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.typeset-split .typeset-main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.typeset-split .typeset-caret {
+  width: 16px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* 小三角画成文字字形而不是再引一枚 AppIcon：它只是「这里还能展开」的记号，
+   与按钮本身的语义无关，读屏由 aria-haspopup / aria-expanded 负责。 */
+.typeset-caret-glyph {
+  /* 2026-12-02 版式批次：10px 是全仓信息文字唯一没接上阶梯的一处，抬到 11px 档。
+     字号设置仍要能把它一起放大，所以读 token 而不是写死。 */
+  font-size: var(--control-font-sm);
+  line-height: 1;
+}
+
 .editor-document {
   --document-inline-padding: clamp(18px, 2vw, 24px);
   display: grid;
@@ -504,17 +614,23 @@ html[data-platform="darwin"] .editor-header {
   display: flex;
   align-items: center;
   min-width: 0;
-  gap: 7px;
+  gap: 8px;
   padding-inline: var(--document-inline-padding);
   color: var(--text-tertiary);
-  font-size: 0.714286rem;
+  /* 2026-12-02 版式批次：这一行是「本章设定 · 素材 2」这类信息文本，原先 10px。
+     全栏信息文字的下限是 11px（页脚那条注释同口径），再接一档 letter-spacing，
+     小字才不至于糊成一片灰。 */
+  font-size: var(--control-font-sm);
+  letter-spacing: 0.01em;
 }
 
 .readonly-badge {
   padding: 2px 6px;
   border: 1px solid var(--theme-line);
   border-radius: 8px;
-  font-size: 0.642857rem;
+  /* 徽章可以比信息文字小一档，但 9px 在这个栏宽里已经读不成词；抬到 10px 并加字距。 */
+  font-size: 0.714286rem;
+  letter-spacing: 0.02em;
 }
 
 /* 「Markdown 格式」图标座：与上面的格式钮同一套边框语言，里面装 file 字形（不再装「md」两个字）。 */
@@ -536,17 +652,23 @@ html[data-platform="darwin"] .editor-header {
 
 .document-title-input {
   width: 100%;
-  margin: 8px 0 13px;
+  /* 2026-12-02 版式批次：标题与上方元信息收紧（8 → 6），与正文拉开（10 → 14）。
+     这三个数的关系就是「元信息—标题」一组、「标题—正文」一组，分组交给间距。
+     2026-12-02 第二刀：标题下距 14 → 18。标题 26px、正文行距 29.25px——
+     14px 比一行正文还窄，标题会粘住第一段；18px ≈ 0.6 倍行距，才读成「标题带正文」。 */
+  margin: 6px 0 18px;
   padding: 0 var(--document-inline-padding);
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--text-primary);
   font-family: var(--editor-font);
-  font-size: clamp(1.71429rem, 2.2vw, 2.42857rem);
-  font-weight: 600;
-  line-height: 1.28;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.5rem, 1.8vw, 1.875rem);
+  /* 字重 600 → 640、字距 0.02em → 0.01em：标题比正文大 1.7 倍时，字重与字距一起决定
+     「是标题」还是「放大的正文」。字距再放宽会把中文标题拆散，收紧一点才立得住。 */
+  font-weight: 640;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
 }
 
 .document-title-input[readonly] {
@@ -703,7 +825,19 @@ html[data-theme="dark"] .document-editor:focus-visible {
   color: var(--danger-text);
 }
 
-/* 作品资料（右栏第三页签）：只读摘要卡，全部吃既有 token。 */
+/* 浏览态「已读到」的正文（2026-12-02）：它此前与空态/失败态共用 `.document-preview-empty`，
+   于是真正的正文也画成三级灰，且 `white-space` 是 normal——正文里的换行被折成一整段。
+   这里只给 ready 那一态补两件事：正文色 + 保留换行；空态与「正在读取…」仍是灰字。 */
+.document-preview-empty.is-browse-content {
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
+/* 作品资料（右栏第三页签）：一页「这本书里有什么」。
+   2026-12-02 版式批次：分组从「每篇一张带框卡片」改成「组标题 + 纯间距的行」——
+   此前 9px 内边距 + 边框 + 底 + 投影四件套把每篇文档做成一张独立小卡，
+   而同一栏的文稿 / 浏览两页没有任何卡片框；资料页的分组语言与它们对不上。
+   现在组与组之间 24px、组标题下 10px、行与行只靠上下 8px 与字重分开，不画框线。 */
 .book-dossier {
   min-height: 0;
   overflow-x: hidden;
@@ -718,16 +852,18 @@ html[data-theme="dark"] .document-editor:focus-visible {
   line-height: 1.7;
 }
 
+/* 页首摘要：不再用一条底线分隔，交给下面第一组的 24px 组距。 */
 .dossier-meta {
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 0;
 }
 
 .dossier-title {
   margin: 0;
   color: var(--text-primary);
-  font-size: 1.142857rem;
-  font-weight: 600;
+  /* 16 → 18px、600 → 640：资料页的页标题要压得住下面的组标题（11）与篇名（13），
+     16px 只比篇名大 4px，读起来像「第一张卡的标题」。 */
+  font-size: 1.285714rem;
+  font-weight: 640;
   letter-spacing: -0.01em;
 }
 
@@ -739,11 +875,11 @@ html[data-theme="dark"] .document-editor:focus-visible {
 }
 
 .dossier-group {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
 .dossier-group-heading {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   color: var(--text-secondary);
   font-size: 0.785714rem;
   font-weight: 600;
@@ -752,32 +888,58 @@ html[data-theme="dark"] .document-editor:focus-visible {
 
 .dossier-doc-list {
   display: grid;
-  gap: 8px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* 一行一篇：没有框、没有底、没有投影，只有上下 8px 的呼吸与 13/12 的字号落差。
+   在 493px 栏宽里，四边都描线会把「目录」读成「四个输入框」。
+   2026-12-02：整行改成一颗原生 button（命中区 ≥44px），分组仍由外层间距承担，不加框线。 */
 .dossier-doc-card {
+  display: block;
+  padding: 0;
+}
+
+.dossier-doc-open {
   display: grid;
-  gap: 4px;
-  padding: 9px 11px;
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: var(--surface-card);
-  box-shadow: var(--shadow-sm);
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  /* 左右各外扩 10px 换命中区：文字仍与组标题/页标题对齐，多出的宽度落进容器内边距。 */
+  margin-inline: -10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dossier-doc-open:hover {
+  background: var(--surface-hover);
+  /* 摘要那行是三级灰，压在 hover 档上不到 AA；这一档把本族灰字升到状态档专用字色。 */
+  --text-tertiary: var(--text-on-state);
+}
+
+.dossier-doc-open:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .dossier-doc-title {
   color: var(--text-primary);
-  font-size: 0.857143rem;
+  font-size: 0.928571rem;
   font-weight: 600;
 }
 
 .dossier-doc-excerpt {
   color: var(--text-tertiary);
-  font-size: 0.785714rem;
-  line-height: 1.6;
+  font-size: 0.857143rem;
+  line-height: 1.65;
 }
 
 .editor-footer {
@@ -785,13 +947,16 @@ html[data-theme="dark"] .document-editor:focus-visible {
   align-items: center;
   min-width: 0;
   overflow: hidden;
-  gap: 10px;
-  padding: 0 13px;
+  gap: 6px;
+  padding: 0 10px;
   border-top: 1px solid var(--line-soft);
   background: var(--surface-muted);
   color: var(--text-tertiary);
-  /* 2026-11-08：底栏是注脚档，但不是看不见档；0.678571rem（9.5px）在 14px 根字号下太小，抬到 10px。 */
-  font-size: 0.714286rem;
+  /* 2026-11-08：底栏是注脚档，但不是看不见档。2026-11-30 再抬到 11px：
+     全栏最小字号收敛到 11px，9/10px 只留给徽章，不再用于信息文本。
+     2026-12-02 收尾：这里实际还停在 10px（0.714286rem），与上面那句注释不符；
+     接回 `--control-font-sm`（11px），与页码、腔调读数、保存状态同一档。 */
+  font-size: var(--control-font-sm);
 }
 
 .editor-footer-meta {
@@ -801,8 +966,9 @@ html[data-theme="dark"] .document-editor:focus-visible {
   min-width: 0;
   overflow: hidden;
   gap: 10px;
+  /* 干净态的保存状态用绝对定位收进 1px 里（见 is-quiet），定位基准放在这一格。 */
+  position: relative;
 }
-
 .editor-footer-meta > span {
   white-space: nowrap;
 }
@@ -816,6 +982,18 @@ html[data-theme="dark"] .document-editor:focus-visible {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 2026-12-02：干净态那句「已保存到本机」与最右边的「已保存」按钮说的是同一件事。
+   400px 栏宽里它占 60px，把「腔调」读数挤成 40px；干净时改成只读屏可见（aria-live 不断），
+   宽度让给腔调胶囊。有未保存修改 / 有 notice 时照常显示——那才是要人读的那一句。 */
+.editor-footer .editor-save-status.is-quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* 批次 5-⑳：从栏头那份 `.save-state.is-dirty` 搬过来的告警色。
@@ -832,10 +1010,12 @@ html[data-theme="dark"] .document-editor:focus-visible {
   display: flex;
   flex: 0 1 auto;
   min-width: 0;
-  gap: 8px;
+  gap: 6px;
   overflow: hidden;
-  /* 空间不够时硬切会把最后一枚胶囊截成半个字；右端 14px 渐隐，看起来像有意收起。 */
-  mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+  /* 空间不够时硬切会把最后一枚胶囊截成半个字；右端 4px 渐隐兜住切口。
+     2026-12-02：渐隐区从 14px 收到 4px——干净态这一行现在放得下全文，
+     14px 会把最后一个「字」整枚压灰，看起来仍像被截断。 */
+  mask-image: linear-gradient(to right, #000 calc(100% - 4px), transparent);
   color: var(--text-faint);
 }
 
@@ -857,12 +1037,12 @@ html[data-theme="dark"] .document-editor:focus-visible {
   display: inline-flex;
   align-items: baseline;
   flex: 0 0 auto;
-  gap: 4px;
+  gap: 3px;
   color: var(--text-tertiary);
 }
 
 .editor-footer .chapter-quota .quota-input {
-  width: 5.2em;
+  width: 4.2em;
   padding: 1px 4px;
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -887,14 +1067,32 @@ html[data-theme="dark"] .document-editor:focus-visible {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  height: 26px;
+  /* 「保存 / 保存中 / 已保存」三档同宽：点下去文字变化时，左边听稿钮与状态字不跟着平移。 */
+  min-width: 70px;
+  height: 28px;
   padding: 0 9px;
   border-radius: 6px;
   background: var(--neutral-solid);
   color: var(--neutral-solid-contrast);
-  font-size: 0.714286rem;
+  /* 2026-12-02：底栏最小字号已收到 11px（编辑器页脚那条注释），保存键还停在 10px。 */
+  font-size: var(--control-font-sm);
   cursor: pointer;
+}
+
+/* 保存键此前只有 disabled 态：能点时没有 hover，按下去也没有回应。 */
+.save-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--neutral-solid) 88%, var(--editor));
+}
+
+.save-button:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.save-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 .save-button:disabled {
@@ -928,18 +1126,29 @@ html[data-theme="dark"] .document-editor:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 25px;
+  height: 28px;
   padding: 0 9px;
   border-radius: 6px;
   background: transparent;
   color: var(--text-tertiary);
-  font-size: 0.714286rem;
+  /* 2026-12-02：这一排（编辑/分栏/预览）与同行的 `.view-tabs`、`.section-tab` 都是 11px，
+     原先只有它写 10px，同一屏两种页签字号。 */
+  font-size: var(--control-font-sm);
   cursor: pointer;
+  transition:
+    background-color var(--dur-control) ease,
+    color var(--dur-control) ease;
+}
+
+.editor-view-switch button:hover:not(.is-active):not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .editor-view-switch button.is-active {
   background: var(--surface-main);
   color: var(--text-primary);
+  font-weight: 600;
   box-shadow: 0 1px 2px rgba(24, 26, 28, 0.08);
 }
 
@@ -961,11 +1170,20 @@ html[data-theme="dark"] .document-editor:focus-visible {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
 
+/* 预览态不渲染 meta 行与标题输入（2026-12-02）：正文成了唯一子项，
+   不钉到 1fr 那条轨道就会被自动排进第一行 auto，整篇撑不出高度、也滚不动。 */
+.editor-document--preview > .editor-pane-right {
+  grid-row: 3;
+}
+
 .editor-pane-left {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
   background: var(--surface-main);
+  /* 正文上方多了「本篇设定」那一条：这一格改成纵向排列，正文区吃掉剩余高度。 */
+  display: flex;
+  flex-direction: column;
 }
 
 .editor-pane-right {
@@ -977,7 +1195,16 @@ html[data-theme="dark"] .document-editor:focus-visible {
 }
 
 .editor-pane-left .editor-textarea-wrap {
-  height: 100%;
+  /* 原先是 height:100%（整格都是正文）；现在上面还有一条设定栏，改成弹性吃掉剩余高度。 */
+  flex: 1;
+  height: auto;
+  max-height: 100%;
+}
+
+/* 骨架同样改成弹性：否则 height:100% 加上设定栏会顶出一截被裁掉。 */
+.editor-pane-left .editor-skeleton {
+  flex: 1;
+  height: auto;
 }
 
 /* ── 读稿骨架与空态（2026-10-05 批次 3 尾巴） ─────────────────────────────
@@ -1095,13 +1322,14 @@ html[data-theme="dark"] .document-editor:focus-visible {
   overflow-wrap: break-word;
 }
 
+/* 2026-12-02：去掉标题下那条横线。右栏正文不是表格，h1 的层级已经由 1.8em 字号与
+   上下 1.6/1em 的间距立住；一条贯穿版心的线只会把它读成「分节表格」。
+   与中栏标题「靠间距分组、不加框线」同一套语言。 */
 .markdown-body h1 {
   margin: 1.6em 0 0.6em;
   font-size: 1.8em;
   font-weight: 600;
   line-height: 1.3;
-  border-bottom: 1px solid var(--line-soft);
-  padding-bottom: 0.3em;
 }
 
 .markdown-body h2 {
@@ -1120,11 +1348,20 @@ html[data-theme="dark"] .document-editor:focus-visible {
 .markdown-body h4 {
   margin: 1.3em 0 0.4em;
   font-size: 1.1em;
-  font-weight: 500;
+  /* h1–h3 都是 600，h4 独自 500 会让同一篇里的第四级标题看起来像「加粗的正文」。 */
+  font-weight: 600;
 }
 
+/* 段距（2026-12-02 版式批次第二刀）：0.7em → 1em。
+   行距 1.95（写作偏好）下，0.7em 的段间距只有 10.5px，比一行 29px 窄得多，
+   长文连读时两段会粘成一段。1em = 15px，仍小于行距，但足够把「换段」和「换行」分开。
+   标题的上距（1.3–1.6em）继续大于段距，层级不被段落追平。
+   2026-12-04：这两条同时受设置页「段首缩进 / 段间距」两档控制——
+   `text-indent: var(--editor-indent, 0)`、`margin: var(--editor-paragraph-gap, 1em) 0`；
+   变量缺席（没设置过 / 组件没挂偏好）时就是上面这两个原值，逐像素不变。 */
 .markdown-body p {
-  margin: 0.7em 0;
+  margin: var(--editor-paragraph-gap, 1em) 0;
+  text-indent: var(--editor-indent, 0);
 }
 
 .markdown-body strong {
@@ -1142,24 +1379,30 @@ html[data-theme="dark"] .document-editor:focus-visible {
 }
 
 .markdown-body ul {
-  margin: 0.7em 0;
+  margin: 0.9em 0;
   padding-left: 1.6em;
   list-style-type: disc;
 }
 
 .markdown-body ol {
-  margin: 0.7em 0;
+  margin: 0.9em 0;
   padding-left: 1.6em;
   list-style-type: decimal;
 }
 
 .markdown-body li {
-  margin: 0.3em 0;
+  margin: 0.35em 0;
 }
 
-/* `.markdown-body blockquote` 2026-10-15 删了：简易 markdown 渲染器（markdownToSimpleHtml）
-   不产 `<blockquote>`（`> ` 那行原样留成文本），这条规则一行也匹配不到。
-   哪天给渲染器补上引用块，规则与这条注一起加回来；判据在 dead-css-guard.test.ts，台账 §七十八。 */
+/* 引用块（2026-12-02）：渲染器这一版开始产 `<blockquote>`（`> ` 行）。
+   左边一道 2px 柔线 + 1em 缩进是引文的版式语言，不是给卡片加框；
+   字色退到次要档、不斜体——中文斜体一斜就散。 */
+.markdown-body blockquote {
+  margin: 1em 0;
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 2px solid var(--line);
+  color: var(--text-secondary);
+}
 
 .markdown-body pre {
   /* 5-㉓：正文那条 `overflow-wrap: break-word` 会继承进来，把这里原本的
@@ -1242,11 +1485,13 @@ html[data-theme="dark"] .document-editor:focus-visible {
 }
 
 .editor-textarea-wrap .selection-rewrite-button {
+  min-height: var(--control-h-sm);
   border: none;
   background: color-mix(in srgb, var(--text-primary) 7%, transparent);
   color: var(--text-primary);
-  border-radius: 6px;
-  padding: 3px 10px;
+  border-radius: var(--radius-control);
+  padding: 0 10px;
+  font-size: var(--control-font-sm);
   cursor: pointer;
   white-space: nowrap;
 }

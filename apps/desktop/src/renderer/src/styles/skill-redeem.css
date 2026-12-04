@@ -85,12 +85,13 @@
 }
 
 .redeem-tab {
-  padding: 4px 10px;
+  min-height: var(--control-h-sm);
+  padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-faint);
-  font-size: 0.785714rem;
+  font-size: var(--control-font-sm);
   cursor: pointer;
 }
 
@@ -123,12 +124,18 @@
   width: 100%;
   padding: 7px 9px;
   border: 1px solid var(--line-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--surface-raised);
   color: var(--text-primary);
   font-family: var(--ui-font);
-  font-size: 0.785714rem;
+  font-size: var(--control-font-md);
   resize: vertical;
+  transition: border-color var(--dur-fast) var(--ease-out-soft);
+}
+
+.redeem-input:hover,
+.redeem-textarea:hover {
+  border-color: var(--line);
 }
 
 .redeem-textarea {

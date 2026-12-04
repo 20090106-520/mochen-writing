@@ -213,6 +213,31 @@ describe("逐行对比（2026-10-13）", () => {
     });
   });
 
+  it("两版对照读两条备份互比：方向按传入顺序，不读盘上此刻", async () => {
+    const first = await backupOfNext(V2); // 这条备份装的是 V1
+    const second = await backupOfNext(V1); // 这条备份装的是 V2
+    const result = await service().diffPair(first, second, CHAPTER);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.diff).toContain("-雾从海面涌上来。");
+    expect(result.diff).toContain("+海雾涌上来，铁锈味很冲。");
+    expect(result.diff).toContain(`--- a/${CHAPTER}`);
+    // 反向传：同一对备份，方向必须跟着参数翻过来。
+    const reverse = await service().diffPair(second, first, CHAPTER);
+    expect(reverse.ok).toBe(true);
+    if (!reverse.ok) return;
+    expect(reverse.diff).toContain("-海雾涌上来，铁锈味很冲。");
+  });
+
+  it("两版对照任一条备份读不到：ok:false 并点名，不拿空 diff 冒充「相同」", async () => {
+    const first = await backupOfNext(V2);
+    const missing = ".mochen/changes/2000-01-01T00-00-00-000Z/chapters/01.md.bak";
+    const result = await service().diffPair(first, missing, CHAPTER);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.message).toContain("第二条备份");
+  });
+
   it("那一篇被删掉了要**点名说读不到**，不许静默回一份空对比", async () => {
     const backup = await backupOfNext(V2);
     await rm(path.join(root, CHAPTER), { force: true });
@@ -231,7 +256,7 @@ describe("逐行对比（2026-10-13）", () => {
 });
 
 describe("registerChangesIpc", () => {
-  it("只注册白名单里的七条，一条不多一条不少", () => {
+  it("只注册白名单里的八条，一条不多一条不少", () => {
     registerChangesIpc(handle, service());
     expect([...handlers.keys()].sort()).toEqual(
       [
@@ -239,6 +264,7 @@ describe("registerChangesIpc", () => {
         IPC_CHANNELS.changesRead,
         IPC_CHANNELS.changesRestore,
         IPC_CHANNELS.changesDiff,
+        IPC_CHANNELS.changesDiffPair,
         IPC_CHANNELS.changesRetentionGet,
         IPC_CHANNELS.changesRetentionSave,
         IPC_CHANNELS.changesPruneNow

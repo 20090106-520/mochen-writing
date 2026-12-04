@@ -44,3 +44,22 @@ describe("MemoryPanel · AI 记忆的可见可改", () => {
     expect(script).not.toMatch(/v-model="[^"]*recaps/);
   });
 });
+
+describe("MemoryPanel · 手改的记忆不被下一章自动摘要盖掉（2026-12-04）", () => {
+  it("保存时打上 manual，并顺着带上 arc（手改摘要不该抹掉本段摘要）", () => {
+    expect(script).toContain("manual: true");
+    expect(script).toContain("previous?.arc");
+    // 判据只读 contracts 的 manual 标记，不在组件里另存一份「我改过」的本地状态。
+    expect(script).toContain("book.meta?.digest?.manual === true");
+  });
+
+  it("面板要说清「已手动接管」，并给一条交回自动更新的出路", () => {
+    expect(template).toContain('v-if="manual"');
+    expect(template).toContain('@click="resumeAuto"');
+    expect(script).toContain("下一章写完会继续滚动");
+    // 交回只摘标记：内容仍原样写回，不把用户刚存的字清掉。
+    expect(script).toContain("summary: current.summary");
+    expect(script).toContain("cast: current.cast");
+    expect(script).not.toContain("manual: false");
+  });
+});

@@ -31,7 +31,7 @@ const AUTOSAVE_DELAY_LABELS: Record<AutosaveDelay, string> = {
 };
 
 const AUTOSAVE_DELAY_NOTES: Record<AutosaveDelay, string> = {
-  0: "不自动保存；只有手动保存（保存按钮 / Ctrl S）会落盘。",
+  0: "不自动保存；只有手动保存（保存按钮或快捷键里的保存键）会落盘。",
   1000: "停手一秒就存，落盘最勤；机器慢或稿子很大时选慢一档。",
   2000: "停手两秒就存；与原默认一致。",
   5000: "停手五秒才存，打断感最小；断电丢稿的窗口也最大。"

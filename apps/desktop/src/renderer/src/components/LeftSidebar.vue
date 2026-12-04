@@ -37,6 +37,8 @@ import LibraryNavRows from "./LibraryNavRows.vue";
 import ExtensionsNavRow from "./ExtensionsNavRow.vue";
 import BookLibraryList from "./BookLibraryList.vue";
 import WorkItemsPanel from "./WorkItemsPanel.vue";
+import ChapterTreeContextMenu from "./ChapterTreeContextMenu.vue";
+import { useChapterContextMenu } from "../composables/useChapterContextMenu";
 
 const emit = defineEmits<{ collapse: [] }>();
 const book = useBookStore();
@@ -427,6 +429,18 @@ const {
   onChapterDragEnd
 } = chapterDrag;
 onBeforeUnmount(() => chapterDrag.dispose());
+
+// —— 章节树右键菜单（2026-12-01） ——
+// 状态与动作住 composables/useChapterContextMenu，菜单外观住 ChapterTreeContextMenu；
+// 本文件只递依赖，侧栏因此仍停在 800 行预算之内。
+const chapterMenu = useChapterContextMenu({
+  book,
+  layout,
+  closeActionMenu,
+  startRenaming,
+  startRenamingFile,
+  trashDocRow
+});
 </script>
 
 <template>
@@ -555,6 +569,7 @@ onBeforeUnmount(() => chapterDrag.dispose());
                     "
                     @dragleave="section.id === 'chapter' ? onChapterDragLeave() : undefined"
                     @drop="section.id === 'chapter' ? onChapterDrop($event, node) : undefined"
+                    @contextmenu.prevent.stop="chapterMenu.open($event, node, section.id)"
                   >
                     <button
                       class="tree-row has-node-action"
@@ -774,5 +789,8 @@ onBeforeUnmount(() => chapterDrag.dispose());
       @open-workdir="openWorkdir"
       @new-book="openNewBook"
     />
+
+    <!-- 章节树右键菜单（2026-12-01）：状态在 composable，外观与拆分对话框在独立组件。 -->
+    <ChapterTreeContextMenu v-if="chapterMenu.menu" :controller="chapterMenu" />
   </aside>
 </template>

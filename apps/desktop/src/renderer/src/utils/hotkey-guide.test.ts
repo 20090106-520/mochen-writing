@@ -10,10 +10,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ESCAPE_POLICY_SUMMARY, HOTKEY_GUIDE } from "./hotkey-guide";
+import { BINDABLE_HOTKEY_ACTIONS, type BindableHotkeyAction } from "./hotkey-bindings";
 import { resolveHotkey, type HotkeyFocus } from "./hotkeys";
 
 const UTILS_DIR = fileURLToPath(new URL("./", import.meta.url));
 const hotkeysSource = readFileSync(join(UTILS_DIR, "hotkeys.ts"), "utf8");
+const bindingsSource = readFileSync(join(UTILS_DIR, "hotkey-bindings.ts"), "utf8");
 const escapeSource = readFileSync(join(UTILS_DIR, "escape-policy.ts"), "utf8");
 
 /* 这句优先级是**两边共用的那一条字面量**：escape-policy.ts 头注写它，hotkey-guide 的
@@ -21,15 +23,21 @@ const escapeSource = readFileSync(join(UTILS_DIR, "escape-policy.ts"), "utf8");
  * 5-㊷ 加了「收查找替换」与「收皮肤浮层」两支——原先这里少两支，红在真机上不是样式问题，
  * 是帮助面板教的收层顺序比实际少一层。写成一份常量（铁律 6），两处断言读同一句。 */
 const ESCAPE_PRIORITY =
-  "说明框保字 > 取消该条 > 收查找替换 > 收行内引用菜单 > 收皮肤浮层 > 收设置浮层 > 打断 > 无动作";
+  "收弹层 > 说明框保字 > 取消该条 > 收查找替换 > 收行内引用菜单 > 收皮肤浮层 > 收设置浮层 > 打断 > 无动作";
 
 describe("hotkey-guide 每一行都能在判定层源码里找到锚点", () => {
-  it("五个分组每行 needle 逐字命中 hotkeys.ts", () => {
+  it("五个分组每行 needle 逐字命中判定层 / 绑定表", () => {
     for (const group of HOTKEY_GUIDE) {
       for (const row of group.rows) {
         if (row.keys === "Esc") {
           // Esc 行的锚点在 escape-policy（裁决链真身），其余行在 hotkeys.ts。
           expect(escapeSource).toContain(row.needle);
+        } else if (row.bindable !== undefined) {
+          // 可改键位（2026-12-04）的真身是默认绑定表：needle 指向 `动作: "组合"` 那一行。
+          expect(
+            bindingsSource,
+            `指南「${group.title} · ${row.keys}」的锚点在 utils/hotkey-bindings.ts 里找不到了`
+          ).toContain(row.needle);
         } else {
           expect(
             hotkeysSource,
@@ -37,6 +45,22 @@ describe("hotkey-guide 每一行都能在判定层源码里找到锚点", () => 
           ).toContain(row.needle);
         }
       }
+    }
+  });
+
+  /**
+   * 【病灶】13 枚可改键位是判定层 / 绑定表 / 设置页三处共同承认的集合；指南表少一行，
+   * 用户就找不到那一枚「能改但没列出来」的键。
+   * 【判据】BINDABLE_HOTKEY_ACTIONS 与指南里的 bindable 行一一对应，不多不少、不重复。
+   */
+  it("13 枚可改键位在指南里一一列出，不多不少也不重复", () => {
+    const listed = HOTKEY_GUIDE.flatMap((group) => group.rows)
+      .map((row) => row.bindable)
+      .filter((action): action is BindableHotkeyAction => action !== undefined);
+    expect(listed).toHaveLength(BINDABLE_HOTKEY_ACTIONS.length);
+    expect(new Set(listed).size).toBe(BINDABLE_HOTKEY_ACTIONS.length);
+    for (const action of BINDABLE_HOTKEY_ACTIONS) {
+      expect(listed, `指南里没有可改键位 ${action} 这一行`).toContain(action);
     }
   });
 

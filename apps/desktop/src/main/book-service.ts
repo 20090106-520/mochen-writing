@@ -3,9 +3,10 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import {
   DEFAULT_BOOK_STAGES,
-  DEFAULT_PERMISSION_MODE,
   IPC_CHANNELS,
   normalizeBookProject,
+  normalizeBookTemplate,
+  normalizePermissionMode,
   parseBookMeta,
   planDocRelPath,
   sanitizeDocFileName,
@@ -338,9 +339,10 @@ export function createBookService(deps: BookServiceDeps): BookService {
       if (title === "") return { ok: false, message: "书名不能是空的。" };
       if (directory === "") return { ok: false, message: "还没选择新书要放在哪个目录。" };
       // 新书的骨架照样走 zod 校验（parseBookMeta）：id/stages/chapterOrder 的形状不许有第二套标准。
-      // 权限档取 contracts 的 DEFAULT_PERMISSION_MODE，不在主进程捏一个档位名——用户裁定是「新书默认全开」，
-      // 而主进程其它地方（agent-service 的 context、渲染层的 PermissionMenu）兜的都是这一个常量；
-      // 这里曾写死 "read-only"，于是同一本书「刚建出来是只读、没开书时兜底却是全开」，两处自相矛盾。
+      // 权限档（2026-12-03）：渲染层把「设置里的新书默认档」经 permissionMode 递进来；不传或递了
+      // 不认识的值都回 contracts 的 DEFAULT_PERMISSION_MODE（用户裁定是「新书默认全开」）。
+      // 归一化只有 normalizePermissionMode 一处——这里曾写死 "read-only"，于是同一本书
+      // 「刚建出来是只读、没开书时兜底却是全开」，两处自相矛盾。
       // 默认阶段取 contracts 的 DEFAULT_BOOK_STAGES（2026-11-12 收上来）：出厂技能的 frontmatter
       // `stage` 也读这同一份的第一枚 name——技能推荐比的是阶段名，两处各写一份就会永不命中。
       // 立项六格（W-07）：主进程再做一次归一化，不信任跨进程来的形状；
@@ -352,11 +354,17 @@ export function createBookService(deps: BookServiceDeps): BookService {
         schemaVersion: 1,
         stages: DEFAULT_BOOK_STAGES.map((stage) => ({ ...stage })),
         activeStage: DEFAULT_BOOK_STAGES[0]!.id,
-        permissionMode: DEFAULT_PERMISSION_MODE,
+        permissionMode: normalizePermissionMode(input?.permissionMode),
         chapterOrder: [],
         ...(project === undefined ? {} : { project })
       });
-      const skeleton = await createBookSkeleton(directory, meta, deps.fs);
+      // 结构模板（2026-12-02）：不认识的 id 一律当没选——模板不是建书成功的门槛。
+      const skeleton = await createBookSkeleton(
+        directory,
+        meta,
+        deps.fs,
+        normalizeBookTemplate(input?.template)
+      );
       if (!skeleton.ok) return { ok: false, message: skeleton.message };
       return { ok: true, book: await this.open(directory) };
     },
@@ -430,6 +438,10 @@ export function createBookService(deps: BookServiceDeps): BookService {
         const current = snapshot;
         // 同一套跨书口径：换书 / 关书后旧状态一律丢弃，绝不写进别人的书里。
         if (current === null || current.root !== root) return;
+        // 手动接管（2026-12-04）：状态卡生成要几秒到几十秒，这期间用户可能在设置里
+        // 点了「保存记忆」。此时再整格回写就把人的字静默盖掉——落盘前再认一次标记，
+        // 与 chapter-recap 入口那道判断成对（只在那里判，仍会输给这个时间窗）。
+        if (current.meta.digest?.manual === true) return;
         const parsed = await writeBookMetaFile(current.root, { ...current.meta, digest }, deps.fs);
         snapshot = { ...current, meta: parsed };
       });

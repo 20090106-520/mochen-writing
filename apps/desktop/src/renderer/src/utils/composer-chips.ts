@@ -50,8 +50,13 @@ export interface ComposerChipView {
   text: string;
   disabled: boolean;
   title: string;
-  /** 按下态：驱动 `aria-pressed` 与高亮。只有真开关能为真，工具清单与面板是入口，永远假。 */
+  /** 按下态：驱动高亮与（真开关的）`aria-pressed`。只有真开关能为真，工具清单与面板是入口，永远假。 */
   active: boolean;
+  /**
+   * 这枚控件是不是「按下/未按下」两态。只有它才配 `aria-pressed`；
+   * 模型 / 权限 / 工具 / 命令这类入口给屏幕阅读器念一句「未按下」只会制造噪音。
+   */
+  toggle: boolean;
   /** toolbar 分栏（#105）。 */
   slot: ComposerChipSlot;
   /**
@@ -125,6 +130,7 @@ function workModeChip(input: { hasBook: boolean; workMode: WorkMode }): Composer
       disabled: true,
       title: "还没打开作品目录，工作模式改不了（它是这本书的设置）。",
       active: false,
+      toggle: true,
       // 低频开关：收进「更多」弹层（2026-11-08 首行常驻 + 更多弹层的分区裁定）。
       // 2026-11-09：禁用态也带三角——四项形态一致，点开后能看见「为什么改不了」。
       slot: "more",
@@ -143,6 +149,7 @@ function workModeChip(input: { hasBook: boolean; workMode: WorkMode }): Composer
         : `工作模式：${label}。提案经你批准就会写入磁盘。点击展开两档选一（另一档「${WORK_MODE_LABELS.plan}」）。`,
     // 真开关：计划档是「按下去生效」的两态，aria-pressed 用它才不撒谎。
     active: input.workMode === "plan",
+    toggle: true,
     // 与权限档同属「能碰多大」那一摞；但它不是每轮都改 ⇒ 收进「更多」弹层。
     slot: "more",
     icon: WORK_MODE_CHIP_ICON[input.workMode],
@@ -161,6 +168,7 @@ function webSearchChip(enabled: boolean): ComposerChipView {
       ? `本轮已带联网工具（${WEB_SEARCH_TOOL_NAME} 与 ${WEB_READ_TOOL_NAME}，与五枚书稿工具一起出站：本地免费源，不额外要 key）。点击关闭。`
       : `本轮不带联网工具——${WEB_SEARCH_TOOL_NAME} 与 ${WEB_READ_TOOL_NAME} 真的从出站 tools 里摘掉了（工具清单也跟着少这两行），模型只能读你书稿里的字。点击开启。`,
     active: enabled,
+    toggle: true,
     slot: "left",
     icon: "globe",
     caret: false
@@ -189,6 +197,7 @@ function draftChip(sampleCount: DraftSampleCount): ComposerChipView {
         ? `本轮出站请求带 sampleCount=1：一轮只跑一次生成，与不开这枚开关时一字不差。点击展开档位列表（${cycle}）。`
         : `本轮出站请求带 sampleCount=${sampleCount}：一轮里静默跑 ${sampleCount} 次生成，再把这几稿一起摆给你挑一稿落盘，token 成本是单稿的 ${sampleCount} 倍。点击展开档位列表（${cycle}）。`,
     active: sampleCount > 1,
+    toggle: true,
     slot: "more",
     icon: "copy",
     // 2026-11-09：不再按一下就切档，先展开同款二级列表再选。
@@ -235,6 +244,7 @@ function modelChip(input: {
     disabled: false,
     title,
     active: false,
+    toggle: false,
     slot: "right",
     icon: "model",
     caret: true
@@ -285,6 +295,7 @@ export function composerChips(input: {
       // 枚数从清单本身数出来，不手抄「5」：contracts 加工具时这条提示跟着变，不会指着一份不存在的名单。
       title: `展开这一轮带的 ${roster.length} 枚工具：点一行即可摘下或带回（工具仍由模型自己挑）`,
       active: false,
+      toggle: false,
       slot: "more",
       icon: "list",
       caret: true
@@ -297,6 +308,7 @@ export function composerChips(input: {
       // 旧文案宣传的「Ctrl+K 同一个入口」是不存在的键位，反向钉见 composer-chips.test.ts 第二条。
       title: "展开命令列表：选中即执行，与直接按 / 键是同一批命令",
       active: false,
+      toggle: false,
       slot: "more",
       icon: "sparkles",
       caret: true
@@ -310,6 +322,7 @@ export function composerChips(input: {
       title: "这一轮用哪几枚技能：整库可选，自动挑的会标出来；点开就能挂上或取下",
       // 按下态不摆在这里：开关与这一轮挂了什么都在二级卡片里，卡面这行只是个入口。
       active: false,
+      toggle: false,
       // 2026-11-10 用户裁定「不要在里面」：这一枚不进「更多」弹层，常驻输入卡首行左端。
       // 点它直接展开自己的那张卡片，不先经过「更多」的四行首层。
       slot: "left",
@@ -324,6 +337,7 @@ export function composerChips(input: {
       title: permission.title,
       // 档位没有「按下/未按下」两态，只有三档；aria-pressed 用它只会撒谎，故恒假。
       active: false,
+      toggle: false,
       // #105：照 deepwrite，权限档是卡内右端「更多 + 发送」那一摞的事；PermissionMenu 弹层真身跟着挂右端（见 ComposerBox）。
       // 2026-11-08：它不进「更多」弹层——这是「模型能动你的稿子到什么程度」的安全阀，必须常驻可见。
       slot: "right",

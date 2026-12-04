@@ -51,6 +51,38 @@
   outline-offset: -2px;
 }
 
+/* 右栏「排版」小三角的下拉（2026-12-02）：与 .review-menu 同一张面，
+   只是更窄（目前只放一条「数字转中文」）。选项行直接复用 .permission-option。
+   2026-12-02 版式批次：内边距 4 → 6，与审稿下拉同档——同一族的浮层不该只差 2px。 */
+.typeset-menu {
+  position: fixed;
+  z-index: var(--z-popover);
+  padding: 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--editor) 94%, transparent);
+  color: var(--text);
+  backdrop-filter: blur(14px) saturate(118%);
+  box-shadow: 0 12px 34px var(--shadow-color);
+}
+
+.typeset-menu:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* 2026-12-02：210px 的菜单里三组键位提示放不下一整行。
+   原先是裸文本 + kbd 混排，每个汉字各自成了窄到 1 字的 flex 项——屏上是竖排的「选/择/打/开/关/闭」。
+   模板已把每组包进 span；这里让换行只发生在**组与组之间**，组内保持一行。 */
+.review-menu .list-keys {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.review-menu .list-keys > span {
+  white-space: nowrap;
+}
+
 /* 【2026-11-08 浮层家族统一】右栏那五张检查浮层（审稿分 / 去 AI 味 / 人物 / 时间线 / 伏笔台账）
    与改稿历史、卷纲，原本各自把那套「白底 + 硬编码阴影 + 旧名 token」写了一遍：
    六份 `background: var(--surface, #fff)`、`box-shadow: 0 12px 32px rgb(0 0 0 / 18%)`。
@@ -682,11 +714,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-dim);
   cursor: pointer;

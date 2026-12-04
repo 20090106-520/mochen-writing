@@ -1,7 +1,13 @@
 // 结构出处见 docs/ATTRIBUTION.md。
 // 仅删去其按创作阶段记忆右栏宽度的 rightPanePreferenceKey（本项目无该功能），存储键换为 mochen 前缀。
 
-export const RIGHT_PANE_PREFERENCES_STORAGE_KEY = "mochen:right-pane-preferences:v1";
+/**
+ * 2026-12-02 界面基准：键升到 v2。
+ * 旧记忆里躺着「34vw」时代拖出来的宽度（真机是 490），它会盖过新的 400 默认值，
+ * 中栏于是仍被挤在 678。版心基准换了一版，旧的宽度记忆不再适用，一次性作废；
+ * 之后用户再拖出的宽度照旧按视图分别记住。
+ */
+export const RIGHT_PANE_PREFERENCES_STORAGE_KEY = "mochen:right-pane-preferences:v2";
 export const RIGHT_PANE_MIN_WIDTH = 320;
 // Persist any safe width; layoutStore clamps it to the available window space.
 export const RIGHT_PANE_MAX_WIDTH = Number.MAX_SAFE_INTEGER;

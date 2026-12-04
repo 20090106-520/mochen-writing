@@ -61,6 +61,18 @@ describe("applyDocRef：把主进程带回的那一篇拼进树", () => {
     expect(已有).toHaveLength(2);
   });
 
+  it("首末句原料（opening / closing）跟着拼进来：少了它们，刚建/刚改名的章在 AI 上下文里没有起手式", () => {
+    const raw = {
+      ...doc("chapters/02-新章.md", "新章"),
+      opening: "潮水漫过脚踝。",
+      closing: "她转身走进雾里。"
+    };
+    const next = applyDocRef(已有, [], raw, "chapters/02-新章.md");
+    const fresh = next?.find((item) => item.relPath === "chapters/02-新章.md");
+    expect(fresh?.opening).toBe("潮水漫过脚踝。");
+    expect(fresh?.closing).toBe("她转身走进雾里。");
+  });
+
   it("主进程没带 doc 回来：null，调用方退回整本重扫（不拿请求里的路径倒推一个假 DocRef）", () => {
     expect(applyDocRef(已有, [], undefined, "chapters/02-新章.md")).toBeNull();
     expect(applyDocRef(已有, [], null, "chapters/02-新章.md")).toBeNull();

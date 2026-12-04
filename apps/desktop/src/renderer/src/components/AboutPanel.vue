@@ -16,7 +16,7 @@ const FACTS: ReadonlyArray<{ term: string; detail: string }> = [
   },
   {
     term: "文稿",
-    detail: "书籍文稿保存在你选定的文件夹，Ctrl+O 可随时更换目录。"
+    detail: "书籍文稿保存在你选定的文件夹，可在作品页随时更换目录（快捷键可在设置里改）。"
   },
   {
     term: "配置",

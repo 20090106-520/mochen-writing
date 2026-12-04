@@ -130,6 +130,9 @@ export function createRecapQueue(deps: { book: RecapBook; recap: ChapterRecap })
       try {
         const current = deps.book.current();
         const previous = current?.meta.digest ?? null;
+        // 手动接管（2026-12-04）：用户在设置里存过这段记忆，后台就别再生成——
+        // 既省一次模型调用，也不给「生成完再覆盖」留时间窗；交回自动更新会摘掉这个标记。
+        if (previous?.manual === true) return;
         // 段归属现算：摘要生成要几十秒，期间改了章序/换了书都很正常。
         // 章不在章序里（被删/改名）就不编段范围——宁可没有这一段，也不要一段对不上号的摘要。
         const order = current?.meta.chapterOrder ?? [];

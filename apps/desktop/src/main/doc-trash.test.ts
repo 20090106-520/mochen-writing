@@ -202,6 +202,34 @@ describe("restore", () => {
   });
 });
 
+describe("purge", () => {
+  it("彻底删除把正文与小抄一起删掉，之后列不出也还原不了", async () => {
+    const root = await tempBook();
+    await mkdir(path.join(root, "chapters"), { recursive: true });
+    await writeFile(path.join(root, "chapters", "01.md"), "# 第一章", "utf8");
+    const svc = service(root, [{ relPath: "chapters/01.md", title: "第一章" }]);
+    const trashed = await svc.trashDoc("chapters/01.md");
+    const trashName = (trashed as { ok: true; trashName: string }).trashName;
+
+    expect(await svc.purge(trashName)).toEqual({ ok: true });
+    expect(await svc.list()).toEqual({ ok: true, entries: [] });
+    expect(await readdir(trashDirOf(root))).toEqual([]);
+    expect(await svc.restore(trashName)).toMatchObject({ ok: false, reason: "not-found" });
+  });
+
+  it("不存在的条目与越界 id 回 not-found，不假装删成功", async () => {
+    const root = await tempBook();
+    const svc = service(root);
+    expect(await svc.purge("missing")).toMatchObject({ ok: false, reason: "not-found" });
+    expect(await svc.purge("../evil")).toMatchObject({ ok: false, reason: "not-found" });
+  });
+
+  it("没开书回 no-book，不抛", async () => {
+    const svc = createTrashService({ book: () => null });
+    expect(await svc.purge("abc")).toMatchObject({ ok: false, reason: "no-book" });
+  });
+});
+
 describe("isTrashName", () => {
   it("只认本模块生成的 id 形状：路径分隔符与点号一律不是", () => {
     expect(isTrashName("abcd-0")).toBe(true);

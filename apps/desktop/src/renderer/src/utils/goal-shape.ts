@@ -43,6 +43,28 @@ export const DEFAULT_STREAK: WritingStreak = {
   lastReachDate: null
 };
 
+/**
+ * 全书字数目标的合法区间（2026-12-02）。
+ *
+ * 这一格此前只有一个硬编码在 `WordCountPanel` 里的「默认 10 万字」按钮，设完之后
+ * 再没有地方能改它——进度条的目标值于是永远停在 100,000。区间取 1 千到 1 千万：
+ * 下限挡住「0 字收尾」这种没有信息量的目标，上限挡住手滑多打几个零把进度条压成 0.1%。
+ */
+export const TOTAL_WORD_TARGET_MIN = 1_000;
+export const TOTAL_WORD_TARGET_MAX = 10_000_000;
+
+/**
+ * 把用户填的全书目标收进合法区间。
+ *
+ * 返回 `null` 代表**这次输入不能用**（NaN / Infinity），由面板把输入框拨回当前值；
+ * 返回 0 是明确的「不设全书目标」，与区间外的小正数不同——后者按最近边界收。
+ */
+export function normalizeTotalWordTarget(value: number): number | null {
+  if (!Number.isFinite(value)) return null;
+  if (value <= 0) return 0;
+  return Math.min(TOTAL_WORD_TARGET_MAX, Math.max(TOTAL_WORD_TARGET_MIN, Math.round(value)));
+}
+
 /** 盘上还没有这份数据时的起点（`useBookFileData` 的 `empty()` 也用它，两处一份）。 */
 export function emptyWritingGoalData(): WritingGoalData {
   return {

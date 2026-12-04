@@ -1,5 +1,5 @@
 /* 听稿播放器（2026-11-26）。
-   页脚那枚按钮与保存键同高（26）；浮层是本仓那一族的面：发丝线、编辑区半透明底、
+   页脚那枚按钮与保存键同高（28）；浮层是本仓那一族的面：发丝线、编辑区半透明底、
    12px 圆角与浮层阴影。播放器形状参考常见开源音乐播放器：主播放键居中、两侧跳句、
    下面一排语速胶囊。 */
 
@@ -8,13 +8,14 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  height: 26px;
+  height: 28px;
   padding: 0 8px;
   border: 1px solid var(--line-soft);
   border-radius: 6px;
   background: transparent;
   color: var(--text-tertiary);
-  font-size: 0.714286rem;
+  /* 底栏最小字号 11px：听稿与「正文 N 字」「已保存」同一档，不再单独 10px。 */
+  font-size: var(--control-font-sm);
   cursor: pointer;
 }
 

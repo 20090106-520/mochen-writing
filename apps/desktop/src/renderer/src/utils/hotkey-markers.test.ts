@@ -120,6 +120,7 @@ describe("ComposerBox · textarea 必须是 v-model 绑定（评审 T4-1）", ()
   it("draft 的读写仍单向回 store：写回走 emit，不留 DOM 取值的第二份通路", () => {
     const script = scriptSource("components/ComposerBox.vue");
     expect(script).toContain('emit("update:modelValue"');
-    expect(script).not.toContain("HTMLTextAreaElement");
+    // textarea 的 ref 只用于聚焦；从 DOM 再读一次 draft 才是要禁的第二份通路。
+    expect(script).not.toMatch(/composerInput\.value\??\.value/);
   });
 });

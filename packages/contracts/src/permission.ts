@@ -10,6 +10,19 @@ export const PERMISSION_LABELS: Record<PermissionMode, string> = {
 };
 
 /**
+ * 外部递进来的权限档（IPC / 偏好文件 / 导入）唯一归一化入口。
+ *
+ * 为什么必须收在 contracts：建新书时档位从渲染层的偏好来，`parseBookMeta` 用的是
+ * `z.enum(PERMISSION_MODES)`——递一个不认识的字符串会整本建不出来；而「不认识就回出厂默认」
+ * 只该有一份判据，主进程与渲染层各写一遍就会在一侧悄悄接受脏值。
+ */
+export function normalizePermissionMode(raw: unknown): PermissionMode {
+  return (PERMISSION_MODES as readonly unknown[]).includes(raw)
+    ? (raw as PermissionMode)
+    : DEFAULT_PERMISSION_MODE;
+}
+
+/**
  * 工作模式（2026-10-05 批次 4）：「先计划后动手」的那一格。
  *
  * 与权限档是**两道不同的闸**，别混：权限档管「能碰多大范围」，工作模式管「这一轮动不动手」。

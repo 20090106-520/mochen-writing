@@ -23,13 +23,14 @@
 export const UNDO_STACK_LIMIT = 20;
 
 /**
- * 三类程序改写：单处替换、全部替换、插入 md 片段。
+ * 五类程序改写：单处替换、全部替换、插入 md 片段、中英排版、数字转中文。
  *
  * 片段为什么也在这条通路里：`useSnippetToolbar` 同样是把整篇新文本一次赋给 textarea
  * （加粗那种「点一下就把选区包起来」），Chromium 清空原生撤销栈的行为跟替换**一模一样**。
  * 只把替换接上、把片段漏掉，等于同一颗雷只拆了一半（2026-10-09 扫描总单·不存在表 同族缺口）。
+ * `typeset` / `number` 是同一颗雷的第二、第三个入口：它们也整篇赋值，也必须有退路。
  */
-export type EditUndoKind = "replace" | "replace-all" | "snippet";
+export type EditUndoKind = "replace" | "replace-all" | "snippet" | "typeset" | "number";
 
 /** 改前的那一章长什么样——还原就是把这六个字段里的 text 写回草稿、start/end 写回选区。 */
 export interface EditUndoSnapshot {
@@ -129,6 +130,8 @@ export function undoOwnsKey(event: UndoKeyShape, imeOwns: boolean): boolean {
 export function undoNotice(top: EditUndoSnapshot | null): string {
   if (top === null) return "";
   if (top.kind === "snippet") return "已插入片段";
+  if (top.kind === "typeset") return "已整理中英排版";
+  if (top.kind === "number") return `已把 ${top.count} 处数字转成中文`;
   if (top.kind === "replace-all") return `已替换 ${top.count} 处`;
   return "已替换 1 处";
 }

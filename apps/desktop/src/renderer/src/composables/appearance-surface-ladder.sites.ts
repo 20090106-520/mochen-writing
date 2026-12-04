@@ -58,7 +58,13 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
     file: "styles/toast.css",
     sites: [
       /* 2026-11-20 通知整修 C5：排队徽章 hover 换 --hover 档底，块里自己写了正文级字色。 */
-      { needle: ".toast-queue-badge:hover", primary: true }
+      { needle: ".toast-queue-badge:hover", primary: true },
+      {
+        /* 2026-12-01 普查补登记：关闭键 hover 铺 surface-hover，字色同块升到正文级。
+           这条规则一直在，只是此前没被普查表收进来。 */
+        needle: ".toast-close:hover",
+        primary: true
+      }
     ]
   },
   {
@@ -164,6 +170,11 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
          两块里都自己写了正文级字色（primary）。 */
       { needle: ".provider-card:hover", primary: true },
       { needle: ".provider-advanced > summary:hover", primary: true },
+      /* 2026-12-01 对话框动作条：按下/悬停换的是 selected / hover 档底，
+         两块都自己写明正文级字色（基规则那枚是次要灰，压在状态档上不达标）。 */
+      { needle: ".dialog-secondary-button:hover:not(:disabled)", primary: true },
+      { needle: ".dialog-secondary-button:active:not(:disabled)", primary: true },
+      { needle: ".new-book-remembered-button:active", primary: true },
       {
         needle: ".appearance-toggle",
         exempt: {
@@ -192,7 +203,17 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
           kind: "inactive-control",
           why: "WCAG 1.4.3 的 Incidental 例外明文覆盖 inactive user-interface control 里的字：「已在保存 / 无改动」那两态"
         }
-      }
+      },
+      /* 2026-12-01 普查补登记：编辑区两处视图切换的悬停底是 surface-hover，
+         块里都自己写了正文级字色。此前漏在表外。 */
+      { needle: ".view-tabs button:hover:not(.is-active):not(:disabled)", primary: true },
+      {
+        needle: ".editor-view-switch button:hover:not(.is-active):not(:disabled)",
+        primary: true
+      },
+      /* 作品资料行（2026-12-02）：整行按钮 hover 换 surface-hover 档底；
+         标题是正文级，摘要那行是三级灰，所以在这一档把 --text-tertiary 升到状态档字色。 */
+      { needle: ".dossier-doc-open:hover", shadow: ["--text-tertiary"] }
     ]
   },
   {
@@ -305,7 +326,14 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
       { needle: ".provider-verify", primary: true },
       { needle: ".model-picker-count", primary: true },
       { needle: ".model-picker-refresh:hover", primary: true },
-      { needle: ".model-picker-item:hover", primary: true }
+      { needle: ".model-picker-item:hover", primary: true },
+      /* 设置项搜索结果行（2026-12-03）：hover 换 --hover 档底，块里不写 color，
+         字色由基规则 `.settings-find-result` 的 `color: var(--text)` 带着
+         （与 change-history-toggle 同一形）。 */
+      {
+        needle: ".settings-find-result:hover",
+        inheritFrom: ".settings-find-result"
+      }
     ]
   },
   {
@@ -365,8 +393,48 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
     ]
   },
   {
-    file: "components/ExportDialog.vue",
-    sites: [{ needle: ".export-no-selection", primary: true }]
+    /* 导出对话框（2026-12-01 材质对齐）：悬停/按下换的是状态档底，
+       各块都自己写明正文级字色；格式卡悬停时说明文字另外提一档。 */
+    file: "styles/export-dialog.css",
+    sites: [
+      { needle: ".export-no-selection", primary: true },
+      { needle: ".icon-btn:hover", primary: true },
+      { needle: ".link-btn:hover", primary: true },
+      { needle: ".export-format-btn:hover", primary: true },
+      { needle: ".export-chapter-item:hover", primary: true },
+      { needle: ".export-actions button:hover:not(:disabled)", primary: true },
+      { needle: ".export-actions button:active:not(:disabled)", primary: true },
+      /* 预览页签（2026-12-01）：hover 换 hover 档、选中换 selected 档，字色同块升到正文级。 */
+      { needle: ".export-preview-tab:hover", primary: true },
+      { needle: ".export-preview-tab.is-active", primary: true }
+    ]
+  },
+  {
+    /* 章节树右键菜单与拆分对话框（2026-12-01）：悬停/选中换状态档底，
+       各块都在同一条规则里把字色升到正文级。 */
+    file: "components/ChapterTreeContextMenu.vue",
+    sites: [{ needle: ".tree-context-item:hover", primary: true }]
+  },
+  {
+    file: "styles/chapter-split-dialog.css",
+    sites: [
+      { needle: ".split-anchor:hover", primary: true },
+      { needle: ".split-anchor.is-active", primary: true }
+    ]
+  },
+  {
+    /* 命令面板（2026-12-01）：键盘高亮行换 selected 档底，同块写明正文级字色。 */
+    file: "components/CommandPalette.vue",
+    sites: [{ needle: ".command-palette-row.is-active", primary: true }]
+  },
+  {
+    /* 正文栏头两枚钮 + 章内定位列表（2026-12-01）：悬停/选中都在同块升到正文级字色。 */
+    file: "components/EditorTopControls.vue",
+    sites: [
+      { needle: ".editor-top-button:hover", primary: true },
+      { needle: ".editor-top-button.is-active", primary: true },
+      { needle: ".editor-outline-item:hover", primary: true }
+    ]
   },
   {
     file: "components/FindReplacePanel.vue",
@@ -414,5 +482,25 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
       { needle: ".read-aloud-step:hover:not(:disabled)", primary: true },
       { needle: ".read-aloud-rate:hover", primary: true }
     ]
+  },
+  {
+    /* 排版预览目录（2026-12-01）：hover 换 hover 档底，同块把字色升到正文级。 */
+    file: "styles/export-layout-preview.css",
+    sites: [{ needle: ".layout-toc-row:hover", primary: true }]
+  },
+  {
+    /* 回收站（2026-12-01）：关闭键与还原/删除钮的 hover 都在同块写明正文级字色。 */
+    file: "styles/trash-panel.css",
+    sites: [
+      { needle: ".icon-btn:hover", primary: true },
+      { needle: ".trash-btn:hover:not(:disabled)", primary: true }
+    ]
+  },
+  {
+    /* 控件统一批次 A（2026-12-02）：按钮族的悬停兜底换 --surface-hover 档底，
+       同一块里把字色写明为正文级（带 is-consent / is-primary / is-danger 的
+       高特异性配色仍然赢，不会被这条洗掉）。 */
+    file: "styles/controls.css",
+    sites: [{ needle: ":where(.extension-btn, .skin-btn, .redeem-button):hover", primary: true }]
   }
 ];

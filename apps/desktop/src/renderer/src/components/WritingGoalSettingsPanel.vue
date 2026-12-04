@@ -1,10 +1,40 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useWritingGoalStore } from "../stores/useWritingGoalStore";
+import { normalizeTotalWordTarget } from "../utils/goal-shape";
 
 const goalStore = useWritingGoalStore();
 
 const wordTargetPresets = [500, 1000, 2000, 3000, 5000];
 const timeTargetPresets = [15, 30, 45, 60, 90];
+
+/**
+ * 全书字数目标（2026-12-02）。
+ *
+ * 这一格此前只活在字数统计面板的一枚「设定写作目标（默认 10 万字）」按钮里：
+ * 按下就写死 100,000，之后**没有任何入口能改**——进度条的目标值于是永远停在那一个数。
+ * 现在设置页给预设 + 自定义 + 「不设」三条路，写回同一格 `goal.totalWordTarget`。
+ */
+const totalTarget = computed(() => goalStore.goal.totalWordTarget);
+const totalTargetPresets = [50_000, 100_000, 200_000, 300_000];
+
+function setTotalTarget(value: number): void {
+  const normalized = normalizeTotalWordTarget(value);
+  if (normalized !== null) goalStore.updateGoal({ totalWordTarget: normalized });
+}
+
+/** 输入框用 change 而不是 input：每敲一位都写一次盘会把目标文件刷成流水。 */
+function onCustomTotalTarget(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const normalized = normalizeTotalWordTarget(Number(input.value));
+  if (normalized === null) {
+    // 输入不是数字：拨回当前真值，而不是静默把目标清成 0。
+    input.value = totalTarget.value > 0 ? String(totalTarget.value) : "";
+    return;
+  }
+  goalStore.updateGoal({ totalWordTarget: normalized });
+  input.value = normalized > 0 ? String(normalized) : "";
+}
 
 function toggleEnabled(): void {
   goalStore.updateGoal({ enabled: !goalStore.goal.enabled });
@@ -50,7 +80,9 @@ function onCustomWordTarget(event: Event): void {
           <input type="checkbox" :checked="goalStore.goal.enabled" @change="toggleEnabled" />
         </label>
       </div>
-      <p class="settings-group-note">启用后会在顶栏显示目标环，帮助你追踪每日进度。</p>
+      <!-- 目标环已于 2026-10-07 退役（见 CenterColumn.vue 顶部注释）；进度改在字数统计面板看。
+           文案指向真实存在的入口，不再承诺一枚已经不存在的按钮。 -->
+      <p class="settings-group-note">启用后可在右栏「字数统计」面板查看每日进度。</p>
     </section>
 
     <!-- 字数目标 -->
@@ -102,6 +134,50 @@ function onCustomWordTarget(event: Event): void {
         </div>
       </div>
     </section>
+
+    <!-- 全书字数目标（2026-12-02）：字数统计面板的进度条只认这一格。
+         此前它只能被那枚写死 10 万字的按钮打开一次，之后无处可改。 -->
+    <section class="settings-group">
+      <h2 class="settings-group-title">全书字数目标</h2>
+      <div class="settings-card goal-card">
+        <div class="goal-preset-grid">
+          <button
+            v-for="opt in totalTargetPresets"
+            :key="opt"
+            class="goal-preset-btn"
+            :class="{ 'is-active': totalTarget === opt }"
+            type="button"
+            @click="setTotalTarget(opt)"
+          >
+            {{ opt / 10_000 }} 万字
+          </button>
+          <button
+            class="goal-preset-btn"
+            :class="{ 'is-active': totalTarget === 0 }"
+            type="button"
+            @click="setTotalTarget(0)"
+          >
+            不设
+          </button>
+        </div>
+        <label class="goal-custom-row">
+          <span>自定义：</span>
+          <input
+            type="number"
+            :value="totalTarget > 0 ? totalTarget : ''"
+            min="1000"
+            max="10000000"
+            step="10000"
+            placeholder="未设"
+            @change="onCustomTotalTarget"
+          />
+          <span>字</span>
+        </label>
+      </div>
+      <p class="settings-group-note">
+        只影响右栏「字数统计」里那条全书进度；每日目标管的是今天写多少，两件事不互相顶替。
+      </p>
+    </section>
   </div>
 </template>
 
@@ -147,15 +223,16 @@ function onCustomWordTarget(event: Event): void {
 }
 
 .goal-preset-btn {
-  padding: 8px 4px;
+  min-height: var(--control-h-md);
+  padding: 0 4px;
   /* 令牌与圆角对齐全仓（2026-11-12）：这一页原先用 --border / --bg-secondary
      与 6px 圆角，是 deepwrite 时期的一套旧口径——同一条目录里别的页早就换成
      --line-soft / --surface-raised / 8px（按钮那一档），只有这里还是方的。 */
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--surface-raised);
   color: var(--text-primary);
-  font-size: 0.928571rem;
+  font-size: var(--control-font-md);
   cursor: pointer;
   transition:
     background var(--dur-fast) var(--ease-out-soft),
@@ -185,13 +262,16 @@ function onCustomWordTarget(event: Event): void {
 }
 
 .goal-custom-row input[type="number"] {
-  width: 90px;
-  padding: 4px 8px;
+  /* 2026-12-02：接回输入档（32 高 / 控件圆角 / 12px）。此前写死 28 高与 8px 圆角，
+     换「直角」皮肤时只有这一枚还是圆的，也比同页的下拉与输入矮一档。 */
+  width: 96px;
+  min-height: var(--control-h-input);
+  padding: 0 10px;
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--surface-raised);
   color: var(--text-primary);
-  font-size: 0.928571rem;
+  font-size: var(--control-font-md);
   transition: border-color var(--dur-fast) var(--ease-out-soft);
 }
 

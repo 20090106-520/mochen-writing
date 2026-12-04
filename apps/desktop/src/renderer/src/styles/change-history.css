@@ -151,6 +151,43 @@
   cursor: default;
 }
 
+/* 两版对照（2026-12-01）：行内一颗「对比」，点第一条是基准、点第二条才真去比。
+   与「撤销」同一档的次级按钮尺寸，但配色不沾危险色——它只读盘、不改正文。 */
+.change-history-compare-btn {
+  flex: none;
+  align-self: center;
+  padding: 3px 7px;
+  border: 1px solid var(--line, #dedfdf);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--text-dim, #6b6f76);
+  font: inherit;
+  font-size: 0.785714rem;
+  cursor: pointer;
+}
+
+.change-history-compare-btn:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.change-history-compare-btn.is-base {
+  border-color: var(--accent, #339cff);
+  background: var(--accent-soft, rgb(51 156 255 / 10%));
+  color: var(--text);
+}
+
+.change-history-compare-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 两版对照那一块：与「改前 → 现在」的对比区同一排版，只是它住在列表与详情之间。 */
+.change-history-compare {
+  flex: none;
+  border-top: 1px solid var(--line, #dedfdf);
+  padding-top: 8px;
+}
+
 .change-history-doc {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -56,13 +56,26 @@ export interface PublishCheckResult {
   checkedChapterCount: number;
 }
 
-/** 作者填的那串词：逗号 / 顿号 / 换行都算分隔，去重、去空、限制单条长度，避免误填一整段话。 */
+/**
+ * 作者填的那串词：逗号 / 顿号 / 换行都算分隔，去重、去空、限制单条长度，避免误填一整段话。
+ *
+ * 去重按大小写不敏感（2026-12-02）：下面的检索本来就是 `toLowerCase()` 之后再数，
+ * 「Foo」与「foo」若各留一条，同一处命中会在报告里出现两行、每行都报同样的次数。
+ */
 export function parseBannedWords(input: string): string[] {
   const words = input
     .split(/[,，、\n]/)
     .map((word) => word.trim())
     .filter((word) => word !== "" && word.length <= 32);
-  return [...new Set(words)];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const word of words) {
+    const key = word.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(word);
+  }
+  return result;
 }
 
 function wholeChars(value: number): number {

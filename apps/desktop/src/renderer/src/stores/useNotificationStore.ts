@@ -109,11 +109,30 @@ export const useNotificationStore = defineStore("notification", () => {
     /** 是否在窗口失焦时同步发系统通知（Electron）；前台只走应用内 Toast。 */
     systemNotify?: boolean;
   }): AppNotification {
+    const level = input.level ?? "info";
+    /**
+     * 同一错误合并成一条（2026-12-02）。
+     *
+     * 渲染层兜底会把每次 `app.config.errorHandler` / `unhandledrejection` 都送进来；
+     * 一个组件反复挂载失败时，同一句错误能在一秒里堆满通知中心。同标题 + 同消息的
+     * error 只保留一条，重复上报只把时间刷新、重新标成未读——不是第二枚通知。
+     */
+    if (level === "error") {
+      const existing = notifications.value.find(
+        (n) => n.level === "error" && n.title === input.title && n.message === input.message
+      );
+      if (existing) {
+        existing.timestamp = Date.now();
+        existing.read = false;
+        return existing;
+      }
+    }
+
     const n: AppNotification = {
       id: genId(),
       title: input.title,
       message: input.message,
-      level: input.level ?? "info",
+      level,
       timestamp: Date.now(),
       read: false,
       ...(input.actionKind !== undefined ? { actionKind: input.actionKind } : {})

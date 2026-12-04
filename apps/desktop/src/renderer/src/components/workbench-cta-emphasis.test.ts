@@ -35,7 +35,7 @@ describe("无书空态：主 CTA 提一档尺寸，次要那枚保持原样", ()
   });
 
   it("字号写 rem 不写 px：px 的话用户调「界面字号」这一档不动（ui-font-scale-guard 同一条纪律）", () => {
-    expect(primary).toMatch(/font-size:\s*0\.857143rem/);
+    expect(primary).toMatch(/font-size:\s*0.857143rem/);
     expect(primary).not.toMatch(/font-size:\s*\d+px/);
   });
 });

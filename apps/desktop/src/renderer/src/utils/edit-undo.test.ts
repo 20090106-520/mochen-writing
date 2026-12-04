@@ -178,4 +178,11 @@ describe("undoNotice · 面板那行提示的唯一来源", () => {
     expect(undoNotice(snap({ kind: "snippet", count: 1 }))).toContain("插入");
     expect(undoNotice(snap({ kind: "snippet", count: 1 }))).not.toContain("替换");
   });
+
+  it("数字转中文说的是'数字'并报处数，同样不许说成替换", () => {
+    const text = undoNotice(snap({ kind: "number", count: 3 }));
+    expect(text).toContain("3");
+    expect(text).toContain("数字");
+    expect(text).not.toContain("替换");
+  });
 });

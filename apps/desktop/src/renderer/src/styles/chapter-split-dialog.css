@@ -1,0 +1,91 @@
+/* 拆分本章对话框（2026-12-01）。对话框族样式统一住 styles/：
+   .vue 里只留结构，错误色 / 纸面 / 圆角 / 滚动条都读既有 token。 */
+.split-chapter-dialog {
+  width: 520px;
+  max-width: calc(100vw - 48px);
+}
+
+.split-title-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+}
+
+.split-title-field input {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 0.857143rem;
+}
+
+.split-anchor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  scrollbar-width: thin;
+}
+
+.split-anchor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.split-anchor:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.split-anchor.is-active {
+  background: var(--surface-selected, var(--surface-hover));
+  color: var(--text-primary);
+}
+
+.split-anchor-label {
+  overflow: hidden;
+  font-size: 0.857143rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.split-anchor-kind {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+  font-size: 0.714286rem;
+}
+
+.split-hint {
+  margin: 10px 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+  line-height: 1.5;
+}
+
+.split-error {
+  margin: 12px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  background: var(--danger-soft, rgb(214 69 69 / 12%));
+  color: var(--danger, #d64545);
+  font-size: 0.785714rem;
+}

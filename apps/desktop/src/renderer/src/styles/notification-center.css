@@ -26,8 +26,8 @@
   right: -5px;
   display: grid;
   place-items: center;
-  min-width: 15px;
-  height: 15px;
+  min-width: 16px;
+  height: 16px;
   padding: 0 3px;
   border-radius: 999px;
   background: var(--danger);
@@ -56,9 +56,9 @@
   max-height: min(560px, calc(100vh - 72px));
   overflow: hidden;
   border: 1px solid var(--line-soft);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface-raised);
-  box-shadow: 0 12px 34px color-mix(in srgb, var(--shadow-color) 70%, transparent);
+  box-shadow: var(--shadow-lg);
   color: var(--text);
   -webkit-app-region: no-drag;
 }
@@ -105,13 +105,16 @@
 
 /* 头部的两枚文字动作：小、淡、贴着关闭钮，不抢列表的主次。 */
 .notification-center-head-button {
-  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h-sm);
+  padding: 0 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-soft);
   font-family: var(--ui-font);
-  font-size: 0.785714rem;
+  font-size: var(--control-font-sm);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -250,7 +253,8 @@
 .notification-center-title-row time {
   flex: 0 0 auto;
   color: var(--text-faint);
-  font-size: 0.642857rem;
+  /* 2026-12-02：9px 是全仓最小的一档，时间戳读不清；接到 11px 的元信息档。 */
+  font-size: var(--control-font-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -261,15 +265,18 @@
 }
 
 .notification-center-action {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
+  min-height: var(--control-h-sm);
   margin-top: 4px;
-  padding: 2px 9px;
+  padding: 0 9px;
   border: 1px solid color-mix(in srgb, var(--focus) 45%, var(--line-soft));
   border-radius: 999px;
   background: transparent;
   color: color-mix(in srgb, var(--focus) 85%, var(--text));
   font-family: var(--ui-font);
-  font-size: 0.785714rem;
+  font-size: var(--control-font-sm);
   cursor: pointer;
 }
 
@@ -287,11 +294,11 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
   margin-top: 2px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-faint);
   cursor: pointer;
@@ -304,7 +311,7 @@
 }
 
 .notification-center-remove:hover {
-  background: var(--hover);
+  background: var(--surface-hover);
   color: var(--text);
 }
 

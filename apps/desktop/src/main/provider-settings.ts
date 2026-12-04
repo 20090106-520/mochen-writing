@@ -34,6 +34,8 @@ export type ModelRole = "chat" | "utility";
 
 export interface ProviderSettings {
   view(): Promise<ProviderView>;
+  /** 丢掉缓存重读盘（设置备份导入后）；返回重读后的视图。 */
+  reload(): Promise<ProviderView>;
   /**
    * 按用途取一次可发请求的配置（2026-11-20）。
    *
@@ -331,6 +333,18 @@ export function createProviderSettings(deps: {
       return toView(await ensure());
     },
 
+    /**
+     * 丢掉内存缓存、重读盘（设置备份导入后调一次）。
+     *
+     * 不重读的话：导入已把 config.json 换掉，而本进程缓存的还是旧 store；
+     * 用户在重启前改一次模型，`writeStore(旧缓存)` 会把刚导入的整份配置盖回去。
+     */
+    async reload() {
+      loaded = false;
+      cached = null;
+      return toView(await ensure());
+    },
+
     configFor,
 
     // 两个旧入口都成了 configFor("chat") 的投影：判据一处，不再有第二套「启用中的那条」。
@@ -514,9 +528,16 @@ export function createProviderSettings(deps: {
       const store = await ensure();
       if (store === null || !store.profiles.some((profile) => profile.id === id))
         throw new Error("没有找到这条模型，可能已经被删除。");
+      // 删掉的正是启用中那条 ⇒ 剩下的档案会全部停用，config() 返 null，
+      // 界面上看起来像「压根没配模型」。与 removeConnection 同一口径：补第一条启用。
+      const kept = store.profiles.filter((profile) => profile.id !== id);
+      const noneEnabled = kept.length > 0 && kept.every((profile) => !profile.enabled);
       const next: ProviderStoreFile = {
         connections: store.connections,
-        profiles: store.profiles.filter((profile) => profile.id !== id),
+        profiles: kept.map((profile, index) => ({
+          ...profile,
+          enabled: noneEnabled ? index === 0 : profile.enabled
+        })),
         // 删的正是后台杂活模型 ⇒ 一起回到「跟随主模型」。
         ...(store.utilityProfileId === id || store.utilityProfileId === undefined
           ? {}

@@ -167,6 +167,44 @@ describe("WritingPanel · 自动行为一节（2026-10-06 新增）", () => {
   });
 });
 
+describe("WritingPanel · 段首缩进 / 段间距（2026-12-04 新增）", () => {
+  it("两节都从 editor-typography-preference 的表里循环，点击各调各的 save", () => {
+    expect(panelScript).toContain('from "../utils/editor-typography-preference"');
+    expect(panelScript).toContain("editorIndentOptions()");
+    expect(panelScript).toContain("editorParagraphGapOptions()");
+    expect(panelScript).toMatch(
+      /function chooseIndent[\s\S]{0,140}saveEditorIndent\(storage, value\)/
+    );
+    expect(panelScript).toMatch(
+      /function chooseGap[\s\S]{0,140}saveEditorParagraphGap\(storage, value\)/
+    );
+    const indent = sectionFor("段首缩进");
+    expect(indent).toContain('v-for="option in indentOptions"');
+    expect(indent).toContain('@click="chooseIndent(option.value)"');
+    expect(indent).toContain(':aria-pressed="currentIndent === option.value"');
+    const gap = sectionFor("段间距");
+    expect(gap).toContain('v-for="option in gapOptions"');
+    expect(gap).toContain('@click="chooseGap(option.value)"');
+    expect(gap).toContain(':aria-pressed="currentGap === option.value"');
+  });
+
+  /**
+   * 这两档只读读稿面。判据：变量挂在 `.editor-document`（与行距/字号/列宽同一处），
+   * 消费方只有 `.markdown-body p` 与设置页样例；textarea 上不许出现 text-indent
+   * ——纯文本控件做不到逐段缩进，硬套会变成「只有第一段缩进」的假效果。
+   */
+  it("变量挂共同祖先；textarea 不读这两档，预览与读稿面同版", () => {
+    expect(paneScript).toContain("loadEditorTypographyVars()");
+    expect(panelScript).toContain('"--editor-indent"');
+    expect(panelScript).toContain('"--editor-paragraph-gap"');
+    const css = styleSource("editor-pane.css");
+    expect(ruleBlock(css, ".markdown-body p")).toContain("text-indent: var(--editor-indent, 0)");
+    // 反向：编辑面那几条规则里不许凭空出现 text-indent / 段距变量。
+    expect(ruleBlock(css, ".document-editor")).not.toContain("text-indent");
+    expect(ruleBlock(css, ".document-editor")).not.toContain("--editor-paragraph-gap");
+  });
+});
+
 describe("WritingPanel · 编辑器行距那一档（2026-10-06 复查：控件本来就在，只加守卫）", () => {
   it("「编辑器行距」这一节真的渲染了 editor-leading-preference 那三档", () => {
     expect(panelScript).toContain('from "../utils/editor-leading-preference"');

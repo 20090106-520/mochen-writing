@@ -262,3 +262,6 @@ Apache License 2.0 的要求集中记录在本文件，许可证原文见仓库�
 - [canvas-ui](https://github.com/DavidHDev/canvas-ui)：MIT + Commons Clause。品牌粒子画布引擎来源，已按其 registry 源码拆分集成。
 - morphicons：MIT。变形图标组件。
 - lucide：ISC。图标数据。
+- [pangu](https://github.com/vinta/pangu.js)：MIT。中英混排空格（`apps/desktop/src/renderer/src/utils/typeset.ts`）。
+- [pinyin-pro](https://github.com/zh-lx/pinyin-pro)：MIT。命令面板的拼音检索关键字（`apps/desktop/src/renderer/src/utils/pinyin-keywords.ts`）。
+- [nzh](https://github.com/cnwhy/nzh)：BSD-2-Clause。数字转中文（`apps/desktop/src/renderer/src/utils/number-to-chinese.ts`）；BSD-2 要求随分发保留上游版权声明，许可证字段与作者见 `node_modules/nzh/package.json`。

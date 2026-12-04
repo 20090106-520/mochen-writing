@@ -6,6 +6,12 @@
  * 的 resolveEscape（优先级：保字 > 取消该条 > 收浮层 > 打断 > 无动作），这里绝不复制一份。
  */
 import type { SubmitKey } from "./send-key-preference";
+import {
+  DEFAULT_HOTKEY_BINDINGS,
+  matchHotkeyBinding,
+  type BindableHotkeyAction,
+  type HotkeyBindings
+} from "./hotkey-bindings";
 
 export interface HotkeyMods {
   ctrl: boolean;
@@ -29,6 +35,11 @@ export interface HotkeyFocus {
   referenceMenuIsOpen: boolean;
   /** 发送键档（设置页「智能体」可换）：默认 enter 与原表同值；ctrl-enter 把回车留给换行。 */
   submitKey: SubmitKey;
+  /**
+   * 可自定义的 13 枚全局 Ctrl 键（2026-12-04，表在 utils/hotkey-bindings）。
+   * 缺省 = 默认表，老调用方 / 单测不用改；useHotkeys 每次按键重读偏好后传进来。
+   */
+  bindings?: HotkeyBindings | undefined;
 }
 
 export type HotkeyAction =
@@ -50,7 +61,9 @@ export type HotkeyAction =
   | "open-settings"
   | "open-help"
   | "open-book"
+  | "save-doc"
   | "open-palette"
+  | "open-command-palette"
   | "zoom-in"
   | "zoom-out"
   | "zoom-reset"
@@ -89,19 +102,15 @@ const APPROVAL_KEYS: Record<string, HotkeyAction> = {
 };
 
 /**
- * Ctrl+Shift 族 → 面板。原先这七枚是 App.vue 里另挂的第二个 keydown 监听自己判的，
- * 于是它们既不在本表（设置页「快捷键」查不到），也破了「全局 keydown 只有一处」的裁定 G5。
- * 搬进判定层之后，快捷键页与 hotkey-guide 的 needle 契约同时成立。
+ * 可改键位命中的动作 → 判定结果。七枚面板键在绑定表里写成 `panel:*`，
+ * 这里统一折回 `panel-shortcut` + 面板 id；其余动作名与 HotkeyAction 逐字相同。
  */
-const PANEL_KEYS: Record<string, PanelShortcutId> = {
-  f: "search",
-  n: "notes",
-  t: "templates",
-  o: "outline",
-  g: "goals",
-  b: "story-bible",
-  p: "editor-view"
-};
+function resultOfBound(action: BindableHotkeyAction): HotkeyResult {
+  if (action.startsWith("panel:")) {
+    return { action: "panel-shortcut", panel: action.slice("panel:".length) as PanelShortcutId };
+  }
+  return { action: action as HotkeyAction };
+}
 
 export function resolveHotkey(focus: HotkeyFocus, key: string, mods: HotkeyMods): HotkeyResult {
   // 护栏 1（M4）：输入法合成期间一律不截键——候选框回车被吃掉是这类应用最刺眼的错。
@@ -118,25 +127,22 @@ export function resolveHotkey(focus: HotkeyFocus, key: string, mods: HotkeyMods)
   // 全局 Ctrl 族（先于编辑态判断：即便在文本框里也应放行）
   if (mods.ctrl && !mods.alt && !mods.meta) {
     /**
+     * 可自定义的 13 枚先匹配（2026-12-04）：默认表复现原先的 Ctrl+F / Ctrl+B / Ctrl+Shift+F…
+     * 用户改过之后，旧键位不再命中——这里必须排在下面所有固定键之前，否则改键等于复制一枚。
+     */
+    const bound = matchHotkeyBinding(focus.bindings ?? DEFAULT_HOTKEY_BINDINGS, k, mods);
+    if (bound !== null) return resultOfBound(bound);
+    /**
      * 界面缩放（Ctrl + = / - / 0）：Windows / macOS 桌面应用的通行键位（Chrome、VS Code、
      * Slack 都在这三个键上），用户在文本框里按也期待整屏变大，所以排在编辑态判断之前。
      * 认三组键面：`=` 与 `+` 都是放大（US 布局上 `+` 是 Shift+=，此时 shift 为真），
-     * `-` 与 `_` 都是缩小，`0` 复位。必须写在 `if (mods.shift)` 面板族之前——
-     * `Ctrl+Shift+=` 会落进面板那一支然后被判成 none，放大键就永远按不出来。
+     * `-` 与 `_` 都是缩小，`0` 复位。必须写在下面的固定键分支之前——
+     * 否则 `Ctrl+Shift+=` 会先落进「未命中绑定」的 none，放大键就永远按不出来。
      */
     if (k === "=" || k === "+") return { action: "zoom-in" };
     if (k === "-" || k === "_") return { action: "zoom-out" };
     if (k === "0") return { action: "zoom-reset" };
-    if (mods.shift) {
-      const panel = PANEL_KEYS[k];
-      if (panel) return { action: "panel-shortcut", panel };
-    }
     if (!mods.shift) {
-      if (k === "b") return { action: "toggle-left" };
-      if (k === ",") return { action: "open-settings" };
-      // 左栏「打开作品目录」的键标（`LeftSidebar.vue` 的 `<kbd>Ctrl O</kbd>`）从这里落地，
-      // 不许再出现「屏上标了键、按下什么都不是」的第三种状态。
-      if (k === "o") return { action: "open-book" };
       if (focus.hasBook && k === "PageDown") return { action: "next-tab" };
       if (focus.hasBook && k === "PageUp") return { action: "prev-tab" };
       if (/^[1-9]$/.test(k)) {
@@ -145,8 +151,6 @@ export function resolveHotkey(focus: HotkeyFocus, key: string, mods: HotkeyMods)
         return { action: "none" }; // 越界 / 无书
       }
       if (focus.composerIsFocused && k === "j") return { action: "newline" }; // Ctrl+J
-      // 文档内查找（Ctrl+F）：全局，与焦点状态同义，注册表此处落地一处。
-      if (k === "f") return { action: "open-find-replace" };
       // 发送键第二档（设置页可换）：Ctrl+Enter 发送。必须住在 Ctrl 分支里——
       // 落到下面裸 Enter 分支的键已经排除了 Ctrl，写那儿就永远轮不到。
       // 运行中不丢弃：改成排队（与 Tab 排队同一通路），追指令最自然的动作就是打完按回车。

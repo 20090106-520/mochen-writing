@@ -200,6 +200,28 @@ const uiFontOptions = Object.entries(APPEARANCE_FONT_FAMILY_LABELS).filter(([val
 const editorFontOptions = Object.entries(APPEARANCE_FONT_FAMILY_LABELS).filter(([value]) =>
   ["song", "kai", "fangsong", "sans", "yuan"].includes(value)
 );
+
+/**
+ * 恢复默认外观（2026-12-03）。
+ *
+ * 【病灶】这一页调完密度、玻璃浓度、字号之后没有回头路：用户忘了原来的组合，
+ * 只能一项项试回「大概像出厂」的样子；而皮质皮肤一旦换掉，更是找不回来。
+ *
+ * 【判据】「默认」只有一个真身——contracts 的 `createDefaultAppearanceSettings`，
+ * 组件不逐字段猜。减少动效不住 appearance:save（它在 localStorage 的 motion-preference），
+ * 所以这里一并写回关；存盘失败时不收起确认条，让页面那行 error 把话说完。
+ */
+const confirmReset = ref(false);
+
+async function resetAppearance(): Promise<void> {
+  const ok = await appearance.resetToDefaults();
+  if (!ok) return;
+  const storage = motionPreferenceStorage();
+  if (storage !== null) saveReducedMotion(storage, false);
+  applyReducedMotion(document.documentElement, false);
+  reducedMotion.value = false;
+  confirmReset.value = false;
+}
 </script>
 
 <template>
@@ -394,6 +416,37 @@ const editorFontOptions = Object.entries(APPEARANCE_FONT_FAMILY_LABELS).filter((
         @change="setReducedMotion($event)"
       />
     </label>
+
+    <!-- 恢复默认（2026-12-03）：调完密度/玻璃/字号没有回头路，这里给一条；
+         仍是两步——先摆清「哪些会回去」，再确认。 -->
+    <div class="settings-card">
+      <div class="settings-item">
+        <span class="settings-item-text">
+          <strong>恢复默认外观</strong>
+          <small
+            >显示模式、皮肤、字体、字号、界面密度、玻璃与动效都回到出厂那一套。只动外观，
+            不碰「写作」页的行距字号列宽，也不碰模型配置。</small
+          >
+        </span>
+        <button class="settings-action-button" type="button" @click="confirmReset = true">
+          恢复默认
+        </button>
+      </div>
+      <div v-if="confirmReset" class="settings-item settings-confirm-row" role="alert">
+        <span class="settings-item-text">
+          <strong>确认恢复默认外观？</strong>
+          <small>现在这套配色、皮肤、字号与玻璃档会一起被换掉。</small>
+        </span>
+        <div class="settings-confirm-actions">
+          <button class="dialog-secondary-button" type="button" @click="confirmReset = false">
+            取消
+          </button>
+          <button class="dialog-primary-button is-danger" type="button" @click="resetAppearance">
+            恢复默认
+          </button>
+        </div>
+      </div>
+    </div>
 
     <p v-if="appearance.error" class="appearance-error">{{ appearance.error }}</p>
   </div>

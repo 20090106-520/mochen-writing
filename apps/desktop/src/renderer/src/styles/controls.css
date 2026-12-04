@@ -1,0 +1,267 @@
+/* 控件统一（2026-12-02 · 批次 A：按钮族）
+ *
+ * 目标：同一屏里功能相同的按钮，高度 / 圆角 / 内边距 / 字号 / 图标间距 /
+ * 聚焦环 / 禁用与按压，读起来是同一套。
+ *
+ * 做法照 panel-kit.css 的先例：只在**既有类名**上用 :is() 收口，
+ * 不造新类名、不改模板、不动布局。数值全部来自 styles.css 的
+ * --control-h-* / --control-pad-x-* / --control-gap / --control-font-* / --focus-ring。
+ *
+ * 三档高度：
+ *   sm 26 —— 密集卡片里的小动作（扩展卡、皮肤卡）；
+ *   md 30 —— 标准动作（设置行、回收站、兑换、提案卡）；
+ *   lg 36 —— 对话框动作条（原本就是 36，这里只把数值接进 token）。
+ * 图标钮 32、右栏工具钮 26、格式钮 27、保存钮 28 都被守卫或版面钉住，不在本轮内。
+ */
+
+/* —— lg：对话框动作条 ——
+   只收几何，颜色与 hover / disabled 的既有规则一律不动（它们有各自的语义）。 */
+:is(.dialog-primary-button, .dialog-secondary-button) {
+  min-height: var(--control-h-lg);
+  padding: 0 var(--control-pad-x-lg);
+  gap: var(--control-gap);
+  font-size: var(--control-font-lg);
+}
+
+/* —— md：标准动作 ——
+   原本 28 / 30 / 30 / 30 四家，字号 11 / 12 混排；收成 30 + 12px。
+   过渡写成完整一份：这四族此前有的只过渡底色、有的没有过渡，
+   同排并看会读成「一枚有手感、一枚硬切」。 */
+:is(.settings-action-button, .trash-btn, .redeem-button, .proposal-buttons button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--control-gap);
+  min-height: var(--control-h-md);
+  padding: 0 var(--control-pad-x-md);
+  border-radius: var(--radius-control);
+  font-size: var(--control-font-md);
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-out-soft),
+    border-color var(--dur-fast) var(--ease-out-soft),
+    color var(--dur-fast) var(--ease-out-soft),
+    box-shadow var(--dur-fast) var(--ease-out-soft),
+    filter var(--dur-fast) var(--ease-out-soft),
+    transform var(--dur-fast) var(--ease-out-soft);
+}
+
+/* —— sm：密集卡片里的小动作 ——
+   只抬高度到 26，内边距与字号保持原值：扩展卡一排放四枚，
+   加宽会把「停用 / 卸载 / 看源码」挤出卡片（232px 最小卡宽，真机量过）。 */
+:is(.extension-btn, .skin-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--control-gap);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--control-pad-x-sm);
+  border-radius: var(--radius-control);
+  font-size: var(--control-font-sm);
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-out-soft),
+    border-color var(--dur-fast) var(--ease-out-soft),
+    color var(--dur-fast) var(--ease-out-soft),
+    box-shadow var(--dur-fast) var(--ease-out-soft),
+    filter var(--dur-fast) var(--ease-out-soft),
+    transform var(--dur-fast) var(--ease-out-soft);
+}
+
+/* 悬停兜底：只补「完全没写 hover」的族（兑换钮），以及只改描边的两族
+   （扩展 / 皮肤卡）。用 :where() 把特异性压到 0 —— 带 is-consent / is-primary /
+   is-danger 的那几枚各自的高特异性配色仍然赢，不会被这一条洗成灰底。 */
+:where(.extension-btn, .skin-btn, .redeem-button):hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+/* 聚焦环：一条口径。此前按钮族一半吃全局那条 55% 透明的环、一半各自写实色，
+   键盘走一遍同一屏能看到两种深浅。图标钮没有文字可描边，也一并收进来。 */
+:is(
+  .dialog-primary-button,
+  .dialog-secondary-button,
+  .extension-btn,
+  .skin-btn,
+  .redeem-button,
+  .settings-action-button,
+  .trash-btn,
+  .proposal-buttons button,
+  .icon-button,
+  .icon-btn,
+  .btn-primary,
+  .btn-ghost
+):focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* 焦点环补漏（2026-12-02）：右栏页签 / 本章参考 / 设置侧栏与目标卡 / 项目清单
+   此前只吃全局那条 55% 透明的环，而同一页的分段控件、对话框按钮早已是实色环。
+   这些目标都排在 2px 间距的行或滚动带里，环画在内侧，避免被相邻行或容器裁掉。 */
+:is(
+  .settings-back,
+  .settings-category,
+  .goal-preset-btn,
+  .project-row-main,
+  .project-row-remove,
+  .chapter-brief-toggle,
+  .chapter-brief-check,
+  .view-tabs button,
+  .editor-view-switch button,
+  .section-tab,
+  .appearance-current-skin-go
+):focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* 禁用：统一 0.45 与 not-allowed（原值 0.42 / 0.45 / 0.5 / 0.55 四档）。
+   对话框主按钮的禁用态有专门的「纸面」处理（dialog.css），不在这里重复。 */
+:is(
+  .extension-btn,
+  .skin-btn,
+  .redeem-button,
+  .settings-action-button,
+  .trash-btn,
+  .proposal-buttons button,
+  .icon-button,
+  .icon-btn,
+  .btn-primary,
+  .btn-ghost
+):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 按压：这一族统一 0.5px 下沉。对话框按钮与图标钮各自已有按压手法
+   （translateY(1px) / scale(.94)），不叠加第二套。 */
+:is(
+    .extension-btn,
+    .skin-btn,
+    .redeem-button,
+    .settings-action-button,
+    .trash-btn,
+    .proposal-buttons button
+  ):active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   批次 B（2026-12-02）：输入 / 下拉 / 菜单 / 页签 / 卡片 / 徽标 / 空态
+   ───────────────────────────────────────────────────────────────────
+   同一套做法：只用既有类名、只收几何与文字档，不改布局、不造新类。
+   作用域在 .vue <style scoped> 里的那一批（笔记 / 大纲 / 设定集 / 模板
+   等）在这里赢不了 —— 它们的规则带 [data-v]，已就地改在各自文件里。
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* —— 输入框 ——
+   原先 30 / 31 / 32 / 34 四种高度、8 / 10 / 12 三种圆角、11 / 12 / 13 三种字号。
+   收成 32 高 + 控件圆角 + 12px 字；内边距只留横向（纵向由 min-height 居中）。
+   `.tree-add-input` 不在这条 32 档里：它住在左栏目录树的行高里，26 是行高本身。 */
+:is(.webdav-input, .material-search-input, .redeem-input) {
+  min-height: var(--control-h-input);
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  font-size: var(--control-font-md);
+  transition:
+    border-color var(--dur-fast) var(--ease-out-soft),
+    background-color var(--dur-fast) var(--ease-out-soft);
+}
+
+/* 悬停：此前输入族只有 focus 有反馈，指针移上去毫无变化（同排按钮却会变）。
+   只抬边线一档（--line-soft → --line），不动底色，避免与 focus 抢层级。 */
+:is(.webdav-input, .material-search-input, .redeem-input):hover:not(:disabled) {
+  border-color: var(--line);
+}
+
+/* 左栏目录树的行内输入：跟着 26px 行高走（原值就是 26），只接圆角与字号。 */
+.tree-add-input {
+  min-height: var(--control-h-sm);
+  border-radius: var(--radius-control);
+  font-size: var(--control-font-md);
+}
+
+/* —— 下拉 ——
+   原生 select 已有 34 高与自绘箭头（styles.css），这里只把「长得像按钮」的那两枚
+   （外观页、后台杂活模型）接到同一档；颜色与箭头一律不动（背景仍走各自规则）。 */
+:is(.appearance-select, .provider-utility-select) {
+  min-height: var(--control-h-select);
+  border-radius: var(--radius-control);
+  font-size: var(--control-font-md);
+}
+
+/* 输入族的聚焦环：此前 webdav 用 3px 外发光、素材库没有、兑换页吃全局 55% 透明环，
+   键盘走一遍能看到三种。统一成控件那一条实色环 + 2px 偏移（与按钮族同源）。
+   `box-shadow: none` 是必要的：webdav 原规则还留着一条 3px 的软环，不清掉就是双环。 */
+:is(.webdav-input, .material-search-input, .redeem-input, .tree-add-input):focus-visible,
+:is(.appearance-select, .provider-utility-select):focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+/* —— 卡片容器 ——
+   卡片此前 6 / 8 / 10 / 12 四种圆角，边线 --border-light / --theme-line / --line-soft 三种。
+   统一走 --radius-card + --line-soft（皮肤那层已经接管圆角，换皮肤时卡片跟着换）。
+   刻意不含 .skin-card（它由皮肤表钉 --skin-radius-md）与 .thinking-card[open]
+   （折展两态共用一条规则，判定在 agent-timeline-card-chrome.test.ts）。 */
+:is(
+  .settings-card,
+  .provider-profile-card,
+  .extension-card,
+  .workbench-card,
+  .plan-card,
+  .tool-card,
+  .proposal-card
+) {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+}
+
+/* —— 徽标 ——
+   状态徽标（扩展卡、皮肤卡）原本就是 1px 7px + 胶囊，这里把它写成明确的一档；
+   11px 走按钮族的 sm 字号，与卡片里的小字同一档。 */
+:is(.extension-badge, .skin-badge) {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: var(--control-font-sm);
+  line-height: var(--leading-label);
+}
+
+/* —— 面板加载骨架 ——
+   条子本身是 editor-pane.css 的 `.editor-skeleton-line`（12px / 圆角 6 / 呼吸动画），
+   这里只补容器：竖排、8px 间距、贴住内容区。新面板要骨架就挂 <PanelSkeleton>，别再各写一套。 */
+.panel-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 4px;
+}
+
+/* —— 空状态 ——
+   13 个面板各有自己的 `.xx-empty`，字号 12 / 13 / 14、颜色 secondary / tertiary / muted 混排。
+   收成一条：13px、三级灰、1.6 行高。只改文字档，不改各面板的内边距与图标布局
+   ——那些是版式，归各自的样式表。 */
+:is(
+  .extensions-empty,
+  .settings-search-empty,
+  .provider-profile-empty,
+  .skin-gallery-empty,
+  .work-items-empty,
+  .trash-empty,
+  .foreshadow-empty,
+  .material-panel-empty,
+  .change-history-empty,
+  .notification-center-empty,
+  .submission-check-empty,
+  .ai-slop-empty,
+  .chapter-brief-empty
+) {
+  color: var(--text-tertiary);
+  font-size: var(--control-font-lg);
+  line-height: var(--leading-body);
+}

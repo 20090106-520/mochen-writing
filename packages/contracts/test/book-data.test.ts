@@ -10,8 +10,14 @@ import { BOOK_DATA_KEYS, BOOK_DATA_LABELS, type BookDataKey } from "../src/index
  */
 
 describe("BOOK_DATA_KEYS / BOOK_DATA_LABELS", () => {
-  it("白名单里就这四份，顺序固定（新增先改这里再改 store）", () => {
-    expect(BOOK_DATA_KEYS).toEqual(["notes", "story-bible", "writing-goal", "review-issues"]);
+  it("白名单里就这五份，顺序固定（新增先改这里再改 store）", () => {
+    expect(BOOK_DATA_KEYS).toEqual([
+      "notes",
+      "story-bible",
+      "story-bible-trash",
+      "writing-goal",
+      "review-issues"
+    ]);
   });
 
   it("每一枚键都有对应的中文显示名，一枚不多一枚不少", () => {

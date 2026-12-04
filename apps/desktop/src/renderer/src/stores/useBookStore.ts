@@ -3,13 +3,12 @@ import { toRaw } from "vue";
 import {
   planDocRelPath,
   workModeOf,
+  type BookCreateExtras,
   type BookKind,
   type BookMeta,
   type BookOpenResult,
-  type BookProject,
   type ChangeEntry,
   type DocRef,
-  type DocWriteResult,
   type PermissionMode,
   type RecentBookEntry,
   type WorkMode
@@ -42,13 +41,14 @@ import {
   flushDocBeforeDrop,
   flushIOFor,
   quitBlockedNotice,
-  saveOutcomeOf,
   type DocState,
   type FlushAllResult,
   type FlushIO,
   type FlushOutcome
 } from "../utils/draft-flush";
 import { installQuitFlushListener } from "../utils/quit-flush-client";
+import { writeDocTracked } from "../utils/doc-write-bus";
+import { saveActiveInto } from "./book-save";
 import { bumpDocLoadToken, readDocIntoTab } from "../utils/doc-read";
 import { useAgentStore } from "./useAgentStore";
 import { useAutoSkillStore } from "./useAutoSkillStore";
@@ -78,8 +78,7 @@ export type RightPaneMode = "manuscript" | "browse" | "dossier";
 export type EditorViewMode = "edit" | "split" | "preview";
 
 /** 写盘 IPC 的薄封装：模块级、不捕 `this`，`flushIOFor` 与 `saveActive` 都走这一个口子。 */
-const writeDocIpc: FlushIO["write"] = (relPath, content, expectedFingerprint) =>
-  window.mochen.writeDoc(relPath, content, expectedFingerprint);
+const writeDocIpc: FlushIO["write"] = writeDocTracked;
 
 /** 最后一次键入到自动保存之间的静默窗的**默认档**：设置页那排档位的兜底值（没有偏好时用它）。
  *  排程真身走 loadAutosaveDelay（偏好档：关/1/2/5 秒），这个常量只保证「没设置时行为与原版一字不变」。 */
@@ -246,15 +245,20 @@ export const useBookStore = defineStore("book", {
       void this.loadRecentBooks();
     },
 
-    /**
-     * 新建一本书：主进程建骨架（book.json + 五个目录），成功后按 openBook 同款落点填充。
-     * 目录选择（book:pick）由对话框先走完，这里只管建与开。
-     *
-     * `project` 是开书立项（W-07）的可选六格：省略时请求体里不出现这一项，
-     * 旧调用方的行为与建书结果逐字不变。
-     */
-    async createBook(directory: string, title: string, project?: BookProject): Promise<boolean> {
-      const input = { directory, title, ...(project === undefined ? {} : { project }) };
+    /** 新建一本书：主进程建骨架，成功后按 openBook 同款落点填充（目录选择由对话框先走完）。
+     * `extras` 是可选的开书立项（W-07）与结构模板（2026-12-02）；省略时请求体不出现这两项，旧调用方逐字不变。 */
+    async createBook(
+      directory: string,
+      title: string,
+      extras?: BookCreateExtras
+    ): Promise<boolean> {
+      const input = {
+        directory,
+        title,
+        ...(extras?.project === undefined ? {} : { project: extras.project }),
+        ...(extras?.template === undefined ? {} : { template: extras.template }),
+        ...(extras?.permissionMode === undefined ? {} : { permissionMode: extras.permissionMode })
+      };
       const result = await withBookDataFlush(() => window.mochen.createBook(input));
       if (!result.ok) {
         this.notice = result.message;
@@ -595,38 +599,11 @@ export const useBookStore = defineStore("book", {
 
     /**
      * 保存当前文稿（手动按钮与自动保存共用的唯一落盘通路）。
-     * 两条 P0 在这里收口（2026-10-09 全仓扫描 P0-2）：`saving` 由 `finally` 收尾，
-     * 抛错与 `ok:false` 走同一句理由上屏；摆态交给 `saveOutcomeOf`，逐条钉着在 utils/draft-flush。
+     * 真身在 `stores/book-save.ts`（2026-12-03 为守住行数预算搬出，同时修掉切章错写与手动并发）：
+     * 这里只接线，判定与分流都在那一处。
      */
     async saveActive(options: { auto?: boolean } = {}) {
-      if (!this.activeDocTab) return;
-      if (options.auto === true && (this.saving || this.conflict !== null)) return;
-      this.saving = true;
-      const submitted = this.draft;
-      let result: DocWriteResult;
-      try {
-        result = await writeDocIpc(this.activeDocTab, this.draft, this.savedFingerprint);
-      } catch (err) {
-        // IPC 抛错＝一个字都没落盘：理由上屏，指纹一步都不前进（前进就等于承认写成了）。
-        // 这里**不**重排自动保存：持续失败的盘（EBUSY 一直是）会因此变成每两秒一次的写盘风暴。
-        this.notice = `保存失败：${failureReasonOf(err)}`;
-        this.stashActive();
-        return;
-      } finally {
-        this.saving = false;
-      }
-      // 「拿到结果之后该怎么摆这一格」是纯判定，住在 utils/draft-flush 的 `saveOutcomeOf`：
-      // 那里逐条钉着 dirty 何时能清、指纹何时能推进、谁才允许自己重排静默窗。这里只接线。
-      const outcome = saveOutcomeOf({
-        result,
-        submitted,
-        liveDraft: this.draft,
-        auto: options.auto === true
-      });
-      Object.assign(this, outcome.patch);
-      this.notice = outcome.notice;
-      this.stashActive();
-      if (outcome.reschedule) this.scheduleAutoSave();
+      await saveActiveInto(this, writeDocIpc, options);
     },
 
     async reloadActive() {

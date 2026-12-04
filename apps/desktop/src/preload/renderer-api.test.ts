@@ -286,6 +286,10 @@ describe("createRendererApi", () => {
     await api.createBookBackup("daily");
     await api.listBookBackups();
     await api.restoreBookBackup("book-2026-10-10-19-52-30");
+    // 整本备份文件两条（2026-12-02）：导出无参（保存框在主进程）；恢复只递 merge / overwrite，
+    // 选文件框与落点都在主进程——一个盘上路径都不许出现。
+    await api.exportBookArchive();
+    await api.restoreBookArchive("overwrite");
     // TXT 导入两条（2026-10-11）：预览无参；提交递一章目清单（路径由主进程拼）。
     await api.importTxtPreview();
     await api.importTxtCommit({ chapters: [{ title: "第一章", content: "正文" }] });
@@ -303,8 +307,8 @@ describe("createRendererApi", () => {
     await api.webdavList();
     await api.webdavPull("book-2026-10-15-12-00-00");
 
-    // 2026-11-26：79 条（插件第五条「允许运行」+ 第六条「看改动」进册）。
-    expect(calls.length).toBe(79);
+    // 2026-12-02：81 条（整本备份文件导出/恢复两条进册）。
+    expect(calls.length).toBe(81);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
     expect(calls.map((call) => call.channel)).toEqual([
@@ -398,6 +402,9 @@ describe("createRendererApi", () => {
       "book-backup:create",
       "book-backup:list",
       "book-backup:restore",
+      // 整本备份文件两条（2026-12-02）。同样不许从 IPC_CHANNELS 派生，理由同上。
+      "book-archive:export",
+      "book-archive:restore",
       // TXT 导入两条（2026-10-11）。同样不许从 IPC_CHANNELS 派生，理由同上。
       "import:pick-preview",
       "import:commit",
@@ -512,6 +519,9 @@ describe("createRendererApi", () => {
       ["daily"],
       [],
       ["book-2026-10-10-19-52-30"],
+      // 整本备份文件两条：导出无参；恢复只递一个档位词（选文件框在主进程）。
+      [],
+      ["overwrite"],
       // 导入两枚的实参：预览不收东西（选文件框、读字节都在主进程）；
       // 提交只收标题+正文清单——**一个路径都不许出现**，chapters/<标题>.md 由主进程拼。
       [],
@@ -555,9 +565,13 @@ describe("createRendererApi", () => {
       "decideProposal",
       // 逐行对比（2026-10-13）：改稿历史那一扇进这份点名册，与另外几枚改稿通道同一规矩。
       "diffChange",
+      // 两版对照（2026-12-01）：同一篇两条备份互比，只读，但仍进点名册钉住 preload 的方法面。
+      "diffChangePair",
       // 多稿两枚（P0-②）：选稿要把某一稿真的写进盘，丢稿是那集的收尾——
       // 进这份点名册的理由与别的改稿通道一致：少一枚面板点不到，多一枚就是多开的口子。
       "discardDrafts",
+      // 整本备份文件（2026-12-02）：导出与从文件恢复各一枚，进点名册同一规矩。
+      "exportBookArchive",
       // 作品库（2026-10-21）：清单读回与「划掉一条」。后者只动 appData 的一份 json，
       // 不进改稿通道那一档；进点名册是为了钉住 preload 的方法面（多一枚就是多开的口子）。
       "forgetRecentBook",
@@ -579,7 +593,7 @@ describe("createRendererApi", () => {
       "listRemoteSkills",
       "listSessions",
       "listSkills",
-      // 回收站三条（2026-10-10）：删=移动进 .mochen/trash，还原=按小抄搬回。
+      // 回收站四条（2026-10-10）：删=移动进 .mochen/trash，还原=按小抄搬回，彻底删=正文带小抄一起删。
       // 进点名册的理由与别的改稿通道一致：少一枚面板调不到，多一枚就是多开的口子。
       "listTrash",
       "loadSession",
@@ -609,6 +623,7 @@ describe("createRendererApi", () => {
       "providerSave",
       "providerVerify",
       "providerView",
+      "purgeTrash",
       "quitFlushDone",
       // 设定数据两枚（2026-10-09 P0-7）：读与写各一条，键走白名单、路径由主进程拼。
       "readBookData",
@@ -628,6 +643,7 @@ describe("createRendererApi", () => {
       // 全书替换（2026-10-15）：这条通道会把整本书翻一遍，和其它改稿通道一样进这份点名册：
       // 少一枚面板点不到、多一枚就是多开的口子。
       "replaceAllInBook",
+      "restoreBookArchive",
       "restoreBookBackup",
       "restoreChange",
       "restoreTrash",
@@ -635,6 +651,9 @@ describe("createRendererApi", () => {
       "saveFile",
       "saveMeta",
       "setUtility",
+      // 设置备份两条（2026-12-03）：包里的模型配置段由主进程读写，但方法面仍进点名册。
+      "settingsBackupExport",
+      "settingsBackupImportProvider",
       "startTurn",
       "togglePlugin",
       // 删除作品（2026-11-24）：整本书目录进回收站是往用户磁盘写的一条，进点名册同一规矩。

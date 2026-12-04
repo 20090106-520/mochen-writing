@@ -1,5 +1,11 @@
 import type { BookMeta, DocRef } from "./book.js";
 import type { BookProject } from "./book-project.js";
+import type { BookTemplateId } from "./book-template.js";
+import type {
+  BookArchiveExportResult,
+  BookArchiveRestoreMode,
+  BookArchiveRestoreResult
+} from "./book-archive.js";
 import type {
   AgentOutbound,
   DecideInput,
@@ -12,6 +18,7 @@ import type {
   StartTurnInput
 } from "./agent-event.js";
 import type { AppearanceSettings, AppearanceSettingsSnapshot } from "./appearance.js";
+import type { SettingsBackupApi } from "./settings-backup.js";
 import type { BibleEntry } from "./story-bible.js";
 import type { ChangeDiffResult, ChangeEntry, ChangePruneReport } from "./changes.js";
 import type { ChangeRetention, ChangeRetentionSnapshot } from "./change-retention.js";
@@ -54,7 +61,6 @@ import type {
   WebdavPushResult,
   WebdavVerifyResult
 } from "./webdav.js";
-
 export { IPC_CHANNELS } from "./ipc-channels.js";
 
 /** 退出握手里有稿子没能落盘的那一篇：点名到文件与原因，好让人自己拍板走不走。 */
@@ -138,6 +144,10 @@ export type TrashRestoreResult =
       reason: "no-book" | "not-found" | "target-exists" | "io-error";
       message: string;
     };
+
+/** trash:purge 的返回：彻底删除没有「还原后路径」，ok 就是删掉了。 */
+export type TrashPurgeResult =
+  { ok: true } | { ok: false; reason: "no-book" | "not-found" | "io-error"; message: string };
 
 /** 整书备份里的一条：name 是备份目录名（还原时原样递回），createdAt 是从名字里解出的人话时间。 */
 export interface BookBackupEntry {
@@ -288,8 +298,11 @@ export interface BookCreateInput {
   title: string;
   /** 开书立项（W-07）：可选六格；跳过立项时不传，建书流程与原流程逐字一致。 */
   project?: BookProject;
+  /** 结构模板（2026-12-02）：不传＝只建空骨架，旧流程逐字不变。 */
+  template?: BookTemplateId;
+  /** 新书权限档（2026-12-03）：省略＝设置里的默认档；渲染层递入，主进程负责归一。 */
+  permissionMode?: BookMeta["permissionMode"];
 }
-
 /** book:create 的返回：成功侧直接复用 openBook 的标准结果，渲染层一套填充逻辑两用。 */
 export type BookCreateResult = { ok: true; book: BookOpenResult } | { ok: false; message: string };
 
@@ -386,7 +399,7 @@ export interface ContextPreview {
   windowApproxTokens?: number;
 }
 
-export interface RendererApi {
+export interface RendererApi extends SettingsBackupApi {
   pickBookDirectory(): Promise<string | null>;
   openBook(rootPath: string): Promise<BookOpenResult>;
   /**
@@ -625,6 +638,17 @@ export interface RendererApi {
    */
   diffChange(backupRelPath: string, docRelPath: string): Promise<ChangeDiffResult>;
   /**
+   * 两条备份之间的逐行对比（2026-12-01）：先选的版本 → 后选的版本。
+   *
+   * `docRelPath` 只用于 diff 头里的文件名（两条备份必须属于同一篇）。
+   * 算法同样只有主进程那一份 `unifiedDiff`；渲染层只染颜色。
+   */
+  diffChangePair(
+    backupARelPath: string,
+    backupBRelPath: string,
+    docRelPath: string
+  ): Promise<ChangeDiffResult>;
+  /**
    * 把某篇文稿回滚到一条备份的内容。
    * `expectedFingerprint` 传**盘上此刻**的指纹（与 docWrite 同一口径）：对不上说明这之后还有人改过，
    * 回 `stale` 而不是盖掉。回滚本身也会先给当前内容存一份，所以「撤销撤销」还能回来。
@@ -702,6 +726,8 @@ export interface RendererApi {
   listTrash(): Promise<TrashListResult>;
   /** 还原一条到原路径；原路径已有人占位时回 target-exists，绝不盖写。 */
   restoreTrash(trashName: string): Promise<TrashRestoreResult>;
+  /** 彻底删除一条（正文与小抄一起删，不可还原）。只认回收站 id 形状，越界一律拒。 */
+  purgeTrash(trashName: string): Promise<TrashPurgeResult>;
   /**
    * 整书备份（2026-10-10）。`mode: "manual"` 永远真备一份；`"daily"` 发现今天已备过
    * 就回 `{ ok: true, name: null }`（开书时的自动档用这个，一天至多一份）。
@@ -711,6 +737,10 @@ export interface RendererApi {
   listBookBackups(): Promise<BookBackupListResult>;
   /** 把一份备份复制到书旁的新目录；目标目录已存在时自动加序号，绝不盖写任何已有内容。 */
   restoreBookBackup(name: string): Promise<BookBackupRestoreResult>;
+  /** 把整本书（正文 + 设定 + 改稿历史）导出成一个 zip（落点由保存框定；取消回 canceled）。 */
+  exportBookArchive(): Promise<BookArchiveExportResult>;
+  /** 从文件恢复：merge 只补缺失、overwrite 整书替换；回执带回重新打开后的书。 */
+  restoreBookArchive(mode: BookArchiveRestoreMode): Promise<BookArchiveRestoreResult>;
   /**
    * TXT 导入预览（2026-10-11）：主进程弹选文件框、读字节、探编码、切章，一次带整份预览回来。
    * `canceled` 是用户点了取消——这是正常操作不是故障，渲染层照旧停在当前步。

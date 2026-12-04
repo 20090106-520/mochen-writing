@@ -227,6 +227,41 @@ describe("bookService", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  it("mergeDigest 遇到手动接管就整格不写：人的字不能被后台摘要盖掉（2026-12-04）", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "mochen-digest-manual-"));
+    await writeFile(
+      path.join(dir, "book.json"),
+      JSON.stringify({
+        id: "b1",
+        title: "书",
+        schemaVersion: 1,
+        stages: [{ id: "draft", name: "正文" }],
+        activeStage: "draft",
+        permissionMode: DEFAULT_PERMISSION_MODE,
+        chapterOrder: [],
+        digest: { summary: "用户手写的摘要", cast: "用户手写的人物", manual: true }
+      })
+    );
+    const service = createBookService({ retention: () => DEFAULT_CHANGE_RETENTION });
+    await service.open(dir);
+
+    // 后台队列晚到一步：这是用户点保存之后才生成的下一份状态卡。
+    await service.mergeDigest({ summary: "模型生成的摘要", cast: "模型生成的人物" });
+
+    expect(service.current()?.meta.digest).toEqual({
+      summary: "用户手写的摘要",
+      cast: "用户手写的人物",
+      manual: true
+    });
+    const onDisk = JSON.parse(await readFile(path.join(dir, "book.json"), "utf8")) as {
+      digest: { summary: string };
+    };
+    expect(onDisk.digest.summary).toBe("用户手写的摘要");
+
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+
   it("writeDoc 走的是装配进来的那份 fs（不传下去就等于原子写没接上）", async () => {
     const service = createBookService({
       retention: () => DEFAULT_CHANGE_RETENTION,
@@ -339,6 +374,40 @@ describe("bookService", () => {
     await rm(empty, { recursive: true, force: true });
   });
 
+  it("createBook 接受渲染层递来的新书默认档（只读），返回值与盘上 book.json 一致", async () => {
+    const service = createBookService({ retention: () => DEFAULT_CHANGE_RETENTION });
+    const empty = await mkdtemp(path.join(tmpdir(), "mochen-pref-mode-"));
+    const result = await service.createBook({
+      directory: empty,
+      title: "偏好档",
+      permissionMode: "read-only"
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("不该走到这里");
+    expect(result.book.meta.permissionMode).toBe("read-only");
+    const onDisk = JSON.parse(await readFile(path.join(empty, "book.json"), "utf8")) as {
+      permissionMode: string;
+    };
+    expect(onDisk.permissionMode).toBe("read-only");
+    await service.close();
+    await rm(empty, { recursive: true, force: true });
+  });
+
+  it("createBook 收到不认识的档位 ⇒ 回 contracts 默认档，不把书建坏", async () => {
+    const service = createBookService({ retention: () => DEFAULT_CHANGE_RETENTION });
+    const empty = await mkdtemp(path.join(tmpdir(), "mochen-bad-mode-"));
+    const result = await service.createBook({
+      directory: empty,
+      title: "坏档",
+      permissionMode: "readonly" as never
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("不该走到这里");
+    expect(result.book.meta.permissionMode).toBe(DEFAULT_PERMISSION_MODE);
+    await service.close();
+    await rm(empty, { recursive: true, force: true });
+  });
+
   it("createBook 把立项写进 book.json，并生成「创作约定」初稿", async () => {
     const service = createBookService({ retention: () => DEFAULT_CHANGE_RETENTION });
     const empty = await mkdtemp(path.join(tmpdir(), "mochen-project-"));
@@ -360,6 +429,27 @@ describe("bookService", () => {
     const convention = await readFile(path.join(empty, "outline/创作约定.md"), "utf8");
     expect(convention).toContain("**题材 / 频道**：都市异能");
     expect(result.book.docs.some((doc) => doc.relPath === "outline/创作约定.md")).toBe(true);
+    await service.close();
+    await rm(empty, { recursive: true, force: true });
+  });
+
+  it("createBook 传结构模板时建出卷纲与带写作提示的第一章（2026-12-02）", async () => {
+    const service = createBookService({ retention: () => DEFAULT_CHANGE_RETENTION });
+    const empty = await mkdtemp(path.join(tmpdir(), "mochen-template-"));
+    const result = await service.createBook({
+      directory: empty,
+      title: "模板书",
+      template: "serial"
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("不该走到这里");
+    const volume = await readFile(path.join(empty, "volumes", "第一卷-卷纲.md"), "utf8");
+    expect(volume).toContain("title: 第一卷 卷纲");
+    const first = await readFile(path.join(empty, "chapters", "第一章.md"), "utf8");
+    expect(first).toContain("本章写作提示");
+    // 建完即扫：模板文件直接出现在文稿清单里，不需要再手动刷新。
+    expect(result.book.docs.some((doc) => doc.relPath === "volumes/第一卷-卷纲.md")).toBe(true);
+    expect(result.book.docs.some((doc) => doc.relPath === "chapters/第一章.md")).toBe(true);
     await service.close();
     await rm(empty, { recursive: true, force: true });
   });

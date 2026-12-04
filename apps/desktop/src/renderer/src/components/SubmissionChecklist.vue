@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
+import PanelSkeleton from "./PanelSkeleton.vue";
 import { useComposerContextPopover } from "../composables/useComposerContextPopover";
 import { imeOwnsKey, popoverOwnsKey } from "../utils/slash-commands";
 import { useBookStore } from "../stores/useBookStore";
@@ -164,7 +165,7 @@ async function refresh(): Promise<void> {
       <p class="submission-check-note">{{ COVERAGE_TEXT }}</p>
 
       <p v-if="props.chapterRelPath === ''" class="submission-check-empty">{{ NO_CHAPTER_TEXT }}</p>
-      <p v-else-if="checklist.loading" class="submission-check-empty">{{ LOADING_TEXT }}</p>
+      <PanelSkeleton v-else-if="checklist.loading" :lines="4" :label="LOADING_TEXT" />
 
       <template v-else>
         <p v-if="checklist.notice !== ''" class="submission-check-error">{{ checklist.notice }}</p>

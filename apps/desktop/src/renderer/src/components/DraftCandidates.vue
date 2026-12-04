@@ -118,13 +118,14 @@ const emit = defineEmits<{ pick: [index: number]; discard: [] }>();
 }
 
 .draft-candidate-badge {
-  padding: 0 5px;
-  border-radius: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
   /* 强调色走 --focus（皮肤层重定义的是它，--accent 只是它没被重定义时的兜底）：
      直接读 --accent 会让这枚徽标在换肤后停在默认蓝上，跟整块界面脱节。 */
   background: color-mix(in srgb, var(--focus) 14%, transparent);
   color: var(--focus);
-  font-size: 0.785714rem;
+  font-size: var(--control-font-sm);
+  line-height: var(--leading-label);
 }
 
 .draft-candidate-text {

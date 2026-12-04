@@ -317,6 +317,28 @@ describe("runTurn", () => {
     expect(harness.events.map((e) => e.type)).toEqual(["user-message", "error"]);
   });
 
+  it("流到一半异常：已流出的思考与正文先入库（interrupted:true），再报错", async () => {
+    const { deps, harness } = makeDeps([], { ok: true, text: "", proposals: [] });
+    deps.stream = async function* (): AsyncGenerator<StreamEvent> {
+      yield { kind: "reasoning-delta", text: "先想一步" } as StreamEvent;
+      yield { kind: "text-delta", text: "海雾压下来" } as StreamEvent;
+      throw new ProviderError("连接中途断了");
+    };
+
+    const out = await runTurn(deps, input);
+    expect(out.status).toBe("failed");
+    expect(harness.events.map((e) => e.type)).toEqual([
+      "user-message",
+      "reasoning",
+      "message",
+      "error"
+    ]);
+    const reasoning = harness.events[1];
+    const message = harness.events[2];
+    expect(reasoning).toMatchObject({ text: "先想一步", interrupted: true });
+    expect(message).toMatchObject({ text: "海雾压下来", interrupted: true });
+  });
+
   it("工具轮超过上限时停下并说明，不死循环", async () => {
     const alwaysTool: StreamEvent[][] = [
       [

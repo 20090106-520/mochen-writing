@@ -7,6 +7,7 @@ import { useOnboardingStore } from "./useOnboardingStore";
 import type { RightPaneMode } from "./useBookStore";
 import { createPanePointerCapture } from "../utils/panePointerCapture";
 import { runViewTransition } from "../utils/view-transition";
+import { createImmersiveMode } from "./immersive-mode";
 import {
   RIGHT_PANE_MAX_WIDTH,
   RIGHT_PANE_MIN_WIDTH,
@@ -60,9 +61,9 @@ export type SettingsTab =
   | "goals"
   | "projects"
   | "webdav"
+  | "backup"
   | "about";
 export type PaneSide = "left" | "right";
-
 export const RIGHT_PANE_MIN = RIGHT_PANE_MIN_WIDTH;
 export const RIGHT_PANE_MAX = RIGHT_PANE_MAX_WIDTH;
 export const CENTER_PANE_MIN_FALLBACK = 320;
@@ -77,23 +78,22 @@ function initialViewportWidth(): number {
 
 /**
  * 左栏是**固定宽度**的导航轴（2026-11-09 用户裁定「那个侧边栏应该是固定的」）：
- * 只有视口档位（≤1220 → 262，否则 286），没有拖拽条也没有键盘调宽。
+ * 只有视口档位（≤1220 → 248，否则 272），没有拖拽条也没有键盘调宽。
  * 导航轴的宽度若是可拖变量，用户拖宽一点整屏版心就跟着歪一点；档位化之后它与
  * styles.css 的 `@media (max-width: 1220px)` 读同一个函数、同一个口径。
  */
 export function defaultLeftPaneWidth(viewportWidth: number): number {
-  return viewportWidth <= 1220 ? 262 : 286;
+  return viewportWidth <= 1220 ? 248 : 272;
 }
-
+/** 2026-12-02 界面基准：右栏从 34vw 收成固定 400px（1440 下中栏 768，正好放下 760 版心）；拖拽与窄窗自动收起不变。 */
 export function defaultRightPaneWidth(viewportWidth: number): number {
-  return viewportWidth <= 1220 ? 395 : Math.min(650, Math.max(410, viewportWidth * 0.34));
+  return viewportWidth <= 1220 ? 360 : 400;
 }
-
 /**
  * 窄到多少就自动收起右栏（2026-10-05 用户裁定）。
  *
- * 依据是三栏在窄窗下的实算，不是拍脑袋：≤1220px 时左 262 + 右 395 = 657 被两栏先吃掉，
- * 中栏只剩 视口 − 657。1000px 视口下中栏 343、900px 下 243（低于 `--center-pane-min: 320`，
+ * 依据是三栏在窄窗下的实算，不是拍脑袋：≤1220px 时左 248 + 右 360 = 608 被两栏先吃掉，
+ * 中栏只剩 视口 − 608。1000px 视口下中栏 392、900px 下 292（低于 `--center-pane-min: 320`，
  * 栅格会直接挤出容器）。而输入卡的 chip 降级阶梯在卡内 ≤440px 就开始丢标签——
  * 真机实锤的「怎么切换模型看不见」就是这条链的下游症状。
  * 1100 是「中栏还剩 838px、card 内宽远在阶梯第一级之上」的保守档。
@@ -104,11 +104,9 @@ export function defaultRightPaneWidth(viewportWidth: number): number {
  * 写成纯函数是为了能单测——这条判定藏在 reconcile 里就没人能钉它。
  */
 export const NARROW_AUTO_COLLAPSE_WIDTH = 1100;
-
 export function shouldAutoCollapseRightPane(viewportWidth: number): boolean {
   return viewportWidth < NARROW_AUTO_COLLAPSE_WIDTH;
 }
-
 /**
  * 没打开作品时，右栏该收起来（2026-10-11）。
  *
@@ -135,7 +133,6 @@ export function shouldAutoCollapseRightPaneWithoutBook(
   // 无作品时无论多宽，右栏摆出来都是那句「点一篇文稿就能在这儿写」，没有一个像素是有用的。
   return !hasBook || shouldAutoCollapseRightPane(viewportWidth);
 }
-
 /**
  * 有作品但没开文稿时，文稿页签该收起来（2026-10-14 UI 评审批次）。
  *
@@ -271,6 +268,7 @@ export const useLayoutStore = defineStore("layout", () => {
       : shouldAutoCollapseRightPane(viewportWidth.value)
   );
   const rightPaneManuallyToggled = ref(paneLayout.rightPaneManuallyToggled);
+  const immersive = ref(false);
   const desktopShell = shallowRef<HTMLElement | null>(null);
   const leftPaneWidth = ref(defaultLeftPaneWidth(viewportWidth.value));
   const rightPaneWidth = ref(initialRightPaneWidth);
@@ -293,7 +291,8 @@ export const useLayoutStore = defineStore("layout", () => {
     wordCount: false,
     export: false,
     // W-05 存稿仪表：整本书的章节状态与汇总。模板在 App.vue 读这一格，入口在稿件区工具组。
-    chapterStatus: false
+    chapterStatus: false,
+    trash: false
   });
   /** 首次引导流程：因为 onboarding store 独立，这里只负责「App 这边要不要展示浮层」的信号桥 */
   const showOnboarding = ref(false);
@@ -302,10 +301,10 @@ export const useLayoutStore = defineStore("layout", () => {
   let resizeInitialPaneWidth: number | undefined;
   let paneTransitionSuppressionClock = 0;
   let paneTransitionReleaseFrame: number | undefined;
-
   const shellClasses = computed(() => ({
     "is-left-collapsed": leftCollapsed.value,
     "is-right-collapsed": rightCollapsed.value,
+    "is-immersive": immersive.value,
     "is-resizing": resizingPane.value,
     "is-pane-transition-suppressed": paneTransitionSuppressed.value
   }));
@@ -434,7 +433,12 @@ export const useLayoutStore = defineStore("layout", () => {
     libraryDialogRequest.value = null;
   }
 
+  // prettier-ignore
+  const { toggleImmersive, exitImmersive } = createImmersiveMode({ immersive, leftCollapsed, rightCollapsed, rightPaneManuallyToggled, showWorkspace });
+
   function setPaneCollapsed(side: PaneSide, collapsed: boolean): void {
+    // 沉浸中手动动侧栏，等于「我要退出沉浸，再按我说的摆」——先还原快照，再走正常通路。
+    exitImmersive();
     if (side === "left") {
       leftCollapsed.value = collapsed;
     } else {
@@ -609,7 +613,7 @@ export const useLayoutStore = defineStore("layout", () => {
       rightCollapsed.value = true;
     }
     if (!leftCollapsed.value) {
-      // 左栏固定档：跟着**当前**真实布局宽度重算（窄窗 262 / 宽窗 286），没有用户拖拽这一维。
+      // 左栏固定档：跟着**当前**真实布局宽度重算（窄窗 248 / 宽窗 272），没有用户拖拽这一维。
       // 判据用 layoutViewportWidth 而不是 viewportWidth：与上面右栏那条同一个口径。
       leftPaneWidth.value = defaultLeftPaneWidth(layoutViewportWidth());
     }
@@ -664,7 +668,7 @@ export const useLayoutStore = defineStore("layout", () => {
   }
 
   // 新面板开关（只剩真被模板读过的那几枚，见上面 panelVisibility 那段）
-  type PanelKey = "wordCount" | "export" | "chapterStatus";
+  type PanelKey = "wordCount" | "export" | "chapterStatus" | "trash";
 
   function openPanel(panel: PanelKey): void {
     panelVisibility.value[panel] = true;
@@ -686,6 +690,9 @@ export const useLayoutStore = defineStore("layout", () => {
   }
   function openChapterStatus(): void {
     openPanel("chapterStatus");
+  }
+  function openTrash(): void {
+    openPanel("trash");
   }
 
   // 引导流程桥
@@ -733,6 +740,8 @@ export const useLayoutStore = defineStore("layout", () => {
     leftCollapsed,
     rightCollapsed,
     rightPaneManuallyToggled,
+    immersive,
+    toggleImmersive,
     desktopShell,
     leftPaneWidth,
     rightPaneWidth,
@@ -784,6 +793,7 @@ export const useLayoutStore = defineStore("layout", () => {
     togglePanel,
     openWordCount,
     openExport,
-    openChapterStatus
+    openChapterStatus,
+    openTrash
   };
 });

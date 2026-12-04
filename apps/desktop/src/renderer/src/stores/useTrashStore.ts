@@ -69,6 +69,25 @@ export const useTrashStore = defineStore("trash", {
         this.busy = false;
       }
     },
+    /**
+     * 彻底删除一条（正文与小抄一起删，不可还原）。
+     * 成功后重新列一次，让屏上那一行立刻消失；失败把理由放进 error 并返回 false。
+     */
+    async purge(trashName: string): Promise<boolean> {
+      this.busy = true;
+      try {
+        const result = await window.mochen.purgeTrash(trashName);
+        if (!result.ok) {
+          this.error = result.message;
+          return false;
+        }
+        await this.list();
+        this.error = null;
+        return true;
+      } finally {
+        this.busy = false;
+      }
+    },
     clearError(): void {
       this.error = null;
     }

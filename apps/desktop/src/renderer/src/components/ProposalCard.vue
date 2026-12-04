@@ -12,6 +12,7 @@ import {
 import type { ProposalView } from "../stores/useAgentStore";
 import AppIcon from "./AppIcon.vue";
 import DiffHighlighter from "./DiffHighlighter.vue";
+import DiffSideBySide from "./DiffSideBySide.vue";
 import { permissionHint } from "../utils/proposal-permission";
 import { useBookStore } from "../stores/useBookStore";
 
@@ -22,6 +23,12 @@ const emit = defineEmits<{
 
 const book = useBookStore();
 const guidance = ref("");
+/**
+ * diff 的两种看法（2026-12-01）：并排对照 / 逐行对比。
+ * 默认给并排——用户要的是「原文与建议左右对齐」，逐行那份留作回退（窄栏时上下排更好读）。
+ * 判据没有第二份：两边消费的是同一个 `view.diff`，只是折行方式不同。
+ */
+const diffView = ref<"side" | "unified">("side");
 const pending = computed(() => props.view.status === "pending");
 const expired = computed(() => props.view.status === "expired");
 const statusLabel = computed(() => PROPOSAL_STATUS_LABELS[props.view.status]);
@@ -98,8 +105,31 @@ function decide(decision: ProposalDecision): void {
 
     <p class="proposal-why">{{ view.proposal.why }}</p>
     <!-- 逐条人审批是全案最硬的铁律，diff 看得清是这套铁律的地基：
-         新增行染绿、删除行染红、@@ 头单独着色，见 DiffHighlighter。 -->
-    <DiffHighlighter v-if="view.diff" :diff="view.diff" />
+         新增行染绿、删除行染红、@@ 头单独着色，见 DiffHighlighter。
+         2026-12-01：默认并排对照（原文左 / 建议右，逐行对齐）；
+         窄栏或想按上下看时切回逐行对比——两种看法消费同一个 view.diff。 -->
+    <div v-if="view.diff" class="proposal-diff">
+      <div class="proposal-diff-switch" role="group" aria-label="对比方式">
+        <button
+          type="button"
+          :class="{ 'is-active': diffView === 'side' }"
+          :aria-pressed="diffView === 'side'"
+          @click="diffView = 'side'"
+        >
+          并排对照
+        </button>
+        <button
+          type="button"
+          :class="{ 'is-active': diffView === 'unified' }"
+          :aria-pressed="diffView === 'unified'"
+          @click="diffView = 'unified'"
+        >
+          逐行对比
+        </button>
+      </div>
+      <DiffSideBySide v-if="diffView === 'side'" :diff="view.diff" />
+      <DiffHighlighter v-else :diff="view.diff" />
+    </div>
     <p v-else-if="expired" class="proposal-diff-empty">这条历史提案的 diff 不再取回。</p>
     <p v-else class="proposal-diff-empty">diff 尚未取回</p>
     <p

@@ -10,9 +10,14 @@ import {
   type ExportResult
 } from "@mochen/fs-store/export-shared";
 import { useBookStore } from "../stores/useBookStore";
+import { clearExportPreselect, exportPreselect } from "../stores/export-request";
 import { useNotificationStore } from "../stores/useNotificationStore";
 import { useModalFocus } from "../composables/useModalFocus";
 import { decideCopy, shouldAssemble } from "../utils/export-clipboard";
+import { buildExportLayout } from "../utils/export-layout";
+import { loadVolumeSources } from "../utils/volume-sources";
+import type { VolumeOutlineSource } from "../utils/writing-stats";
+import ExportLayoutPreview from "./ExportLayoutPreview.vue";
 import {
   PUBLISH_ISSUE_LABELS,
   parseBannedWords,
@@ -86,6 +91,51 @@ const includePageNumbers = ref(false);
 const selectedChapters = ref<Set<string>>(new Set());
 const exporting = ref(false);
 const copyDone = ref(false);
+/** 预览方式：排版预览是「成品纸张」，原文预览是组装出来的原始文本。 */
+const previewTab = ref<"layout" | "text">("layout");
+
+/**
+ * 卷纲只用于「按卷分组」：读不出来时不会挡导出，但必须说一句——
+ * 否则排版预览会把整本书悄悄摆成「未归卷」，用户以为书本来就没有分卷。
+ */
+const volumeSources = ref<VolumeOutlineSource[]>([]);
+const volumeLoadError = ref("");
+
+async function refreshVolumeSources(): Promise<void> {
+  const loaded = await loadVolumeSources(docs.value);
+  volumeLoadError.value =
+    loaded.failedCount > 0
+      ? `有 ${loaded.failedCount} 篇卷纲没读出来，预览里这些章会落在「未归卷」。`
+      : "";
+  volumeSources.value = loaded.sources;
+}
+
+/** 排版预览：按卷 / 章分组、按每页字数分页、生成目录（判定在 utils/export-layout）。 */
+const layoutPreview = computed(() => {
+  const currentMeta = meta.value;
+  return buildExportLayout({
+    docs: docsWithContent.value,
+    outlines: volumeSources.value,
+    meta: currentMeta
+      ? {
+          title: currentMeta.title,
+          lines: [
+            `当前阶段：${currentMeta.stages?.find((stage) => stage.id === currentMeta.activeStage)?.name ?? currentMeta.activeStage}`,
+            `权限档：${currentMeta.permissionMode}`,
+            `阶段数：${currentMeta.stages?.length ?? 0}`
+          ]
+        }
+      : null,
+    options: { includeMeta: includeMeta.value }
+  });
+});
+
+/** 原文预览只摆前 20000 字：整本正文全塞进 DOM 会把对话框卡住。 */
+const TEXT_PREVIEW_LIMIT = 20000;
+const textPreview = computed(() => previewResult.value.content.slice(0, TEXT_PREVIEW_LIMIT));
+const textPreviewTruncated = computed(
+  () => previewResult.value.content.length > TEXT_PREVIEW_LIMIT
+);
 
 // 章节列表
 const chapterDocs = computed(() => docs.value.filter((d) => d.kind === "chapter"));
@@ -184,6 +234,16 @@ watch(
   () => props.visible,
   async (vis) => {
     if (!vis) return;
+    // 卷纲是「按卷分组」的来源：每次打开现读一次，卷纲改了不用重开应用。
+    void refreshVolumeSources();
+    // 章节树右键「导出本章」会先递一份预设勾选；用掉就清空，别留给下一次普通导出。
+    const preselect = exportPreselect.value;
+    if (preselect !== null) {
+      const allowed = new Set(chapterDocs.value.map((chapter) => chapter.relPath));
+      selectedChapters.value = new Set(preselect.filter((relPath) => allowed.has(relPath)));
+      clearExportPreselect();
+      return;
+    }
     // 默认全选
     if (selectedChapters.value.size === 0) {
       selectedChapters.value = new Set(chapterDocs.value.map((c) => c.relPath));
@@ -367,6 +427,7 @@ const formatOptions: { id: ExportFormat; label: string; desc: string }[] = [
     <div
       ref="panelRoot"
       class="export-dialog"
+      :class="{ 'is-wide': previewTab === 'layout' }"
       role="dialog"
       aria-modal="true"
       aria-label="导出作品"
@@ -481,6 +542,53 @@ const formatOptions: { id: ExportFormat; label: string; desc: string }[] = [
         </label>
       </section>
 
+      <!-- 预览：排版预览按卷 / 章摆成纸张分页；原文预览看组装出来的原始文本。
+           EPUB 没有可读原文（它是 zip），这里如实说，不拿空串冒充预览。 -->
+      <section class="export-section">
+        <div class="export-section-head">
+          <label class="export-section-label">预览</label>
+          <div class="export-preview-tabs" role="tablist" aria-label="预览方式">
+            <button
+              :class="['export-preview-tab', { 'is-active': previewTab === 'layout' }]"
+              type="button"
+              role="tab"
+              :aria-selected="previewTab === 'layout'"
+              @click="previewTab = 'layout'"
+            >
+              排版预览
+            </button>
+            <button
+              :class="['export-preview-tab', { 'is-active': previewTab === 'text' }]"
+              type="button"
+              role="tab"
+              :aria-selected="previewTab === 'text'"
+              @click="previewTab = 'text'"
+            >
+              原文预览
+            </button>
+          </div>
+        </div>
+        <ExportLayoutPreview
+          v-if="previewTab === 'layout' && selectedChapters.size > 0"
+          :layout="layoutPreview"
+          :note="volumeLoadError"
+        />
+        <template v-else-if="previewTab === 'text'">
+          <p v-if="format === 'epub'" class="export-text-note">
+            EPUB 是打包出来的电子书文件，没有可读的原文预览；切到「排版预览」看章节结构。
+          </p>
+          <p v-else-if="previewResult.content === ''" class="export-text-note">
+            还没有可预览的原文——勾选章节并等组装完成。
+          </p>
+          <template v-else>
+            <pre class="export-text-preview">{{ textPreview }}</pre>
+            <p v-if="textPreviewTruncated" class="export-text-note">
+              只显示前 20000 字，完整内容在导出文件里。
+            </p>
+          </template>
+        </template>
+      </section>
+
       <!-- 预览信息 -->
       <div class="export-preview-info">
         <span>预计大小：{{ estimatedSize }}</span>
@@ -518,247 +626,4 @@ const formatOptions: { id: ExportFormat; label: string; desc: string }[] = [
   </div>
 </template>
 
-<style scoped>
-.export-overlay {
-  position: fixed;
-  inset: 0;
-  background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 24%, transparent);
-  backdrop-filter: blur(8px) saturate(1.05);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-drawer);
-}
-
-.export-dialog {
-  width: 560px;
-  max-width: 90vw;
-  max-height: 85vh;
-  background: var(--dropdown-bg, #1e1e2a);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 10px;
-  box-shadow: var(--shadow-lg);
-  padding: 16px;
-  overflow-y: auto;
-}
-
-.export-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.export-header h3 {
-  margin: 0;
-  font-size: 1.071429rem;
-  color: var(--text-primary, #e8e8e8);
-}
-
-.icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: var(--text-secondary, #999);
-  cursor: pointer;
-}
-
-.icon-btn:hover {
-  background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 6%, transparent);
-}
-
-.export-section {
-  margin-bottom: 14px;
-}
-
-.export-section-label {
-  display: block;
-  font-size: 0.785714rem;
-  color: var(--text-secondary, #999);
-  margin-bottom: 6px;
-  font-weight: 500;
-}
-
-.export-section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.export-range-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.link-btn {
-  font-size: 0.785714rem;
-  background: none;
-  border: none;
-  color: var(--accent, #6c9eff);
-  cursor: pointer;
-}
-
-.link-btn:hover {
-  text-decoration: underline;
-}
-
-.export-format-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.export-format-btn {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 6px;
-  background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 2%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 6px;
-  text-align: center;
-  cursor: pointer;
-}
-
-.export-format-btn:hover {
-  border-color: var(--border-hover, rgba(255, 255, 255, 0.2));
-}
-
-.export-format-btn.is-active {
-  border-color: var(--accent, #6c9eff);
-  background: rgba(108, 158, 255, 0.08);
-}
-
-.format-name {
-  font-size: 0.857143rem;
-  color: var(--text-primary, #e8e8e8);
-}
-
-.format-desc {
-  font-size: 0.714286rem;
-  color: var(--text-muted, #777);
-}
-
-.export-chapter-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  max-height: 140px;
-  overflow-y: auto;
-  padding: 4px;
-  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
-  border-radius: 6px;
-}
-
-.export-chapter-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: 4px;
-  font-size: 0.857143rem;
-  color: var(--text-secondary, #bbb);
-  cursor: pointer;
-}
-
-.export-chapter-item:hover {
-  background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 4%, transparent);
-}
-
-.export-chapter-item input {
-  accent-color: var(--accent, #6c9eff);
-}
-
-.export-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-  font-size: 0.857143rem;
-  color: var(--text-secondary, #bbb);
-  cursor: pointer;
-}
-
-.export-option input {
-  accent-color: var(--accent, #6c9eff);
-}
-
-.export-assemble-error {
-  margin: 0;
-  padding: 6px 10px;
-  font-size: 0.785714rem;
-  color: var(--danger, #d64545);
-  background: var(--danger-soft, rgb(214 69 69 / 12%));
-  border-radius: 6px;
-}
-
-.export-load-error {
-  margin: 0;
-  padding: 6px 10px;
-  font-size: 0.785714rem;
-  color: var(--warning, #c28b35);
-  background: var(--warning-soft, rgb(194 139 53 / 12%));
-  border-radius: 6px;
-}
-
-.export-preview-info {
-  display: flex;
-  justify-content: space-between;
-  padding: 6px 10px;
-  font-size: 0.785714rem;
-  color: var(--text-muted, #777);
-  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
-  border-radius: 6px;
-  margin-bottom: 12px;
-}
-
-.export-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-.export-actions button {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 14px;
-  font-size: 0.857143rem;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary, #999);
-  cursor: pointer;
-}
-
-.export-no-selection {
-  margin: 0;
-  padding: 6px 10px;
-  /* 字号用 rem：`:root` 的 font-size 就是 --ui-font-size（styles.css:33），写 px 用户调字号界面不动。 */
-  font-size: 0.785714rem;
-  color: var(--text-on-state);
-  background: var(--surface-hover, rgba(255, 255, 255, 0.04));
-  border-radius: 6px;
-}
-
-.export-actions button:hover:not(:disabled) {
-  border-color: var(--border-hover, rgba(255, 255, 255, 0.2));
-}
-
-.export-actions button.is-primary {
-  background: var(--accent, #6c9eff);
-  color: #fff;
-  border-color: var(--accent, #6c9eff);
-}
-
-.export-actions button.is-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>
+<style scoped src="../styles/export-dialog.css"></style>

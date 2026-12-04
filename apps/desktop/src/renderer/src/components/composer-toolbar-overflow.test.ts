@@ -291,8 +291,8 @@ describe("≤1220px 三栏收窄 · 必须排在 styles.css 自己的默认值�
 
   it("块内就是他那三个收窄值 + 两侧留白那一档 + 随行的两栏细节，一条不许少", () => {
     const body = blocks(ROOT, "@media (max-width: 1220px)")[0] ?? "";
-    expect(body).toContain("--left-pane-width: 262px");
-    expect(body).toContain("--right-pane-width: 395px");
+    expect(body).toContain("--left-pane-width: 248px");
+    expect(body).toContain("--right-pane-width: 360px");
     expect(body).toContain("--center-pane-min: 320px");
     // 【2026-10-25】窄窗的两侧留白收成一个数，不再是「给正文列另写一条宽度公式」——
     // 那正是卡与正文列分家的原因（真机读数：1200 / 1000 / 860 三档卡比正文列窄 14px）。
@@ -314,8 +314,38 @@ describe("≤1220px 三栏收窄 · 必须排在 styles.css 自己的默认值�
   });
 
   it("顺序裁决：块在默认 token 之后、也在最后一条 .desktop-shell 规则之后，平手才轮得到它", () => {
-    expect(at).toBeGreaterThan(ROOT.indexOf("--left-pane-width: 286px"));
+    expect(at).toBeGreaterThan(ROOT.indexOf("--left-pane-width: 272px"));
     expect(at).toBeGreaterThan(ROOT.indexOf(".desktop-shell.is-left-collapsed"));
     expect(at).toBeGreaterThan(ROOT.indexOf(".desktop-shell.is-left-collapsed.is-right-collapsed"));
+  });
+});
+
+/**
+ * 窄窗横向溢出（2026-12-02 用户截图）：窗口被压到地板以下/系统缩放后，
+ * 页面仍按 1000px 排版，三栏被顶出可视区，背景插画铺满、控件只剩右缘一条边。
+ * 两条根因各钉一枚：`body` 的 min-width 地板、栅格里写死的列宽。
+ */
+describe("窄窗横向溢出 · 页宽与三栏轨道都必须能收缩", () => {
+  it("body 不再用 1000px 地板把整页撑出视口（窗口地板归 BrowserWindow）", () => {
+    const body = ruleBlock(ROOT, "body");
+    expect(body).toContain("min-width: 0");
+    expect(body).not.toContain("min-width: 1000px");
+  });
+
+  it("任何一条三栏栅格都不许出现裸的固定列宽——侧栏必须包在 minmax(0, …) 里", () => {
+    const templates = [...ROOT.matchAll(/grid-template-columns:\s*([^;]+);/g)].map(
+      (match) => match[1] ?? ""
+    );
+    const shellTemplates = templates.filter(
+      (t) => t.includes("var(--left-pane-width)") || t.includes("var(--left-rail-width)")
+    );
+    expect(shellTemplates.length).toBeGreaterThan(0);
+    for (const template of shellTemplates) {
+      // 先把合法的 minmax(0, var(--…)) 整体摘掉；剩下的侧栏变量若还在，就是固定轨道——
+      // 窄窗里它会拒绝收缩并把后一栏顶出视口。
+      const bare = template.replace(/minmax\(0,\s*var\(--[a-z-]+\)\)/g, "");
+      expect(bare).not.toMatch(/var\(--(left-pane-width|left-rail-width|right-pane-width)\)/);
+      expect(template).toContain("minmax(0, 1fr)");
+    }
   });
 });

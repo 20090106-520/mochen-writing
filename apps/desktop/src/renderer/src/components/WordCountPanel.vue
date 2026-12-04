@@ -1,12 +1,15 @@
 <!-- 字数统计看板：作品字数总览 + 章节分布 + 写作进度 -->
 <script setup lang="ts">
-import { computed, ref, toRef } from "vue";
+import { computed, ref, toRef, watch } from "vue";
 import { storeToRefs } from "pinia";
+import { parseVolumeOutline } from "@mochen/contracts";
 import { useBookStore } from "../stores/useBookStore";
 import { useWritingGoalStore } from "../stores/useWritingGoalStore";
 import { useModalFocus } from "../composables/useModalFocus";
 import AppIcon from "./AppIcon.vue";
 import { formatCharCount } from "../utils/char-count";
+import { loadAllDocContents } from "../utils/doc-checkup";
+import { groupChaptersByVolume, type VolumeOutlineSource } from "../utils/writing-stats";
 
 const props = defineProps<{ visible: boolean }>();
 const emit = defineEmits<{ close: [] }>();
@@ -28,6 +31,57 @@ useModalFocus({
 const book = useBookStore();
 const goalStore = useWritingGoalStore();
 const { docs } = storeToRefs(book);
+
+/** 今日进度与连续天数：读数全在 useWritingGoalStore（`progressForDate` 是唯一算法）。 */
+const todayProgress = computed(() => goalStore.todayProgress);
+const streak = computed(() => goalStore.streak);
+const weekDays = computed(() => goalStore.recentProgress);
+/** 近 7 天柱高按「本日字数与目标里的较大者」归一——达到目标的柱子刚好满格。 */
+const weekMax = computed(() =>
+  Math.max(1, ...weekDays.value.map((day) => Math.max(day.wordsWritten, day.target)))
+);
+
+function weekHeight(day: { wordsWritten: number }): string {
+  return `${Math.max(2, Math.round((day.wordsWritten / weekMax.value) * 100))}%`;
+}
+
+function weekLabel(date: string): string {
+  return date.slice(5);
+}
+
+/**
+ * 按卷分组的来源：卷纲正文里列出的章标题（解析真身在 contracts 的 `parseVolumeOutline`）。
+ * 打开面板才读一次；卷纲增删后下次打开重读。
+ */
+const volumeSources = ref<VolumeOutlineSource[]>([]);
+
+async function loadVolumes(): Promise<void> {
+  const volumes = book.docs.filter((doc) => doc.kind === "volume");
+  if (volumes.length === 0) {
+    volumeSources.value = [];
+    return;
+  }
+  const loaded = await loadAllDocContents(volumes);
+  volumeSources.value = loaded.map((doc) => ({
+    relPath: doc.relPath,
+    title: doc.title,
+    chapterTitles: parseVolumeOutline(doc.content).chapters.map((chapter) => chapter.title)
+  }));
+}
+
+watch(
+  () => props.visible,
+  (visible) => {
+    if (visible) void loadVolumes();
+  },
+  { immediate: true }
+);
+
+const volumeGroups = computed(() => groupChaptersByVolume(volumeSources.value, chapterStats.value));
+
+function sharePercent(chars: number): number {
+  return totalChars.value > 0 ? Math.round((chars / totalChars.value) * 100) : 0;
+}
 
 interface ChapterStat {
   title: string;
@@ -170,21 +224,62 @@ function enableGoal(): void {
         </button>
       </div>
 
-      <!-- 分布条形图 -->
-      <div class="wc-distribution">
-        <h4>章节分布</h4>
-        <div class="wc-bars">
-          <div
-            v-for="stat in chapterStats"
-            :key="stat.relPath"
-            class="wc-bar-row"
-            @click="openChapter(stat.relPath)"
+      <!-- 今日进度与连续写作天数 -->
+      <div class="wc-today">
+        <div class="wc-today-main">
+          <span class="wc-today-value">{{ formatCharCount(todayProgress.wordsWritten) }}</span>
+          <span class="wc-stat-label">今日字数</span>
+        </div>
+        <div class="wc-today-meta">
+          <span
+            >今日目标 {{ formatCharCount(todayProgress.target) }} ·
+            {{ todayProgress.percentage }}%</span
           >
-            <span class="wc-bar-title" :title="stat.title">{{ stat.title }}</span>
-            <div class="wc-bar-track">
-              <div class="wc-bar-fill" :style="{ width: stat.percentage + '%' }" />
+          <span>连续 {{ streak.currentStreak }} 天 · 最长 {{ streak.longestStreak }} 天</span>
+        </div>
+      </div>
+
+      <!-- 近 7 天字数曲线（柱高按「字数 / 目标」归一，达到目标刚好满格） -->
+      <div class="wc-week">
+        <h4>近 7 天</h4>
+        <div class="wc-week-bars">
+          <div
+            v-for="day in weekDays"
+            :key="day.date"
+            class="wc-week-col"
+            :title="`${day.date}：${formatCharCount(day.wordsWritten)} 字`"
+          >
+            <div class="wc-week-track">
+              <div class="wc-week-fill" :style="{ height: weekHeight(day) }" />
             </div>
-            <span class="wc-bar-count">{{ formatCharCount(stat.chars) }}</span>
+            <span class="wc-week-label">{{ weekLabel(day.date) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分布条形图：按卷分组，组内逐章 -->
+      <div class="wc-distribution">
+        <h4>按卷分布</h4>
+        <div v-for="group in volumeGroups" :key="group.key" class="wc-volume">
+          <div class="wc-volume-head">
+            <span class="wc-volume-title" :title="group.title">{{ group.title }}</span>
+            <span class="wc-volume-meta">
+              {{ formatCharCount(group.chars) }} 字 · {{ sharePercent(group.chars) }}%
+            </span>
+          </div>
+          <div class="wc-bars">
+            <div
+              v-for="stat in group.chapters"
+              :key="stat.relPath"
+              class="wc-bar-row"
+              @click="openChapter(stat.relPath)"
+            >
+              <span class="wc-bar-title" :title="stat.title">{{ stat.title }}</span>
+              <div class="wc-bar-track">
+                <div class="wc-bar-fill" :style="{ width: sharePercent(stat.chars) + '%' }" />
+              </div>
+              <span class="wc-bar-count">{{ formatCharCount(stat.chars) }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -285,8 +380,8 @@ function enableGoal(): void {
   flex-direction: column;
   align-items: center;
   padding: 12px 8px;
-  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
-  border-radius: 8px;
+  border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.06));
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 2%, transparent);
 }
 
@@ -368,6 +463,122 @@ function enableGoal(): void {
   background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 6%, transparent);
   border-color: var(--accent, #6c9eff);
   color: var(--text-primary, #e8e8e8);
+}
+
+.wc-today {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
+  border-radius: 8px;
+}
+
+.wc-today-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.wc-today-value {
+  font-size: 1.285714rem;
+  font-weight: 600;
+  color: var(--text-primary, #e8e8e8);
+  font-variant-numeric: tabular-nums;
+}
+
+.wc-today-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 0.785714rem;
+  color: var(--text-muted, #777);
+}
+
+.wc-week {
+  margin-bottom: 16px;
+}
+
+.wc-week h4 {
+  margin: 0 0 8px;
+  font-size: 0.857143rem;
+  color: var(--text-secondary, #999);
+  font-weight: 500;
+}
+
+.wc-week-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 60px;
+}
+
+.wc-week-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.wc-week-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: color-mix(in srgb, var(--theme-foreground, #1a1c1f) 4%, transparent);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.wc-week-fill {
+  width: 100%;
+  background: var(--accent, #6c9eff);
+  border-radius: 4px;
+  opacity: 0.8;
+  transition: height 0.3s ease;
+}
+
+.wc-week-label {
+  font-size: 0.714286rem;
+  color: var(--text-muted, #777);
+  font-variant-numeric: tabular-nums;
+}
+
+.wc-volume {
+  margin-bottom: 10px;
+}
+
+.wc-volume:last-child {
+  margin-bottom: 0;
+}
+
+.wc-volume-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  font-size: 0.785714rem;
+  color: var(--text-primary, #e8e8e8);
+}
+
+.wc-volume-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wc-volume-meta {
+  flex-shrink: 0;
+  font-size: 0.714286rem;
+  color: var(--text-muted, #777);
+  font-variant-numeric: tabular-nums;
 }
 
 .wc-distribution {

@@ -50,7 +50,8 @@ describe("圆环退役 · 正着钉的那一半：功能不许跟着没", () => 
     // 真写者。少了这一格，开关就只剩一个从不被置 true 的本地 ref——本仓的老坑（App.vue:94 那段注释）。
     expect(scriptSource(APP)).toContain('case "goals":');
     expect(scriptSource(APP)).toContain("goalPanelOpen.value = !goalPanelOpen.value;");
-    // 键位判定住 utils/hotkeys.ts 的那张表（PANEL_KEYS 未导出，这里读源；Ctrl+Shift+G 是那一行的 g）。
-    expect(typeScriptSource("utils/hotkeys.ts")).toContain('g: "goals"');
+    // 键位判定住 utils/hotkey-bindings.ts 的默认表（2026-12-04 起七枚面板键可自定义，
+    // 表从 hotkeys.ts 搬进绑定模块；Ctrl+Shift+G 是那一行的 panel:goals）。
+    expect(typeScriptSource("utils/hotkey-bindings.ts")).toContain('"panel:goals": "ctrl+shift+g"');
   });
 });

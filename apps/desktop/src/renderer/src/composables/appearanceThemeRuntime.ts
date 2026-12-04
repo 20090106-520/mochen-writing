@@ -262,6 +262,29 @@ export const SURFACE_LADDER_MIX = {
 export const ON_STATE_TEXT_MIX = { light: 0.78, dark: 0.8 } as const;
 
 export const SURFACE_CARD_MIX = SURFACE_LADDER_MIX.card;
+/**
+ * 单套皮肤自己的表面阶梯（2026-12-01，只在萤川那两套上开）。
+ *
+ * 全站那组 0.018 / 0.028 / 0.045 是为了让最亮的那套（汐 · 昼阁）也过对比线才压下去的，
+ * 代价是「纸面 → 面板 → 弹窗」三层只差 3～7 个 RGB 单位的绿，眼睛读不出高低。
+ * 萤川的纸色与墨色对比本来就宽，可以把阶梯拉开而不掉字：
+ *   light：raised 0.05（#E1EDE6）、card 0.085（#D9E7DF）、弹窗往白提 0.65（#F8FCFA）
+ *   dark ：raised 0.10（#1F352C）、card 0.15（#293F37）、弹窗 0.20（#334A41）
+ * `dialog` 的混色方向按明暗分家：浅色往白提（弹窗是整屏最高的纸），深色往墨走（提亮）。
+ */
+export const SKIN_SURFACE_LADDER: Record<
+  string,
+  Partial<Record<"light" | "dark", { raised: number; card: number; dialog: number }>>
+> = {
+  "firefly-river-day": {
+    light: { raised: 0.05, card: 0.085, dialog: 0.65 },
+    dark: { raised: 0.1, card: 0.15, dialog: 0.2 }
+  },
+  "firefly-river-night": {
+    light: { raised: 0.05, card: 0.085, dialog: 0.65 },
+    dark: { raised: 0.1, card: 0.15, dialog: 0.2 }
+  }
+};
 export const SECONDARY_TEXT_MIX = { light: 0.71, dark: 0.72 } as const;
 /**
  * 第三级文字（`--text-tertiary`）的混合系数。先做成常量、由守卫按**应用自己这一份**算，
@@ -392,9 +415,10 @@ export function applyAppearanceThemeToDocument(input: {
   root.style.setProperty("--theme-background", theme.background);
   root.style.setProperty("--theme-foreground", theme.foreground);
   root.style.setProperty("--surface-main", theme.background);
+  const skinLadder = SKIN_SURFACE_LADDER[theme.art]?.[scheme];
   root.style.setProperty(
     "--surface-raised",
-    mix(theme.background, theme.foreground, SURFACE_LADDER_MIX.raised[scheme])
+    mix(theme.background, theme.foreground, skinLadder?.raised ?? SURFACE_LADDER_MIX.raised[scheme])
   );
   root.style.setProperty(
     "--surface-muted",
@@ -412,8 +436,16 @@ export function applyAppearanceThemeToDocument(input: {
      又只靠 1px 描边区分，整屏所有东西挤在同一高度上（"干净但没感觉"的来源）。 */
   root.style.setProperty(
     "--surface-card",
-    mix(theme.background, theme.foreground, SURFACE_CARD_MIX[scheme])
+    mix(theme.background, theme.foreground, skinLadder?.card ?? SURFACE_CARD_MIX[scheme])
   );
+  if (skinLadder) {
+    root.style.setProperty(
+      "--surface-dialog",
+      scheme === "dark"
+        ? mix(theme.background, theme.foreground, skinLadder.dialog)
+        : mix(theme.background, "#ffffff", skinLadder.dialog)
+    );
+  }
   /* 阴影色按明暗分家：暗色下 foreground 接近白（#F3F4F6 之类），拿它混出来的"阴影"
      是一圈发光而不是纵深。深色用纯黑压，浅色才用前景色压。 */
   const shadow = scheme === "dark" ? "rgb(0 0 0 / 0.55)" : rgba(theme.foreground, 0.16);
@@ -430,13 +462,15 @@ export function applyAppearanceThemeToDocument(input: {
     mix(theme.background, theme.foreground, scheme === "dark" ? 0.13 : 0.075)
   );
   root.style.setProperty("--text-primary", theme.foreground);
+  /* 2026-12-01：分级文字可以由皮肤自己给（`textSecondary` / `textTertiary`）。
+     不填的皮肤照旧走下面那组系数——所以另外 15 套的取值与守卫口径一字未变。 */
   root.style.setProperty(
     "--text-secondary",
-    mix(theme.background, theme.foreground, SECONDARY_TEXT_MIX[scheme])
+    theme.textSecondary ?? mix(theme.background, theme.foreground, SECONDARY_TEXT_MIX[scheme])
   );
   root.style.setProperty(
     "--text-tertiary",
-    mix(theme.background, theme.foreground, TERTIARY_TEXT_MIX[scheme])
+    theme.textTertiary ?? mix(theme.background, theme.foreground, TERTIARY_TEXT_MIX[scheme])
   );
   /* 状态档底（`--surface-hover` / `--surface-selected`）上唯一达标的那一档灰。
      它**不是**第四个文字层级：0.78 / 0.80 比次要还深，浅底上几乎没有「层级」可读，

@@ -54,6 +54,31 @@ export function revealEditorLine(line: number): boolean {
   return true;
 }
 
+/**
+ * 选中 `[start, end)` 这一段并滚到视口中间（查找替换「逐条跳」用）。
+ * 与 `revealEditorLine` 共用同一对 DOM 原语；没有 DOM 或越界时回 `false`，不抛。
+ */
+export function revealEditorRange(start: number, end: number): boolean {
+  if (typeof document === "undefined") return false;
+  const el = document.querySelector<HTMLTextAreaElement>(EDITOR_TEXTAREA_SELECTOR);
+  if (el === null) return false;
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start) return false;
+  if (start > el.value.length || end > el.value.length) return false;
+  el.focus();
+  el.setSelectionRange(start, end);
+  scrollLineIntoView(el, lineOfOffset(el.value, start));
+  return true;
+}
+
+/** 偏移 → 1 起行号（`scrollLineIntoView` 只认行号）。 */
+function lineOfOffset(text: string, offset: number): number {
+  let line = 1;
+  for (let i = 0; i < offset && i < text.length; i += 1) {
+    if (text[i] === "\n") line += 1;
+  }
+  return line;
+}
+
 /** 按行高估算 `scrollTop`：`setSelectionRange` 不保证把行滚进视口。 */
 function scrollLineIntoView(el: HTMLTextAreaElement, line: number): void {
   if (typeof getComputedStyle !== "function") return;

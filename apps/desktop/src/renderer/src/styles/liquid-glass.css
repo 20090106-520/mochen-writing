@@ -83,15 +83,25 @@ html[data-liquid-glass="on"] .agent-statusbar {
     color 220ms ease;
 }
 
-/* 对话框：同样的底/边/光，但**不加** backdrop-filter（背板已经糊过一层，见文件头）。 */
+/* 对话框：同样的底/边/光，但**不加** backdrop-filter（背板已经糊过一层，见文件头）。
+   【2026-12-01 视觉审计（真机截图）】这一条原先直接吃 `--lg-fill`
+   ——实测 `rgb(227 241 233 / 0.58)`——再叠一道 145° 的整幅 sheen。
+   两件事一起把对话框读成「一块蒙着雾的绿玻璃」：
+     ① 58% 不透明意味着背后那片薄荷色插画还有 42% 原样透进来，字压在一张
+        「有枝叶、有明暗」的底上，笔画边缘永远在和水彩较劲 ⇒ 看起来就是糊；
+     ② 46%→16% 的白光斜铺在 560×842 的整块板上（不是小卡片上的一抹高光），
+        标题栏被提白、正文段压绿、页脚再回白，读成三条横向色带而不是一张纸。
+   ⇒ 与左栏导轨（2026-11-28 第九刀）同一条判据：**大面积表面用压实的纸色**。
+     fill 只作色相来源，兑进 `--surface-main`，有效不透明度约 92%——
+     透进来的只剩一层光，不再是一张画；整幅 sheen 撤掉，只留顶沿一道 1px 高光。
+     对话框是整屏最高的一层，它背后没有任何值得折射的东西。 */
 html[data-liquid-glass="on"] .workspace-dialog {
   border-color: var(--lg-ring);
-  background-color: var(--lg-fill);
-  background-image: var(--lg-sheen);
-  background-position: var(--lg-sheen-rest);
-  background-repeat: no-repeat;
-  background-size: 180% 180%;
-  box-shadow: var(--lg-shadow);
+  background-color: color-mix(in srgb, var(--lg-fill) 20%, var(--surface-main));
+  background-image: none;
+  box-shadow:
+    var(--lg-shadow),
+    inset 0 1px 0 var(--lg-specular);
 }
 
 /* 侧栏（2026-11-20 材质刀）：左栏原先走的是**皮肤那层**玻璃（`--skin-glass-*`），

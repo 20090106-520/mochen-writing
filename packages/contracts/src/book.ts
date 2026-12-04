@@ -122,6 +122,12 @@ export interface BookDigest {
    * 全书摘要是一句话，装不下十章的推进；这一段补中间层。缺省 = 老书 / 还没生成过。
    */
   arc?: BookDigestArc | undefined;
+  /**
+   * 手动接管（2026-12-04）：用户在设置里改过这段记忆，章末自动摘要必须停手——
+   * 否则下一章写完就把人的字静默盖掉。缺省 / false = 仍由后台生成。
+   * 交回自动更新只做一件事：把这一格去掉（见 MemoryPanel 的 resumeAuto）。
+   */
+  manual?: boolean | undefined;
 }
 
 export interface BookDigestArc {
@@ -259,7 +265,9 @@ export const bookMetaSchema = z
             range: z.string().max(40),
             summary: z.string().max(BOOK_DIGEST_ARC_MAX_CHARS)
           })
-          .optional()
+          .optional(),
+        // 手动接管标记：缺省即由后台生成，老书 / 旧包没有这一格照样解析。
+        manual: z.boolean().optional()
       })
       .optional()
   })

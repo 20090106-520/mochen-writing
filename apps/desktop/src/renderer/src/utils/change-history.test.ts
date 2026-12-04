@@ -2,14 +2,20 @@ import { describe, expect, it } from "vitest";
 import type { ChangeDiffResult, ChangeEntry, DocWriteResult } from "@mochen/contracts";
 import {
   CHANGE_HISTORY_VISIBLE,
+  canCompareChangeVersions,
+  changeCompareCaption,
   changeCountLabel,
   changeDiffCaption,
   changeHeadline,
   changeListView,
   changeTimeLabel,
+  compareChangeVersions,
   formatBytes,
+  orderChangeVersions,
   readChangePeek,
   restoreBackupToDoc,
+  type ChangeCompareHost,
+  type ChangeCompareIo,
   type ChangePeekIo,
   type ChangeRestoreIo
 } from "./change-history";
@@ -327,5 +333,75 @@ describe("restoreBackupToDoc", () => {
     expect(result.refresh).toBe(false);
     expect(result.notice).toContain("没能回滚：");
     expect(result.notice).toContain("EACCES");
+  });
+});
+
+describe("两版对照（2026-12-01）", () => {
+  function compareHost(): ChangeCompareHost {
+    return {
+      changeCompareBusy: false,
+      changeCompareBase: null,
+      changeCompare: null,
+      changeCompareNotice: ""
+    };
+  }
+
+  it("只认同篇的两个不同快照：跨篇或同一条都不比", () => {
+    expect(canCompareChangeVersions(entry(), entry({ backupRelPath: "b.bak" }))).toBe(true);
+    expect(canCompareChangeVersions(entry(), entry())).toBe(false);
+    expect(
+      canCompareChangeVersions(
+        entry(),
+        entry({ docRelPath: "chapters/02.md", backupRelPath: "b.bak" })
+      )
+    ).toBe(false);
+  });
+
+  it("方向固定早 → 晚，不跟点击顺序走", () => {
+    const early = entry({ stamp: "2026-10-05T10-00-00-000Z" });
+    const late = entry({ stamp: "2026-10-05T12-00-00-000Z" });
+    expect(orderChangeVersions(late, early).older).toBe(early);
+    expect(orderChangeVersions(early, late).newer).toBe(late);
+  });
+
+  it("对比那句话用真正的行数，空 diff 不冒充失败", () => {
+    expect(changeCompareCaption(entry(), entry(), null)).toBeNull();
+    expect(changeCompareCaption(entry(), entry(), "")).toContain("逐行相同");
+    const caption = changeCompareCaption(
+      entry({ stamp: "2026-10-05T10-00-00-000Z" }),
+      entry({ stamp: "2026-10-05T12-00-00-000Z" }),
+      "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-旧\n+新"
+    );
+    expect(caption).toContain("新增 1 行、删除 1 行");
+  });
+
+  it("编排只递两个句柄与篇名；主进程回 ok:false 时把原因原样上屏", async () => {
+    const host = compareHost();
+    const calls: unknown[] = [];
+    const io: ChangeCompareIo = {
+      diffPair: async (a, b, doc) => {
+        calls.push([a, b, doc]);
+        return { ok: true, diff: "--- a\n+++ b\n@@ -1 +1 @@\n-旧\n+新" };
+      }
+    };
+    const a = entry({ stamp: "2026-10-05T10-00-00-000Z" });
+    const b = entry({ stamp: "2026-10-05T12-00-00-000Z", backupRelPath: "b.bak" });
+    await compareChangeVersions(host, io, b, a);
+    expect(calls).toEqual([[a.backupRelPath, b.backupRelPath, a.docRelPath]]);
+    expect(host.changeCompare?.older).toBe(a);
+    expect(host.changeCompareBusy).toBe(false);
+  });
+
+  it("失败不抛：把原因留在 notice，在途标记一定落地", async () => {
+    const host = compareHost();
+    const io: ChangeCompareIo = {
+      diffPair: async () => {
+        throw new Error("EACCES");
+      }
+    };
+    await compareChangeVersions(host, io, entry(), entry({ backupRelPath: "b.bak" }));
+    expect(host.changeCompare).toBeNull();
+    expect(host.changeCompareNotice).toContain("EACCES");
+    expect(host.changeCompareBusy).toBe(false);
   });
 });

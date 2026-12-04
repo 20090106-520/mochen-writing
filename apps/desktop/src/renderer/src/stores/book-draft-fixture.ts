@@ -1,3 +1,4 @@
+import { settingsBackupApiStub } from "./settings-backup-api-stub";
 import { vi, type Mock } from "vitest";
 import {
   DEFAULT_CHANGE_RETENTION,
@@ -162,6 +163,7 @@ export function createBookApi(): BookApiFixture {
     listChanges: vi.fn(async () => []),
     readChange: offLimits("readChange"),
     diffChange: offLimits("diffChange"),
+    diffChangePair: offLimits("diffChangePair"),
     restoreChange: offLimits("restoreChange"),
     notify: vi.fn(),
     listSkills: offLimits("listSkills"),
@@ -187,9 +189,12 @@ export function createBookApi(): BookApiFixture {
     trashDoc: offLimits("trashDoc"),
     listTrash: offLimits("listTrash"),
     restoreTrash: offLimits("restoreTrash"),
+    purgeTrash: offLimits("purgeTrash"),
     createBookBackup: offLimits("createBookBackup"),
     listBookBackups: offLimits("listBookBackups"),
     restoreBookBackup: offLimits("restoreBookBackup"),
+    exportBookArchive: offLimits("exportBookArchive"),
+    restoreBookArchive: offLimits("restoreBookArchive"),
     updateCheck: offLimits("updateCheck"),
     importTxtPreview: offLimits("importTxtPreview"),
     materialsSearch: offLimits("materialsSearch"),
@@ -209,7 +214,8 @@ export function createBookApi(): BookApiFixture {
     // 删除作品（2026-11-24）：这份夹具测的是书稿读写，真删该越界当场喊出来。
     trashBook: offLimits("trashBook"),
     // 读另一本书的设定（2026-11-24）：这份夹具测的是书稿读写，跨书导入该越界当场喊出来。
-    biblePeek: offLimits("biblePeek")
+    biblePeek: offLimits("biblePeek"),
+    ...settingsBackupApiStub
   } satisfies RendererApi;
 
   return {

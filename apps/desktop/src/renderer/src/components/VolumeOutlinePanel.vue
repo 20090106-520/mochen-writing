@@ -366,7 +366,9 @@ function keydown(event: KeyboardEvent): void {
 
               <p class="outline-chapter-foot">
                 <span class="outline-missing">
-                  <template v-if="chapter.missing.length > 0">还缺：{{ missingLabels(chapter) }}</template>
+                  <template v-if="chapter.missing.length > 0"
+                    >还缺：{{ missingLabels(chapter) }}</template
+                  >
                   <template v-else>{{ CHAPTER_OUTLINE_FIELDS.length }} 项都写了</template>
                 </span>
                 <button

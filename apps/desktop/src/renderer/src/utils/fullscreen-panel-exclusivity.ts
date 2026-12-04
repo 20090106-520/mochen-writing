@@ -21,7 +21,8 @@ export const FULLSCREEN_PANEL_KEYS = [
   "goals",
   "wordCount",
   "chapterStatus",
-  "export"
+  "export",
+  "trash"
 ] as const;
 
 export type FullscreenPanelKey = (typeof FULLSCREEN_PANEL_KEYS)[number];

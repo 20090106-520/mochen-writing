@@ -2,9 +2,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { sourceKey, type AgentEvent } from "@mochen/contracts";
-import userAvatar from "../assets/avatar/user-avatar.png";
 import {
+  buildTailBlocks,
   buildTimeline,
+  EMPTY_TAIL,
+  markStaleFailures,
   SOURCE_LIST_PREVIEW,
   toolStatusLabel,
   type StreamingTail,
@@ -33,13 +35,59 @@ const props = defineProps<{
   running: boolean;
   /** 助手头像这一刻该画哪种表情；判定唯一真身在 utils/emotion-signal.ts。 */
   emotion: string;
+  /** 轮首署名的名字（「墨宸 · 主笔」那一路）。由中栏把顶栏同一个 agentLabel 传下来。 */
+  agentLabel: string;
 }>();
 /**
  * 头像改成固定画像后（2026-11-10），「只给最后一条动」这套判据连同 emotion prop 一起退场：
  * 静态图不需要分谁是 live 谁不是。表情球与 emotion-signal 仍留在仓库里，
  * 以后要拿它做独立的状态指示再接线。
  */
-const blocks = computed<TimelineBlock[]>(() => buildTimeline(props.items, props.tail));
+/**
+ * 只随已落定事件重建（2026-12-03）：流式期每来一个 token 都重跑整条时间线，
+ * 长对话会明显拖慢。尾巴单独算，最后再拼起来——未变的块靠模板的 v-memo 复用。
+ */
+const settledBlocks = computed<TimelineBlock[]>(() => buildTimeline(props.items, EMPTY_TAIL));
+const liveBlocks = computed<TimelineBlock[]>(() => buildTailBlocks(props.tail));
+const blocks = computed<TimelineBlock[]>(() => {
+  const live = liveBlocks.value;
+  if (live.length === 0) return settledBlocks.value;
+  // 尾巴算「线程又往前走了一步」：它一出现，之前的失败条就该降成历史。
+  return markStaleFailures([...settledBlocks.value, ...live]);
+});
+
+/**
+ * 哪些助手正文是「这一轮的第一条」（2026-12-02 界面基准）。
+ * 头像撤掉后，署名只在轮首出现一次：用户消息开启新一轮，轮内第一条 message 挂名字，
+ * 之后的过程块、第二条正文都不重复。判据只在这里，模板只读这一格。
+ */
+const signedIds = computed(() => {
+  const ids = new Set<string>();
+  let awaitingName = true;
+  for (const block of blocks.value) {
+    if (block.kind === "user") {
+      awaitingName = true;
+      continue;
+    }
+    if (block.kind === "message" && awaitingName) {
+      ids.add(block.id);
+      awaitingName = false;
+    }
+  }
+  return ids;
+});
+
+/**
+ * 失败条的可见文案只留人话：模型服务错误收敛成「模型服务暂时不可用（401）」，
+ * 上游 request id 与完整原文放进 title，作者不用读调试日志，排查时仍能悬停拿到全量信息。
+ */
+const MODEL_ERROR = /^模型服务端返回\s*(\d{3})\s*[：:]/;
+
+function summarizeError(text: string): string {
+  const code = MODEL_ERROR.exec(text)?.[1];
+  if (code) return `模型服务暂时不可用（${code}）`;
+  return text.replace(/\s*[（(]request id:[^)）]*[)）]/i, "").trim();
+}
 
 /**
  * 助手正文走 markdown 渲染（2026-10-10）。
@@ -119,18 +167,20 @@ function runAction(action: MessageActionView, text: string): void {
 
 <template>
   <div class="agent-timeline">
-    <section v-for="block in blocks" :key="block.id" class="agent-block" :data-kind="block.kind">
+    <section
+      v-for="block in blocks"
+      :key="block.id"
+      v-memo="[block]"
+      class="agent-block"
+      :data-kind="block.kind"
+      :data-block-id="block.id"
+    >
       <div v-if="block.kind === 'user'" class="user-block">
         <div class="user-line">
-          <!-- 【2026-10-25 用户批注「随便从网上找一个好看的动漫女生头像，加用这个」】
-               原来这里是一枚写着「你」的深色圆标。它在链上其实是**头像位**——助手那一侧有 Emotion Ball，
-               自己这一侧却只有一个字，看着像「标签」不像「人」。
-               现在换成一张真的头像（取自 Safebooru 的 `original` 原创插画，登记见 docs/ATTRIBUTION.md）。
-               `alt="你"` 保留原来的语义：这一格说的是「这是你自己说的话」，
-               圆标那层不再写字，字交给 alt（屏幕阅读器读到的还是「你」）。 -->
-          <span class="user-tag">
-            <img class="user-tag-image" :src="userAvatar" alt="你" />
-          </span>
+          <!-- 2026-12-02 界面基准：对话流里不放头像。
+               自己的话靠右、助手的话靠左，位置已经说明「谁在说话」；
+               头像每一条都要重新解释一次身份，是聊天玩具的第一号信号。
+               哪些话是谁说的由左右位置承担，屏幕阅读器仍能从消息结构读出先后。 -->
           <p class="user-text">{{ block.text }}</p>
         </div>
         <!-- 【§173】自己那句话上的操作条：复制 / 改一改再问。
@@ -189,62 +239,51 @@ function runAction(action: MessageActionView, text: string): void {
         </ul>
       </div>
 
-      <div
+      <!-- 工具卡（2026-12-01）：整张卡可折。收起时 summary 露「做了什么」——
+           工具名 + 一行人话参数 + 状态；展开才给完整参数、原始回执与来源。
+           跑通的一步默认收起（长链里几十张卡摊开等于没有重点），
+           失败 / 没搜到的默认展开（那正是要用户处理的那一步）。 -->
+      <details
         v-else-if="block.kind === 'tool'"
         class="tool-card"
         :class="{ 'is-failed': block.status === 'failed', 'is-empty': block.status === 'empty' }"
+        :open="block.status !== 'done'"
       >
-        <header class="card-head">
+        <summary class="card-head tool-card-summary">
           <AppIcon name="terminal" :size="15" />
           <span class="tool-label">{{ block.label }}</span>
+          <!-- 收起时露一行「这一步做了什么」：参数已是人话（toolArgsText 转过）。
+               展开后正文里那份完整参数把它顶掉，不在卡头重复。 -->
+          <span v-if="block.args" class="tool-peek">{{ block.args }}</span>
           <em>{{ toolStatusLabel(block.status) }}</em>
-        </header>
-        <!-- 2026-10-07 用户裁定「只显示文字，不用显示代码」：这一行是人话（toolArgsText 转过），
-             所以不画等宽字体。**只动显示**：原始 args 仍原样留在工具事件里、也仍随会话落盘，
-             那是给模型读与回放用的；解析不了 / 没登记人话版的参数原样摆回代码体——
-             那张卡正是排查入口，换成漂亮话等于把线索毁了。判定在 utils/tool-args.ts。 -->
-        <p v-if="block.args" class="tool-args" :class="{ 'is-plain': block.argsPlain }">
-          {{ block.args }}
-        </p>
-        <!-- 批次 5-⑪：原始回执默认折起来，但**只在这张卡同时有来源清单时**折——
-             那是同一批数据的两种排版，回执里还摊着 360 的跳转链（真机一张卡量到 398px 高，
-             真正给人点的清单被压在它下面）。没有清单时（失败原因、换个词重搜）那句话就是要读的内容，
-             折起来等于把唯一有用的信息藏了。判定在 utils/timeline.ts 的 rawFolded。
-             折叠只影响显示，不影响这份文本出现在工具事件里（它本来就是给模型读的）。 -->
-        <details v-if="block.resultText" class="tool-raw" :open="!block.rawFolded">
-          <summary>
-            <AppIcon name="chevron" :size="11" />
-            <span>原始回执</span>
-          </summary>
-          <pre class="tool-result">{{ block.resultText }}</pre>
-        </details>
-        <div v-if="block.sources.length > 0" class="tool-sources">
-          <p class="tool-sources-head">这次搜索找到 {{ block.sources.length }} 条来源</p>
-          <ol class="source-list">
-            <li
-              v-for="(source, index) in block.sources.slice(0, SOURCE_LIST_PREVIEW)"
-              :key="`${block.id}-src-${index}`"
-            >
-              <button
-                type="button"
-                class="source-open"
-                :title="source.url"
-                @click="openSource(source.url)"
-              >
-                <span class="source-key">{{ sourceKey(source.url) }}</span>
-                <span class="source-title">{{ source.title }}</span>
-              </button>
-              <p v-if="source.snippet" class="source-snippet">{{ source.snippet }}</p>
-            </li>
-          </ol>
-          <!-- 批次 5-⑭：剩下的折起来。十条全摊开时这张卡量到 874px、吃掉 70% 可视区，
-               用户那句问和模型那句答都被挤没了（见 utils/timeline.ts 的 SOURCE_LIST_PREVIEW）。 -->
-          <details v-if="block.sources.length > SOURCE_LIST_PREVIEW" class="source-more">
-            <summary>展开其余 {{ block.sources.length - SOURCE_LIST_PREVIEW }} 条</summary>
+          <AppIcon class="tool-caret" name="chevron" :size="11" />
+        </summary>
+        <div class="tool-body">
+          <!-- 2026-10-07 用户裁定「只显示文字，不用显示代码」：这一行是人话（toolArgsText 转过），
+               所以不画等宽字体。**只动显示**：原始 args 仍原样留在工具事件里、也仍随会话落盘，
+               那是给模型读与回放用的；解析不了 / 没登记人话版的参数原样摆回代码体——
+               那张卡正是排查入口，换成漂亮话等于把线索毁了。判定在 utils/tool-args.ts。 -->
+          <p v-if="block.args" class="tool-args" :class="{ 'is-plain': block.argsPlain }">
+            {{ block.args }}
+          </p>
+          <!-- 批次 5-⑪：原始回执默认折起来，但**只在这张卡同时有来源清单时**折——
+               那是同一批数据的两种排版，回执里还摊着 360 的跳转链（真机一张卡量到 398px 高，
+               真正给人点的清单被压在它下面）。没有清单时（失败原因、换个词重搜）那句话就是要读的内容，
+               折起来等于把唯一有用的信息藏了。判定在 utils/timeline.ts 的 rawFolded。
+               折叠只影响显示，不影响这份文本出现在工具事件里（它本来就是给模型读的）。 -->
+          <details v-if="block.resultText" class="tool-raw" :open="!block.rawFolded">
+            <summary>
+              <AppIcon name="chevron" :size="11" />
+              <span>原始回执</span>
+            </summary>
+            <pre class="tool-result">{{ block.resultText }}</pre>
+          </details>
+          <div v-if="block.sources.length > 0" class="tool-sources">
+            <p class="tool-sources-head">这次搜索找到 {{ block.sources.length }} 条来源</p>
             <ol class="source-list">
               <li
-                v-for="(source, index) in block.sources.slice(SOURCE_LIST_PREVIEW)"
-                :key="`${block.id}-src-rest-${index}`"
+                v-for="(source, index) in block.sources.slice(0, SOURCE_LIST_PREVIEW)"
+                :key="`${block.id}-src-${index}`"
               >
                 <button
                   type="button"
@@ -258,13 +297,35 @@ function runAction(action: MessageActionView, text: string): void {
                 <p v-if="source.snippet" class="source-snippet">{{ source.snippet }}</p>
               </li>
             </ol>
-          </details>
+            <!-- 批次 5-⑭：剩下的折起来。十条全摊开时这张卡量到 874px、吃掉 70% 可视区，
+                 用户那句问和模型那句答都被挤没了（见 utils/timeline.ts 的 SOURCE_LIST_PREVIEW）。 -->
+            <details v-if="block.sources.length > SOURCE_LIST_PREVIEW" class="source-more">
+              <summary>展开其余 {{ block.sources.length - SOURCE_LIST_PREVIEW }} 条</summary>
+              <ol class="source-list">
+                <li
+                  v-for="(source, index) in block.sources.slice(SOURCE_LIST_PREVIEW)"
+                  :key="`${block.id}-src-rest-${index}`"
+                >
+                  <button
+                    type="button"
+                    class="source-open"
+                    :title="source.url"
+                    @click="openSource(source.url)"
+                  >
+                    <span class="source-key">{{ sourceKey(source.url) }}</span>
+                    <span class="source-title">{{ source.title }}</span>
+                  </button>
+                  <p v-if="source.snippet" class="source-snippet">{{ source.snippet }}</p>
+                </li>
+              </ol>
+            </details>
+          </div>
         </div>
-      </div>
+      </details>
 
       <p v-else-if="block.kind === 'error'" class="error-line" :class="{ 'is-stale': block.stale }">
         <span class="error-at">{{ formatHistoryTime(block.at) }} ·</span
-        ><span class="error-text" :title="block.stale ? block.text : null">{{ block.text }}</span>
+        ><span class="error-text" :title="block.text">{{ summarizeError(block.text) }}</span>
         <!-- 【§173】失败条上的「再问一次」：把失败前那一句填回输入框，
              改完再发一次（失败必须看得见，而「看得见」要连着「能重问」）。 -->
         <button
@@ -287,11 +348,10 @@ function runAction(action: MessageActionView, text: string): void {
       </p>
 
       <div v-else class="message-line" :class="{ 'is-streaming': block.streaming }">
-        <!-- 【2026-11-28 大厂感】助手头像收成一枚细描边「M」字标：
-             34px 的插画脸在每条回复上重复，读起来像聊天 toy；字标只做身份标记，
-             不抢正文。用户那一侧仍保留她选的头像，谁在说话由位置说明。 -->
-        <span class="message-avatar" aria-hidden="true">M</span>
+        <!-- 2026-12-02 界面基准：助手正文就是页面正文，左侧顶格、无头像、无气泡。
+             ChatGPT / Claude / Cursor 的对话流里都没有头像；去掉它比去掉气泡更关键。 -->
         <div class="message-body">
+          <span v-if="signedIds.has(block.id)" class="message-name">{{ agentLabel }}</span>
           <div class="message-content message-markdown">
             <!--
               **这一格从纯文本改成 markdown 渲染**（2026-10-10）：原先是 `{{ block.text }}`，
@@ -315,7 +375,10 @@ function runAction(action: MessageActionView, text: string): void {
            空正文不挂（同上：挂一枚点不成的钮只是噪音）。
            【2026-11-28】从气泡里搬到气泡外（与自己那句一致）：动作条隐形时仍占 24px，
            困在气泡里会把短回复撑成一只底边空一截的胖泡；搬出来后气泡只包文字。 -->
-      <div v-if="hasMessageText(block.text)" class="message-actions">
+      <!-- 2026-12-02：这一条只属于助手正文。它此前没有 kind 守卫，
+           于是每一条用户消息下面也挂了一份隐形动作条（opacity 0 但仍占 28px），
+           真机量到用户块 110px 高、正文只有 46px——轮距被撑成两倍多。 -->
+      <div v-if="block.kind === 'message' && hasMessageText(block.text)" class="message-actions">
         <button
           v-for="action in actionsForSpeaker('assistant')"
           :key="action.id"

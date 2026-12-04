@@ -125,6 +125,21 @@ describe("providerSettings · 多模型分工（2026-11-20）", () => {
     expect((await settings.configFor("chat"))?.config.model).toBe(profileA.model);
   });
 
+  it("删掉唯一启用的档案：剩下的第一条补上启用，config() 不返 null", async () => {
+    const { settings, profileA, profileB } = await twoModels();
+    const view = await settings.removeProfile(profileB.id);
+    expect(view.profiles).toHaveLength(1);
+    expect(view.profiles[0]).toMatchObject({ id: profileA.id, enabled: true });
+    expect((await settings.configFor("chat"))?.config.model).toBe(profileA.model);
+  });
+
+  it("删掉没启用的档案：现有启用项原样保留", async () => {
+    const { settings, profileA, profileB } = await twoModels();
+    const view = await settings.removeProfile(profileA.id);
+    expect(view.profiles).toHaveLength(1);
+    expect(view.profiles[0]).toMatchObject({ id: profileB.id, enabled: true });
+  });
+
   it("改连接 / 启停别把杂活选择顺手丢掉", async () => {
     const { settings, profileA, profileB } = await twoModels();
     await settings.setUtilityProfile(profileA.id);

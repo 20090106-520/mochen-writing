@@ -40,13 +40,27 @@ describe("ProviderSettings · 卡片面板的每一步都有真身（铁律：�
     // 添加入口按钮真挂着 openAdd；空态文案指路同一个入口，不是死胡同。
     expect(markup).toContain('@click="openAdd"');
     expect(markup).toContain("添加模型");
-    // ⋯ 菜单两项：编辑连接（openEdit）与删除模型（removeProfile）。
+    // ⋯ 菜单两项：编辑连接（openEdit）与删除模型（askRemoveProfile）。
     expect(markup).toContain('@click="openEdit(profile)"');
-    expect(markup).toContain('@click="removeProfile(profile)"');
-    expect(script).toContain("await provider.removeProfile(profile.id)");
+    expect(markup).toContain('@click="askRemoveProfile(profile)"');
+    // 改钉（2026-12-03）：删除不再是「一点就没」。菜单只记下待删对象（pendingDelete），
+    // 真正落盘在确认条的 confirmDelete 里；「先摆后果、再给两步」是本条要保的行为。
+    expect(script).toContain('pendingDelete.value = { kind: "profile"');
+    expect(script).toContain("await provider.removeProfile(pending.id)");
     // 开关是 input checkbox 语义，change 上真有启停调用（互斥在主进程）。
     expect(markup).toMatch(/:checked="profile\.enabled"[\s\S]*?@change="toggle\(profile\)"/);
     expect(script).toContain("provider.enableProfile(profile.id, !profile.enabled)");
+  });
+
+  it("删连接同样两步：垃圾桶只记待删，确认条里才调 removeConnection", () => {
+    const markup = templateSource(dialog);
+    const script = scriptSource(dialog);
+    expect(markup).toContain('@click="askRemoveConnection(group.connection)"');
+    expect(markup).toContain('<div v-if="pendingDeleteIn(group)"');
+    expect(script).toContain("await provider.removeConnection(pending.id)");
+    // 两条出路都得在：取消只收确认条，不碰 provider。
+    expect(markup).toContain("pendingDelete = null");
+    expect(markup).toContain("确认删除");
   });
 
   it("对话框只有一条活路：v-if 挂在 dialogMode 上，close/saved 都收回 null", () => {
@@ -87,5 +101,26 @@ describe("ProviderSettings · 卡片面板的每一步都有真身（铁律：�
     expect(markup).toContain("不能用来对话");
     // 按 kind 过滤掉图像/视频模型就是「隐藏」，本仓禁止。
     expect(markup).not.toMatch(/group\.profiles\.filter/);
+  });
+});
+
+describe("ProviderSettings · 打开面板只体检「正在用的那条」", () => {
+  /**
+   * 改钉（2026-12-04）：原来 onMounted 里 `void refresh()` 之后立刻 `for ... view.connections`
+   * 逐条 verifyConnection——两个毛病：
+   * 1. refresh 是异步的，遍历时拿到的还是上一份视图（首次打开时是空的）⇒ 体检要么一条没发、
+   *    要么发的是旧的那批，用户看到的「正在检查」并非当下配置；
+   * 2. 连接多时一开面板就连发 N 个请求，像扫号，也拖慢设置页首屏。
+   * 判据：先 await refresh，再只对启用中的 profile 发一次体检；其余卡片上的体检按钮不受影响。
+   */
+  it("先等 refresh 落地，再按启用中的 profile 只发一次体检", () => {
+    const script = scriptSource(dialog);
+    expect(script).toContain("await provider.refresh()");
+    expect(script).toContain("provider.view?.profiles.find((profile) => profile.enabled)");
+    expect(script).toContain("void provider.verifyConnection(active.connectionId)");
+    // 反向钉：不许再回到「遍历所有连接逐个体检」的形状。
+    expect(script).not.toMatch(/for \(const connection of provider\.view/);
+    // 手动体检入口还在：卡片上的按钮仍逐条可点。
+    expect(templateSource(dialog)).toContain('@click="check(group.connection.id)"');
   });
 });

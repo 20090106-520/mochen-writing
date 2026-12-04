@@ -1,3 +1,4 @@
+import { settingsBackupApiStub } from "./settings-backup-api-stub";
 /**
  * 中栏读稿的行为测试（2026-10-05 批次 3 尾巴）。
  *
@@ -180,6 +181,7 @@ const api = {
   readChange: vi.fn(async () => ({ content: "", fingerprint: "fp-bak" })),
   // 逐行对比（2026-10-13）：这一组不测改稿历史，给一份「算出来了、逐行相同」的最小答复。
   diffChange: vi.fn(async () => ({ ok: true as const, diff: "" })),
+  diffChangePair: vi.fn(async () => ({ ok: true as const, diff: "" })),
   restoreChange,
 
   // 2026-10-06 批次 5-⑧：保留上限的读 / 写 / 立即清理。
@@ -238,9 +240,12 @@ const api = {
   trashDoc: async () => ({ ok: true, trashName: "fixture" }),
   listTrash: async () => ({ ok: true, entries: [] }),
   restoreTrash: async () => ({ ok: true, relPath: "chapters/fixture.md" }),
+  purgeTrash: async () => ({ ok: true }),
   createBookBackup: async () => ({ ok: true, name: null, fileCount: 0 }),
   listBookBackups: async () => ({ ok: true, entries: [] }),
   restoreBookBackup: async () => ({ ok: true, destName: "恢复目录" }),
+  exportBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
+  restoreBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   updateCheck: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
@@ -290,7 +295,8 @@ const api = {
   // 读另一本书的设定（2026-11-24）：这条用例不碰跨书导入；谁调了当场喊出来。
   biblePeek: async () => {
     throw new Error("不该在这条用例里读别的书的设定");
-  }
+  },
+  ...settingsBackupApiStub
 } satisfies RendererApi;
 
 beforeEach(() => {

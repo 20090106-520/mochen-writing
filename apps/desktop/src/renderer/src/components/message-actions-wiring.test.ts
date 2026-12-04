@@ -150,8 +150,10 @@ describe("动作条 · 空正文不挂（§173 真机复验）", () => {
     expect(script).toContain('from "../utils/message-text"');
     expect(script).toContain("hasMessageText");
     // 两处动作条各有一个闸：数出来必须是 2（少一个 ⇒ 有一侧空消息仍挂着复制钮）。
-    const gates = tpl.match(/v-if="hasMessageText\(block\.text\)"/g) ?? [];
+    const gates = tpl.match(/hasMessageText\(block\.text\)/g) ?? [];
     expect(gates.length, "两侧动作条都得挂上空判据").toBe(2);
+    // 助手那一条另外还要限定 kind：它此前没有守卫，用户块下也挂了一份隐形动作条。
+    expect(tpl).toContain("block.kind === 'message' && hasMessageText(block.text)");
   });
 
   it("判据引的是 utils 那一份，不许在组件里自己 trim 一遍", () => {
