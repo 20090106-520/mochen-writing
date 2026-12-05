@@ -147,6 +147,39 @@ function recapHits(recaps: Readonly<Record<string, string>>, query: string): Ext
 }
 
 /**
+ * 并发读盘上限（2026-12-05）：长篇可能有上千篇文稿，一次全开会在 Windows 上撞句柄上限；
+ * 8 路既能把串行等待压下去，也不会一次性把整本书同时读进内存。
+ */
+const READ_CONCURRENCY = 8;
+
+interface DocBody {
+  ref: DocRef;
+  body: string | null;
+}
+
+/** 按 refs 原序并发读齐正文；读失败的篇目保留 null，由调用方跳过（与原先逐篇 catch 同义）。 */
+async function readDocBodies(root: string, refs: readonly DocRef[]): Promise<DocBody[]> {
+  const out: DocBody[] = new Array(refs.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      const index = next;
+      next += 1;
+      if (index >= refs.length) return;
+      const ref = refs[index]!;
+      const body = await readFile(path.join(root, ...ref.relPath.split("/")), "utf8").catch(
+        () => null
+      );
+      out[index] = { ref, body };
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(READ_CONCURRENCY, refs.length) }, () => worker())
+  );
+  return out;
+}
+
+/**
  * 一次调用把三份来源搜齐。空 query / 认不出的 source 一律拒绝（不静默退回全书），
  * 精确零命中才跑容错轮，且容错只作用于正文——设定库与前情是作者写的原文，
  * 拿模糊命中去改设定稿风险更高。
@@ -178,12 +211,15 @@ export async function runSearchDocs(
   if (wantDocs && root === null) return deny("尚未打开作品目录。");
 
   const refs = sources.docs().filter((ref) => kind === "" || ref.kind === kind);
-  const collectDocs = async (match: (line: string) => boolean): Promise<SearchHit[]> => {
+  /**
+   * 一次把候选正文读齐（2026-12-05 提速）：原先在 collectDocs 里串行 readFile，
+   * 精确匹配零命中时容错轮还会把整本书再读一遍。现在并发读一次、两轮共用，
+   * 正文顺序仍按 refs 原序，回执行号与命中次序逐字不变。
+   */
+  const bodies = wantDocs ? await readDocBodies(root!, refs) : [];
+  const collectDocs = (match: (line: string) => boolean): SearchHit[] => {
     const hits: SearchHit[] = [];
-    for (const ref of refs) {
-      const body = await readFile(path.join(root!, ...ref.relPath.split("/")), "utf8").catch(
-        () => null
-      );
+    for (const { ref, body } of bodies) {
       if (body === null) continue;
       for (const [index, line] of body.split("\n").entries()) {
         if (!match(line)) continue;
@@ -193,10 +229,10 @@ export async function runSearchDocs(
     return hits;
   };
 
-  let docsHits: SearchHit[] = wantDocs ? await collectDocs((line) => line.includes(query)) : [];
+  let docsHits: SearchHit[] = wantDocs ? collectDocs((line) => line.includes(query)) : [];
   let fuzzy = false;
   if (docsHits.length === 0 && wantDocs && fuzzyEligible(query)) {
-    const fuzzyHits = await collectDocs((line) => fuzzyFindInLine(line, query) !== null);
+    const fuzzyHits = collectDocs((line) => fuzzyFindInLine(line, query) !== null);
     if (fuzzyHits.length > 0) {
       docsHits = fuzzyHits;
       fuzzy = true;
