@@ -23,7 +23,7 @@ import {
  * 【按语句类型分，不按七段砍一半】方法留在写那一遍，禁令与上限搬到改那一遍；
  * 词表与一行闸线例外，必须留在写档——`aiFlavorGate` 真会拦，主笔不知道线在哪就会写完被拦。
  * 这里钉六件事：三档吃到什么、引用不许跨档悬空、档案表驱动而非 id 判断、真装配、
- * 闸线四条都在、七段在 revise 档一条不丢（搬家不是删减）。
+ * 闸线五条都在、七段在 revise 档一条不丢（搬家不是删减）。
  */
 const SEVEN: Record<string, string> = {
   文风硬约束: AI_FLAVOR_INSTRUCTION,
@@ -191,11 +191,12 @@ describe("三档写作规矩 · 真装配", () => {
 });
 
 describe("三档写作规矩 · 写档例外", () => {
-  it("闸线一行写全四条上限：破折号 / 明喻 / 贴引号「说」/ 复读句", () => {
-    for (const keyword of ["破折号", "明喻", "说", "复读"]) {
+  it("闸线一行写全五条上限：破折号 / 明喻 / 贴引号「说」/ 复读句 / 升华对偶", () => {
+    // 2026-12-05：补第五条——退稿闸会拦「不是A，是B」对偶，写档原先没写这条上限。
+    for (const keyword of ["破折号", "明喻", "说", "复读", "升华对偶"]) {
       expect(WRITE_GATE_LINE, `闸线漏了「${keyword}」`).toContain(keyword);
     }
-    expect((WRITE_GATE_LINE.match(/\d+/g) ?? []).length).toBeGreaterThanOrEqual(4);
+    expect((WRITE_GATE_LINE.match(/\d+/g) ?? []).length).toBeGreaterThanOrEqual(5);
     expect(WRITE_GATE_LINE).toContain("不用边写边数");
     expect(WRITE_GATE_LINE).toContain("写完扫一眼");
     // 只给数字，不搬解释与例句——多一行解释，模型就多一处可对照的清单。
@@ -204,7 +205,22 @@ describe("三档写作规矩 · 写档例外", () => {
 
   it("章末三禁只回流一句：总结 / 升华 / 伏笔预告", () => {
     for (const keyword of ["总结", "升华", "伏笔"]) expect(WRITE_ENDING_FLOOR).toContain(keyword);
+    expect(WRITE_ENDING_FLOOR).toContain("别回头解释它");
     expect(WRITE_ENDING_FLOOR.length).toBeLessThan(60);
+  });
+
+  it("写档前言给出写完自检的三个落点：开头第一句 / 最长的一段 / 章末最后一拍", () => {
+    expect(WRITE_CRAFT_LEAD).toContain("开头第一句");
+    expect(WRITE_CRAFT_LEAD).toContain("最长的一段");
+    expect(WRITE_CRAFT_LEAD).toContain("章末最后一拍");
+    // 只扫三处，不许又变成逐段过一遍。
+    expect(WRITE_CRAFT_LEAD).toContain("挑最刺眼的一两处");
+  });
+
+  it("改稿前言给固定优先级：先硬伤、再场次、最后文采", () => {
+    expect(REVISION_CRAFT_LEAD).toContain("先补逻辑与视角的硬伤");
+    expect(REVISION_CRAFT_LEAD).toContain("再看场次有没有事发生");
+    expect(REVISION_CRAFT_LEAD).toContain("最后才动文采");
   });
 });
 

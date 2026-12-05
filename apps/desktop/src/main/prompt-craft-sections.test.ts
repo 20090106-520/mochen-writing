@@ -182,6 +182,31 @@ describe("写正文七段 · 配额不许平均发", () => {
   });
 });
 
+/**
+ * 2026-12-05：补开头、节奏铺开、对话来路三块——都不是再堆禁令，而是给「往哪儿写」的落点。
+ * 开头原先只有「别写什么」（结构级去味 ⑦、各章开头防套路），没有正向的第一句；
+ * 节奏原先只有快慢，没说哪几处值得慢；对话原先只管形式，没管「跟谁说话、想要什么」。
+ */
+describe("写正文七段 · 2026-12-05 补的三块落点", () => {
+  it("开头有正向进法：先给正在发生的事，再给环境", () => {
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("7. 开头先给正在发生的事");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("让人先看见事，再看见环境");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("别拿醒来、天亮、回忆或空泛的天气概括起手");
+  });
+
+  it("节奏说清哪些地方值得铺开，不只剩快慢", () => {
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("铺开要挑地方");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("读者刚拿到新信息");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("人物要下决定");
+  });
+
+  it("对话补「跟谁说话、想得到什么」，不再只管句式", () => {
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("5. 对话得带人物的处境与关系");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("想从对方那里得到什么");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("同一句话换个人说");
+  });
+});
+
 describe("写正文七段 · 作用域只说一次", () => {
   it("段头不再各带一个「（写小说正文时遵守）」", () => {
     for (const [name, text] of Object.entries(SECTIONS)) {
