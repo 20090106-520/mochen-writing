@@ -13,6 +13,7 @@ import { createTransientScrollbarController } from "../utils/transientScrollbar"
 import { createChapterDrag } from "../utils/chapter-drag";
 import { loadReducedMotion, motionPreferenceStorage } from "../utils/motion-preference";
 import { shortenRootPath } from "../utils/book-path";
+import { useStyleReadoutScan } from "../composables/useStyleReadoutScan";
 import { manuscriptSections } from "../utils/manuscript-sections";
 import { newDocButtonTitle, newDocPlan, nextChapterTitle } from "../utils/new-doc";
 import { statsRowsOf } from "../utils/stats-rows";
@@ -47,6 +48,7 @@ const timeline = useTimelineStore();
 const material = useMaterialStore();
 const trash = useTrashStore();
 const backup = useBackupStore();
+useStyleReadoutScan();
 // 每日自动备份（2026-10-10）：换书/开书那刻调一次 daily 档——今天已备过就静默跳过
 // （主进程去重），没备过才真的备。失败也静默：自动的事不打扰写作，手动按钮里再看理由。
 watch(

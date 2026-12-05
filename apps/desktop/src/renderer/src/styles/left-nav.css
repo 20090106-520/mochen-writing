@@ -543,6 +543,11 @@ html[data-platform="darwin"] .sidebar-brand-row {
 .tree-node {
   position: relative;
   min-width: 0;
+  /* 2026-12-05 长篇左栏：千章级的长篇展开后是一两千个树行，屏幕外的行没必要参与
+     布局与绘制。content-visibility: auto 让浏览器跳过不可见节点；占位高度与
+     .tree-row 的 min-height 28px 对齐，滚动条长度不会跳。 */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 28px;
 }
 
 .tree-node-action-area {

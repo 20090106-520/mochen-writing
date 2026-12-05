@@ -6,7 +6,13 @@
  * 每个落点都必须从 utils/style-readout 取文案，不许界面里再拼第二套百分号与阈值。
  */
 import { describe, expect, it } from "vitest";
-import { ruleBlock, scriptSource, styleSource, templateSource } from "../utils/vue-source-reader";
+import {
+  ruleBlock,
+  scriptSource,
+  styleSource,
+  templateSource,
+  typeScriptSource
+} from "../utils/vue-source-reader";
 
 const terms = "components/SideNavTermsReport.vue";
 const slop = "components/SlopPanel.vue";
@@ -47,12 +53,20 @@ describe("编辑器页脚 · 常驻读数", () => {
 });
 
 describe("章节列表 · 腔调偏离标", () => {
-  it("左栏只挂组件，扫描与缓存住在 store", () => {
+  it("左栏只挂组件，全书扫描在父组件触发一次，行内不各挂 watch", () => {
+    // 2026-12-05 长篇左栏：扫描原在每枚标里各挂一个 watch，千章书就是一千个 watcher
+    // 各调一次 ensure（每次都要扫全部章节拼去重键），是 O(N²)。扫描收进 composable、
+    // 由 LeftSidebar 调一次，行内只读 marks[relPath]——这条断言守的就是「别再搬回行内」。
     expect(templateSource(sidebar)).toContain("<ChapterDriftBadge");
-    const script = scriptSource(badge);
-    expect(script).toContain('from "../stores/useStyleReadoutStore"');
-    expect(script).toContain("readout.ensure(docs, book.rootPath)");
-    expect(script).not.toContain("styleProfileOf");
+    expect(scriptSource(sidebar)).toContain("useStyleReadoutScan()");
+    const scanScript = typeScriptSource("composables/useStyleReadoutScan.ts");
+    expect(scanScript).toContain('from "../stores/useStyleReadoutStore"');
+    expect(scanScript).toContain("readout.ensure(docs, root)");
+    const badgeScript = scriptSource(badge);
+    expect(badgeScript).toContain('from "../stores/useStyleReadoutStore"');
+    expect(badgeScript).not.toContain("readout.ensure(");
+    expect(badgeScript).not.toContain("watch(");
+    expect(badgeScript).not.toContain("styleProfileOf");
   });
 
   it("文字恒为「偏」，档位只走 is-off 一条类名", () => {
