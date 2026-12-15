@@ -14,6 +14,7 @@ import AutoCheckupCard from "./AutoCheckupCard.vue";
 import ProposalCard from "./ProposalCard.vue";
 import BibleProposalCard from "./BibleProposalCard.vue";
 import ComposerBox from "./ComposerBox.vue";
+import DraftCandidates from "./DraftCandidates.vue";
 import ContextMeter from "./ContextMeter.vue";
 import ToolRoster from "./ToolRoster.vue";
 import ModelSelect from "./ModelSelect.vue";
@@ -116,6 +117,7 @@ const EMPTY_TAIL = { reasoning: "", message: "" };
 const threadKey = computed(() => threadKeyFor(book.activeDocTab));
 const thread = computed<ThreadView | undefined>(() => agent.threads[threadKey.value]);
 /** 本线程的多稿候选集（P0-②）：没有就是 undefined（面板不显形）。换轮 / 选稿 / 丢稿都会在 store 里清掉它。 */
+const draftSet = computed(() => agent.draftSets[threadKey.value]);
 const items = computed(() => thread.value?.items ?? EMPTY_ITEMS);
 const tail = computed(() => thread.value?.streaming ?? EMPTY_TAIL);
 const running = computed(() => thread.value?.running ?? false);
@@ -681,6 +683,13 @@ onBeforeUnmount(() => {
 
     <!-- 多稿候选面板（P0-②）：贴在中栏转录区与输入区之间——它说的是「刚刚这一轮跑出来的几稿」，
          属于转录区那一段内容，不该被挤到状态栏下面（状态栏贴着输入卡，还兼顾挑完之后的回执）。 -->
+    <DraftCandidates
+      v-if="draftSet"
+      :drafts="draftSet.drafts"
+      :draft-set-id="draftSet.draftSetId"
+      @pick="(index) => void agent.pickDraft(index)"
+      @discard="void agent.discardDrafts()"
+    />
     <div class="agent-statusbar">
       <!-- 2026-11-28 大厂感：空闲时不再挂一句「就绪」当常驻文案——那是开发态的状态词，
            不是产品文案；出错、排队、上一轮完成这些**有信息**的状态照旧显示。 -->
