@@ -62,18 +62,19 @@ pnpm verify:smoke            # 真机冒烟门禁：预加载真的跑没跑、I
 
 ## 目录
 
-| 路径                         | 装的是什么                                                 |
-| ---------------------------- | ---------------------------------------------------------- |
-| `apps/desktop/src/main/`     | Electron 主进程：服务编排、插件宿主、审批读取、提示词装配  |
-| `apps/desktop/src/preload/`  | 桥：界面能调的 IPC 面                                      |
-| `apps/desktop/src/renderer/` | 界面：组件、store、utils（纯函数 + 各自的用例）            |
-| `packages/contracts/`        | 跨进程共享的 zod 契约与工具/档案/皮肤的表                  |
-| `packages/fs-store/`         | 作品目录读写、变更历史、技能装载                           |
-| `packages/agent-runtime/`    | 与模型对话的运行时：流式解析、工具调用、每轮出站字段       |
-| `packages/plugin-kernel/`    | 插件宿主内核：插件工具的挂载与调用                         |
-| `tools/`                     | 假模型服务、图标容器检查与各类工程脚本                     |
-| `apps/desktop/scripts/`      | 人像画像素闸 G1/G2 与矢量画生成器（皮肤那套不在 `tools/`） |
-| `docs/superpowers/plans/`    | 逐批的实现计划与「本轮真机量到了什么」的账（中文）         |
+| 路径                         | 装的是什么                                                   |
+| ---------------------------- | ------------------------------------------------------------ |
+| `apps/desktop/src/main/`     | Electron 主进程：服务编排、插件宿主、审批读取、提示词装配    |
+| `apps/desktop/src/preload/`  | 桥：界面能调的 IPC 面                                        |
+| `apps/desktop/src/renderer/` | 界面：组件、store、utils（纯函数 + 各自的用例）              |
+| `packages/contracts/`        | 跨进程共享的 zod 契约与工具/档案/皮肤的表                    |
+| `packages/fs-store/`         | 作品目录读写、变更历史、技能装载                             |
+| `packages/agent-runtime/`    | 与模型对话的运行时：流式解析、工具调用、每轮出站字段         |
+| `packages/plugin-kernel/`    | 插件宿主内核：插件工具的挂载与调用                           |
+| `packages/dsh-host/`         | 真 DeepSeek Harness 内核 + 本机 OpenAI 网关（外部 DSH 插件） |
+| `tools/`                     | 假模型服务、图标容器检查与各类工程脚本                       |
+| `apps/desktop/scripts/`      | 人像画像素闸 G1/G2 与矢量画生成器（皮肤那套不在 `tools/`）   |
+| `docs/superpowers/plans/`    | 逐批的实现计划与「本轮真机量到了什么」的账（中文）           |
 
 ## 出处与许可
 

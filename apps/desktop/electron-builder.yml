@@ -20,6 +20,15 @@ directories:
   output: release
   buildResources: resources
 
+# 自动更新（2026-12-12）：填了 publish，electron-builder 才会在 release/ 里多产出
+# `latest.yml` 与 `*.exe.blockmap`——那是 electron-updater 判断「有没有新版」的唯一清单，
+# 也是差量下载要用的分段表。url 必须与 `src/main/auto-update.ts` 的
+# DEFAULT_UPDATE_FEED_URL 一字不差：一处改了另一处不改，装出来的包就会问一个空目录。
+# 只是产出元数据，不上传（打包命令一律带 --publish never）。
+publish:
+  provider: generic
+  url: https://37paf8e64cx29oozjiu.traesite.cn/downloads
+
 # 安装包体积两刀（2026-11-20）：
 # - compression: maximum —— NSIS 的 LZMA 压到最紧；代价是打包慢几分钟，安装包是一次性下载，划算。
 # - electronLanguages —— Electron 自带约 50 种语言的 .pak，界面只有中文，只留两枚：省 ~2MB 安装体积，
@@ -29,9 +38,25 @@ electronLanguages:
   - zh-CN
   - en-US
 
+# 【DSH 内核那几条依赖为什么在 package.json 里平铺着】electron-builder 收 node_modules 时
+# 走不到 pnpm 的符号链接里层（它在 .pnpm 下是「每个包一个目录、依赖是兄弟」），只收得到
+# apps/desktop 直接声明过的那一层。而 @deepseek-ai/dsh-llm 这类包运行期还要 import 自己的
+# 同伴（dsh-error、dsh-brand…），少一个就是启动即失败。所以内核真正 import 到的包在这里的
+# dependencies 里逐个声明，让它们都成为「直接依赖」，打包才收得全（真机踩过：少了 dsh-error）。
 files:
   - out/**
   - resources/**
+# 【DSH 内核与插件为什么不进 asar（2026-12-13）】electron-builder 收 node_modules 时会剔掉
+# `*.d.ts`，而 `@ebony-vinyl/dsh-our-free-model` 启动时要读自己那份 SDK 的 `index.d.ts`
+# （`src/plugin-platform/.../generated/index.d.ts`）。收进 asar 的结果是整个 `src/` 都没了，
+# 真机报「[DSH] 插件没挂上：ENOENT …index.d.ts」，网关起来了却一条通道都没有。
+# 试过在 files 里显式写 `node_modules/@ebony-vinyl/**` 重新收进来，无效（默认排除优先于用户模式）。
+# 所以内核与插件改由 `scripts/stage-dsh-runtime.mjs` 摊平到 `build/dsh-runtime/`，再由
+# `scripts/after-pack.mjs` 在打包收尾时拷成 `resources/dsh/node_modules`——那是普通目录复制，
+# 不受上面那条规则管；运行时由 `dsh-host` 的 `modulesDir` 指过去（见 `src/main/dsh-host-boot.ts`）。
+# 注意：这里刻意**不**用 `extraResources`——同一份配置 electron-builder 会打日志说在拷，
+# 产物里却没有，改用 afterPack 钩子后一次就落地。
+afterPack: ./scripts/after-pack.mjs
 # BrowserWindow 的 icon 走 file:// 读盘；asar 里的路径 Electron 认得出，
 # 但解包一份图标成本几乎为零，读起来最稳。
 asarUnpack:

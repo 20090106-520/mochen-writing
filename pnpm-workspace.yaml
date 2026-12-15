@@ -7,7 +7,7 @@ catalog:
   "@types/node": "26.0.1"
   "@vitejs/plugin-vue": "6.0.7"
   "@vue/tsconfig": "0.9.1"
-  electron: "42.5.0"
+  electron: "44.11.5"
   electron-vite: "5.0.0"
   eslint: "10.8.1"
   eslint-config-prettier: "10.1.8"
@@ -24,6 +24,15 @@ catalog:
   zod: "4.4.3"
 
 allowBuilds:
+  # DSH 运行时那四个安装脚本（2026-12-13）：应用只用它们的 JS 面，不跑原生编译。
+  # 与「全局 dsh」那边 npm 的 allow-scripts 默认行为一致——跳过它们，profile 照常起。
+  "@deepseek-ai/dsh-subprocess-local": false
   electron: true
   electron-winstaller: true
   esbuild: true
+  koffi: false
+  node-pty: false
+  protobufjs: false
+
+minimumReleaseAgeExclude:
+  - "@ebony-vinyl/dsh-our-free-model@3.1.0"

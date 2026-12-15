@@ -15,15 +15,16 @@
     "mock-provider": "node tools/mock-provider.mjs --port 8787",
     "smoke": "pnpm build && pnpm --filter @mochen/desktop exec electron .",
     "verify:smoke": "pnpm build && pnpm --filter @mochen/desktop smoke:gate",
-    "typecheck": "tsc --noEmit -p packages/contracts/tsconfig.json && tsc --noEmit -p packages/fs-store/tsconfig.json && tsc --noEmit -p packages/agent-runtime/tsconfig.json && tsc --noEmit -p packages/plugin-kernel/tsconfig.json && tsc --noEmit -p apps/desktop/tsconfig.node.json && tsc --noEmit -p apps/desktop/tsconfig.web.json",
+    "typecheck": "tsc --noEmit -p packages/contracts/tsconfig.json && tsc --noEmit -p packages/fs-store/tsconfig.json && tsc --noEmit -p packages/agent-runtime/tsconfig.json && tsc --noEmit -p packages/plugin-kernel/tsconfig.json && tsc --noEmit -p packages/dsh-host/tsconfig.json && tsc --noEmit -p apps/desktop/tsconfig.node.json && tsc --noEmit -p apps/desktop/tsconfig.web.json",
     "test": "vitest run --maxWorkers=4",
+    "flavor:calibrate": "vitest run packages/contracts/test/flavor-calibration.corpus.test.ts",
     "lint:eslint": "eslint . --max-warnings=0",
     "lint:boundary": "node tools/check-package-boundary.mjs",
     "lint:budget": "node tools/check-source-line-budget.mjs",
     "lint": "eslint . --max-warnings=0 && node tools/check-package-boundary.mjs && node tools/check-source-line-budget.mjs",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "verify": "prettier . --check && tsc --noEmit -p packages/contracts/tsconfig.json && tsc --noEmit -p packages/fs-store/tsconfig.json && tsc --noEmit -p packages/agent-runtime/tsconfig.json && tsc --noEmit -p packages/plugin-kernel/tsconfig.json && tsc --noEmit -p apps/desktop/tsconfig.node.json && tsc --noEmit -p apps/desktop/tsconfig.web.json && eslint . --max-warnings=0 && node tools/check-package-boundary.mjs && node tools/check-source-line-budget.mjs && vitest run --maxWorkers=4 && echo VERIFY_EXIT=0"
+    "verify": "prettier . --check && tsc --noEmit -p packages/contracts/tsconfig.json && tsc --noEmit -p packages/fs-store/tsconfig.json && tsc --noEmit -p packages/agent-runtime/tsconfig.json && tsc --noEmit -p packages/plugin-kernel/tsconfig.json && tsc --noEmit -p packages/dsh-host/tsconfig.json && tsc --noEmit -p apps/desktop/tsconfig.node.json && tsc --noEmit -p apps/desktop/tsconfig.web.json && eslint . --max-warnings=0 && node tools/check-package-boundary.mjs && node tools/check-source-line-budget.mjs && vitest run --maxWorkers=4 && echo VERIFY_EXIT=0"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

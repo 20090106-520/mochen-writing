@@ -28,15 +28,16 @@ tags:
 
 ### 顶层域
 
-| Domain        | Path                     | Modules | Summary                                                                              |
-| ------------- | ------------------------ | ------- | ------------------------------------------------------------------------------------ |
-| desktop-app   | `apps/desktop`           | 145     | Electron 主进程（服务编排、插件宿主、审批读取、提示词装配）+ preload 桥 + Vue 3 界面 |
-| contracts     | `packages/contracts`     | 13      | 跨进程共享的 zod 契约与工具 / 档案 / 皮肤的表                                        |
-| fs-store      | `packages/fs-store`      | 9       | 作品目录读写、变更历史、技能装载                                                     |
-| agent-runtime | `packages/agent-runtime` | 7       | 与模型对话的运行时：流式解析、工具调用、每轮出站字段                                 |
-| plugin-kernel | `packages/plugin-kernel` | 2       | 插件宿主内核                                                                         |
+| Domain        | Path                     | Modules | Summary                                                                                           |
+| ------------- | ------------------------ | ------- | ------------------------------------------------------------------------------------------------- |
+| desktop-app   | `apps/desktop`           | 145     | Electron 主进程（服务编排、插件宿主、审批读取、提示词装配）+ preload 桥 + Vue 3 界面              |
+| contracts     | `packages/contracts`     | 13      | 跨进程共享的 zod 契约与工具 / 档案 / 皮肤的表                                                     |
+| fs-store      | `packages/fs-store`      | 9       | 作品目录读写、变更历史、技能装载                                                                  |
+| agent-runtime | `packages/agent-runtime` | 7       | 与模型对话的运行时：流式解析、工具调用、每轮出站字段                                              |
+| plugin-kernel | `packages/plugin-kernel` | 2       | 插件宿主内核                                                                                      |
+| dsh-host      | `packages/dsh-host`      | 5       | 真 DeepSeek Harness 内核（官方 `boot()` 拉起应用自有 profile）+ 本机 OpenAI 网关，跑外部 DSH 插件 |
 
-模块数按 >100 LOC 的源码文件计（测试与生成产物不计入），2026-10-15 当场数得合计 176。
+模块数按 >100 LOC 的源码文件计（测试与生成产物不计入），2026-10-15 当场数得合计 176；`dsh-host` 为 2026-12-13 新增，数得 5。
 
 ### 约定俗成的根
 

@@ -1,0 +1,2816 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>墨宸 AI · 本地长篇小说写作桌面端</title>
+    <meta
+      name="description"
+      content="墨宸 AI 是 Windows 桌面端的长篇小说写作程序。正文、会话与修改记录保存在本地作品目录，模型走自填的 OpenAI 兼容接口。"
+    />
+    <meta name="theme-color" content="#f4efe3" />
+    <meta property="og:title" content="墨宸 AI · 本地长篇小说写作桌面端" />
+    <meta
+      property="og:description"
+      content="Windows 桌面写作程序：左栏作品，中栏对话，右栏正文。稿件留在本地，模型接口自己填。"
+    />
+    <meta property="og:image" content="./assets/workspace.png" />
+    <link rel="icon" href="./assets/icon.ico" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+    <style>
+      :root {
+        --paper: #f4efe3;
+        --paper-2: #faf7ef;
+        --paper-3: #efe8d8;
+        --ink: #17150f;
+        --body: #423e34;
+        --muted: #6f6a5c;
+        --faint: #8a8271;
+        --line: #e1d9c8;
+        --line-2: #cdc2aa;
+        --seal: #a63428;
+        --seal-deep: #7d2018;
+        --gold: #9a8455;
+        --serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
+        --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+        --mono: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+        --num: "Iowan Old Style", "Palatino Linotype", "Georgia", "Times New Roman", serif;
+        --max: 1180px;
+        --ease: cubic-bezier(0.22, 0.7, 0.3, 1);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 96px;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 15.5px/1.85 var(--sans);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow-x: hidden;
+      }
+
+      ::selection {
+        background: rgba(166, 52, 40, 0.18);
+        color: var(--seal-deep);
+      }
+
+      /* ——— 纸张与光 ——— */
+      .paper-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(760px 520px at 88% -8%, rgba(166, 52, 40, 0.1), transparent 68%),
+          radial-gradient(680px 620px at 4% 14%, rgba(154, 132, 85, 0.12), transparent 70%),
+          radial-gradient(900px 700px at 50% 108%, rgba(120, 105, 70, 0.1), transparent 72%);
+      }
+
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0.42;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+      }
+
+      .wrap {
+        width: min(var(--max), calc(100% - 72px));
+        margin: 0 auto;
+        position: relative;
+        z-index: 2;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--seal);
+        outline-offset: 3px;
+      }
+
+      .skip {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        background: var(--ink);
+        color: var(--paper);
+        padding: 10px 16px;
+        z-index: 99;
+      }
+
+      .skip:focus {
+        left: 16px;
+        top: 12px;
+      }
+
+      /* ——— 阅读进度 ——— */
+      .progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 2px;
+        width: 0%;
+        background: var(--seal);
+        z-index: 60;
+        transition: width 0.1s linear;
+      }
+
+      /* ——— 页头 ——— */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(244, 239, 227, 0.82);
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        border-bottom: 1px solid transparent;
+        transition:
+          border-color 0.3s var(--ease),
+          box-shadow 0.3s var(--ease),
+          background 0.3s var(--ease);
+      }
+
+      header.scrolled {
+        background: rgba(250, 247, 239, 0.92);
+        border-bottom-color: var(--line);
+        box-shadow: 0 10px 30px -24px rgba(23, 21, 15, 0.5);
+      }
+
+      .nav {
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        flex: none;
+      }
+
+      .seal {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        background: var(--seal);
+        color: #fff6e8;
+        font-family: var(--serif);
+        font-size: 19px;
+        font-weight: 700;
+        border-radius: 3px;
+        transform: rotate(-3deg);
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+          0 6px 14px -8px rgba(125, 32, 24, 0.9);
+        transition: transform 0.5s var(--ease);
+      }
+
+      .brand:hover .seal {
+        transform: rotate(3deg) scale(1.04);
+      }
+
+      .brand-txt {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.25;
+      }
+
+      .brand-txt b {
+        font-family: var(--serif);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+
+      .brand-txt span {
+        font-size: 10.5px;
+        color: var(--faint);
+        letter-spacing: 0.16em;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        margin-left: auto;
+        margin-right: 4px;
+      }
+
+      nav a {
+        position: relative;
+        font-size: 13.5px;
+        color: var(--muted);
+        text-decoration: none;
+        padding: 6px 0;
+        letter-spacing: 0.02em;
+        transition: color 0.25s var(--ease);
+      }
+
+      nav a::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 1px;
+        background: var(--ink);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.32s var(--ease);
+      }
+
+      nav a:hover,
+      nav a.active {
+        color: var(--ink);
+      }
+
+      nav a:hover::after,
+      nav a.active::after {
+        transform: scaleX(1);
+      }
+
+      nav a.active::after {
+        background: var(--seal);
+      }
+
+      .nav-dl {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        font-size: 13px;
+        color: var(--paper-2);
+        background: var(--ink);
+        text-decoration: none;
+        padding: 10px 18px;
+        border-radius: 999px;
+        letter-spacing: 0.04em;
+        transition:
+          background 0.3s var(--ease),
+          transform 0.3s var(--ease),
+          box-shadow 0.3s var(--ease);
+      }
+
+      .nav-dl svg {
+        transition: transform 0.3s var(--ease);
+      }
+
+      .nav-dl:hover {
+        background: var(--seal);
+        transform: translateY(-1px);
+        box-shadow: 0 10px 22px -14px rgba(125, 32, 24, 0.9);
+      }
+
+      .nav-dl:hover svg {
+        transform: translateY(2px);
+      }
+
+      /* ——— 首屏 ——— */
+      .hero {
+        padding: 88px 0 0;
+        position: relative;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+        gap: 72px;
+        align-items: start;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        letter-spacing: 0.24em;
+        color: var(--faint);
+        margin: 0 0 30px;
+        text-transform: uppercase;
+      }
+
+      .kicker i {
+        width: 6px;
+        height: 6px;
+        background: var(--seal);
+        border-radius: 50%;
+        display: inline-block;
+        box-shadow: 0 0 0 4px rgba(166, 52, 40, 0.12);
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-size: clamp(58px, 7.4vw, 92px);
+        text-wrap: balance;
+        line-height: 1.04;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        margin: 0 0 18px;
+      }
+
+      h1 .ai {
+        font-family: var(--num);
+        font-size: 0.58em;
+        letter-spacing: 0.06em;
+        font-weight: 400;
+        color: var(--seal);
+        vertical-align: 0.16em;
+        margin-left: 0.1em;
+      }
+
+      .tagline {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-family: var(--serif);
+        font-size: 21px;
+        color: var(--muted);
+        letter-spacing: 0.14em;
+        margin: 0 0 30px;
+      }
+
+      .tagline::before {
+        content: "";
+        width: 42px;
+        height: 1px;
+        background: var(--line-2);
+      }
+
+      .lead {
+        margin: 0 0 34px;
+        max-width: 32em;
+        color: var(--body);
+        font-size: 16px;
+        line-height: 2.05;
+      }
+
+      .lead em {
+        font-style: normal;
+        color: var(--ink);
+        box-shadow: inset 0 -0.5em rgba(166, 52, 40, 0.13);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px 26px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        background: var(--ink);
+        color: var(--paper-2);
+        padding: 15px 26px;
+        font-size: 14.5px;
+        text-decoration: none;
+        border-radius: 2px;
+        letter-spacing: 0.02em;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 0.3s var(--ease),
+          box-shadow 0.3s var(--ease),
+          background 0.3s var(--ease);
+      }
+
+      .btn small {
+        font-family: var(--num);
+        font-size: 12px;
+        opacity: 0.62;
+        letter-spacing: 0.04em;
+      }
+
+      .btn svg {
+        transition: transform 0.35s var(--ease);
+      }
+
+      .btn:hover {
+        background: var(--seal-deep);
+        transform: translateY(-2px);
+        box-shadow: 0 16px 34px -20px rgba(125, 32, 24, 0.95);
+      }
+
+      .btn:hover svg {
+        transform: translateX(4px);
+      }
+
+      .link {
+        font-size: 14px;
+        color: var(--muted);
+        text-decoration: none;
+        border-bottom: 1px solid var(--line-2);
+        padding-bottom: 3px;
+        transition:
+          color 0.25s var(--ease),
+          border-color 0.25s var(--ease);
+      }
+
+      .link:hover {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+      }
+
+      .micro {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin: 26px 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: 11.5px;
+        color: var(--faint);
+        letter-spacing: 0.06em;
+      }
+
+      .micro li {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .micro li::before {
+        content: "";
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: var(--line-2);
+      }
+
+      /* 规格卡 */
+      .spec-card {
+        position: relative;
+        background: linear-gradient(160deg, var(--paper-2), #f6f1e4);
+        border: 1px solid var(--line-2);
+        padding: 30px 30px 26px;
+        border-radius: 3px;
+        box-shadow:
+          0 26px 50px -34px rgba(23, 21, 15, 0.5),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+      }
+
+      .spec-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 1px solid var(--line);
+        background: rgba(250, 247, 239, 0.55);
+        z-index: -1;
+        transform: translate(12px, 14px) rotate(1.1deg);
+        transform-origin: top left;
+        border-radius: 3px;
+      }
+
+      .spec-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line-2);
+      }
+
+      .spec-head span {
+        font-size: 10px;
+        letter-spacing: 0.24em;
+        color: var(--faint);
+      }
+
+      .spec-head b {
+        font-family: var(--serif);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+      }
+
+      .spec-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 12.5px;
+      }
+
+      .spec-list li {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .spec-list li:last-child {
+        border-bottom: 0;
+      }
+
+      .spec-list span {
+        color: var(--faint);
+        white-space: nowrap;
+        letter-spacing: 0.04em;
+      }
+
+      .spec-list i {
+        flex: 1;
+        border-bottom: 1px dotted var(--line-2);
+        transform: translateY(-3px);
+      }
+
+      .spec-list b {
+        font-weight: 500;
+        color: var(--ink);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stamp {
+        position: absolute;
+        right: -16px;
+        bottom: -58px;
+        width: 70px;
+        height: 70px;
+        border: 2px solid rgba(166, 52, 40, 0.75);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        transform: rotate(-12deg);
+        color: rgba(166, 52, 40, 0.8);
+        font-family: var(--serif);
+        font-size: 11px;
+        line-height: 1.35;
+        letter-spacing: 0.1em;
+        text-align: center;
+        background: rgba(244, 239, 227, 0.6);
+        opacity: 0.9;
+        pointer-events: none;
+      }
+
+      .stamp::after {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        border: 1px solid rgba(166, 52, 40, 0.45);
+        border-radius: 50%;
+      }
+
+      /* 截图 */
+      .hero-plate {
+        margin: 74px 0 0;
+        position: relative;
+      }
+
+      .glow {
+        position: absolute;
+        inset: 8% 6% -6% 6%;
+        background: radial-gradient(60% 60% at 50% 40%, rgba(166, 52, 40, 0.16), transparent 70%);
+        filter: blur(30px);
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      .shot {
+        background: var(--paper-2);
+        border: 1px solid var(--line-2);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.8) inset,
+          0 46px 90px -48px rgba(23, 21, 15, 0.62),
+          0 10px 30px -26px rgba(23, 21, 15, 0.4);
+        transition:
+          transform 0.6s var(--ease),
+          box-shadow 0.6s var(--ease);
+      }
+
+      .hero-plate:hover .shot {
+        transform: translateY(-6px);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.8) inset,
+          0 60px 110px -52px rgba(23, 21, 15, 0.7),
+          0 14px 36px -26px rgba(23, 21, 15, 0.45);
+      }
+
+      .shot-bar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        background: linear-gradient(180deg, #fdfbf6, #f4eee0);
+      }
+
+      .dots {
+        display: flex;
+        gap: 6px;
+        flex: none;
+      }
+
+      .dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #d9cbb1;
+        box-shadow: inset 0 0 0 1px rgba(23, 21, 15, 0.08);
+      }
+
+      .dots i:nth-child(2) {
+        background: #cfbfa1;
+      }
+
+      .dots i:nth-child(3) {
+        background: #c4b496;
+      }
+
+      .shot-title {
+        flex: 1;
+        text-align: center;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--faint);
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .shot-tag {
+        flex: none;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        color: var(--faint);
+        border: 1px solid var(--line-2);
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      figcaption {
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        margin-top: 16px;
+        font-size: 11.5px;
+        color: var(--faint);
+        line-height: 1.7;
+      }
+
+      /* ——— 数据条 ——— */
+      .stats {
+        margin-top: 78px;
+        border-top: 1px solid var(--line-2);
+        border-bottom: 1px solid var(--line-2);
+        background: linear-gradient(180deg, rgba(250, 247, 239, 0.65), rgba(244, 239, 227, 0.2));
+      }
+
+      .stats-inner {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+      }
+
+      .stat {
+        padding: 30px 26px;
+        border-left: 1px solid var(--line);
+        transition: background 0.4s var(--ease);
+      }
+
+      .stat:first-child {
+        border-left: 0;
+        padding-left: 0;
+      }
+
+      .stat:hover {
+        background: rgba(255, 255, 255, 0.42);
+      }
+
+      .stat b {
+        display: block;
+        font-family: var(--num);
+        font-size: 40px;
+        font-weight: 500;
+        line-height: 1.1;
+        letter-spacing: 0.01em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat b small {
+        font-size: 0.42em;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-left: 3px;
+      }
+
+      .stat span {
+        display: block;
+        margin-top: 6px;
+        font-size: 11.5px;
+        color: var(--faint);
+        letter-spacing: 0.1em;
+      }
+
+      /* ——— 章节 ——— */
+      section {
+        padding: 104px 0;
+        border-top: 1px solid var(--line);
+        scroll-margin-top: 92px;
+      }
+
+      section:first-of-type {
+        border-top: 0;
+      }
+
+      .sec {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+        gap: 72px;
+        align-items: start;
+      }
+
+      .sec-label {
+        margin: 0;
+        position: sticky;
+        top: 118px;
+      }
+
+      .sec-index {
+        display: block;
+        font-family: var(--num);
+        font-size: 46px;
+        line-height: 0.9;
+        color: transparent;
+        -webkit-text-stroke: 1px var(--line-2);
+        letter-spacing: 0.01em;
+      }
+
+      .sec-label b {
+        display: block;
+        margin-top: 14px;
+        font-family: var(--serif);
+        font-size: 14px;
+        letter-spacing: 0.16em;
+        font-weight: 600;
+      }
+
+      .sec-label i {
+        display: block;
+        width: 26px;
+        height: 2px;
+        background: var(--seal);
+        margin-top: 14px;
+      }
+
+      h2 {
+        font-family: var(--serif);
+        font-size: clamp(27px, 2.8vw, 36px);
+        line-height: 1.42;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        margin: 0 0 24px;
+      }
+
+      h3 {
+        font-family: var(--serif);
+        font-size: 17px;
+        letter-spacing: 0.08em;
+        font-weight: 600;
+        margin: 44px 0 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      h3::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        background: var(--seal);
+        transform: rotate(45deg);
+      }
+
+      p {
+        margin: 0 0 15px;
+        max-width: 41em;
+        color: var(--body);
+        line-height: 2;
+      }
+
+      p:last-child {
+        margin-bottom: 0;
+      }
+
+      .note {
+        margin-top: 22px;
+        font-size: 12px;
+        color: var(--faint);
+        line-height: 1.9;
+        max-width: 48em;
+      }
+
+      .note code {
+        font-size: 11.5px;
+      }
+
+      /* 三栏示意 */
+      .wire {
+        display: grid;
+        grid-template-columns: 1fr 1.25fr 1.35fr;
+        gap: 1px;
+        margin: 32px 0 0;
+        background: var(--line);
+        border: 1px solid var(--line-2);
+        border-radius: 4px;
+        overflow: hidden;
+        max-width: 840px;
+      }
+
+      .wire > div {
+        background: var(--paper-2);
+        padding: 16px 16px 20px;
+        min-height: 168px;
+        position: relative;
+      }
+
+      .wire > div:hover {
+        background: #fffdf7;
+      }
+
+      .wire span {
+        display: block;
+        font-family: var(--serif);
+        font-size: 11.5px;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        margin-bottom: 14px;
+      }
+
+      .wire i {
+        display: block;
+        height: 6px;
+        background: var(--paper-3);
+        border-radius: 2px;
+        margin-bottom: 8px;
+      }
+
+      .wire i:nth-of-type(2n) {
+        width: 82%;
+      }
+
+      .wire i:nth-of-type(3n) {
+        width: 62%;
+      }
+
+      .wire i:last-child {
+        width: 44%;
+      }
+
+      .wire .tall i:nth-of-type(1) {
+        background: rgba(166, 52, 40, 0.16);
+        height: 8px;
+      }
+
+      /* 流程 */
+      ol.steps {
+        list-style: none;
+        margin: 30px 0 0;
+        padding: 0;
+        max-width: 800px;
+        border-top: 1px solid var(--line-2);
+      }
+
+      ol.steps li {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 20px;
+        padding: 22px 12px 22px 2px;
+        border-bottom: 1px solid var(--line);
+        transition:
+          background 0.35s var(--ease),
+          padding 0.35s var(--ease);
+      }
+
+      ol.steps li:hover {
+        background: rgba(250, 247, 239, 0.75);
+      }
+
+      ol.steps .n {
+        font-family: var(--num);
+        font-size: 22px;
+        line-height: 1.2;
+        color: var(--line-2);
+        transition: color 0.35s var(--ease);
+      }
+
+      ol.steps li:hover .n {
+        color: var(--seal);
+      }
+
+      ol.steps b {
+        display: block;
+        font-family: var(--serif);
+        font-size: 16.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        margin-bottom: 3px;
+      }
+
+      ol.steps span.txt {
+        display: block;
+        font-size: 13.5px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+
+      /* 档案卡 */
+      .profiles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 30px 0 0;
+        border: 1px solid var(--line-2);
+        border-radius: 4px;
+        overflow: hidden;
+        background: var(--line);
+        gap: 1px;
+      }
+
+      .profile {
+        background: var(--paper-2);
+        padding: 24px 22px 26px;
+        transition: background 0.35s var(--ease);
+        position: relative;
+      }
+
+      .profile:hover {
+        background: #fffdf8;
+      }
+
+      .profile::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 0;
+        height: 2px;
+        background: var(--seal);
+        transition: width 0.4s var(--ease);
+      }
+
+      .profile:hover::after {
+        width: 100%;
+      }
+
+      .profile b {
+        display: block;
+        font-family: var(--serif);
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        margin-bottom: 2px;
+      }
+
+      .profile em {
+        display: block;
+        font-style: normal;
+        font-size: 10.5px;
+        letter-spacing: 0.18em;
+        color: var(--seal);
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+
+      .profile span {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+
+      /* 界面区：双栏引言 + 通栏截图 */
+      .split-intro {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 44px;
+        align-items: start;
+      }
+
+      .shot-wide {
+        margin: 38px 0 0;
+      }
+
+      .shot-wide .shot img {
+        max-height: 620px;
+        object-fit: cover;
+        object-position: top center;
+      }
+
+      /* 表格 */
+      .table-wrap {
+        overflow-x: auto;
+        margin: 20px 0 0;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+      }
+
+      th {
+        text-align: left;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        color: var(--faint);
+        padding: 0 20px 12px 0;
+        border-bottom: 1px solid var(--ink);
+        white-space: nowrap;
+      }
+
+      td {
+        padding: 14px 20px 14px 0;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        line-height: 1.7;
+        vertical-align: top;
+      }
+
+      td:first-child {
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      tbody tr {
+        transition: background 0.3s var(--ease);
+      }
+
+      tbody tr:hover {
+        background: rgba(250, 247, 239, 0.85);
+      }
+
+      td.num {
+        color: var(--ink);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        color: var(--ink);
+        background: rgba(23, 21, 15, 0.055);
+        padding: 1.5px 6px;
+        border-radius: 3px;
+      }
+
+      /* 指标 */
+      dl.metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 56px;
+        margin: 28px 0 0;
+        max-width: 900px;
+      }
+
+      dl.metrics div {
+        padding: 18px 0;
+        border-top: 1px solid var(--line);
+        transition: border-color 0.3s var(--ease);
+      }
+
+      dl.metrics div:hover {
+        border-top-color: var(--seal);
+      }
+
+      dl.metrics div:last-child,
+      dl.metrics div:nth-last-child(2) {
+        border-bottom: 1px solid var(--line);
+      }
+
+      dt {
+        font-family: var(--serif);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        margin-bottom: 4px;
+      }
+
+      dd {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+
+      /* 界面区 */
+      .skins {
+        margin: 36px 0 0;
+        border-top: 1px solid var(--ink);
+      }
+
+      .skin-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        align-items: center;
+        padding: 12px 2px;
+        border-bottom: 1px solid var(--line);
+        font-size: 13.5px;
+        transition:
+          background 0.3s var(--ease),
+          padding 0.3s var(--ease);
+      }
+
+      .skin-row:hover {
+        background: rgba(250, 247, 239, 0.8);
+        padding-left: 10px;
+      }
+
+      .skin-row.head {
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        color: var(--faint);
+        padding: 0 2px 10px;
+      }
+
+      .skin-row > span:first-child {
+        font-family: var(--serif);
+        color: var(--ink);
+        letter-spacing: 0.08em;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .chip i {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 30%, #fffdf6, #ece1c9 62%, #d9cbae);
+        box-shadow:
+          inset 0 0 0 1px #c2b497,
+          0 1px 2px rgba(23, 21, 15, 0.1);
+      }
+
+      .chip.night i {
+        background: radial-gradient(circle at 34% 28%, #4a4436, #2c2820 60%, #17140e);
+        box-shadow:
+          inset 0 0 0 1px #57503f,
+          0 1px 2px rgba(23, 21, 15, 0.3);
+      }
+
+      /* 安装 */
+      .install {
+        margin: 30px 0 0;
+        background:
+          radial-gradient(680px 340px at 94% -12%, rgba(166, 52, 40, 0.42), transparent 72%),
+          radial-gradient(520px 420px at -6% 112%, rgba(154, 132, 85, 0.2), transparent 72%),
+          #17140e;
+        color: #eee7d6;
+        padding: 48px 48px 30px;
+        border-radius: 6px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+        gap: 44px 56px;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 44px 88px -52px rgba(23, 21, 15, 0.95);
+      }
+
+      .install::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.5;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23m)' opacity='0.045'/%3E%3C/svg%3E");
+      }
+
+      .install::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 3px;
+        height: 92px;
+        background: linear-gradient(180deg, var(--seal), rgba(166, 52, 40, 0));
+      }
+
+      .install > div,
+      .install > dl {
+        position: relative;
+        z-index: 1;
+      }
+
+      .install .tag {
+        font-size: 10px;
+        letter-spacing: 0.26em;
+        color: #9a9382;
+        margin: 0;
+      }
+
+      .install h3 {
+        font-family: var(--serif);
+        font-size: 30px;
+        font-weight: 600;
+        color: #f6efdf;
+        margin: 12px 0 6px;
+        display: block;
+      }
+
+      .install h3::before {
+        display: none;
+      }
+
+      .install .ver {
+        font-size: 12px;
+        color: #a9a294;
+        margin: 0 0 22px;
+        letter-spacing: 0.08em;
+      }
+
+      .install p {
+        color: #b0a897;
+        font-size: 13px;
+        line-height: 1.95;
+        max-width: 33em;
+      }
+
+      .install code {
+        color: #ded4be;
+        background: rgba(255, 255, 255, 0.09);
+      }
+
+      .btn-light {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        margin: 6px 0 22px;
+        background: #f3ecd9;
+        color: #17140e;
+        padding: 14px 24px;
+        font-size: 14px;
+        text-decoration: none;
+        border-radius: 2px;
+        transition:
+          transform 0.3s var(--ease),
+          background 0.3s var(--ease),
+          box-shadow 0.3s var(--ease);
+      }
+
+      .btn-light svg {
+        transition: transform 0.3s var(--ease);
+      }
+
+      .btn-light:hover {
+        background: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.9);
+      }
+
+      .btn-light:hover svg {
+        transform: translateY(2px);
+      }
+
+      dl.specs {
+        margin: 0;
+        font-size: 12.5px;
+      }
+
+      dl.specs div {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 20px;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      dl.specs div:first-child {
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      dl.specs dt {
+        margin: 0;
+        font-family: var(--sans);
+        font-weight: 400;
+        letter-spacing: 0.06em;
+        color: #8f8a7c;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+
+      dl.specs dd {
+        color: #ded6c4;
+        text-align: right;
+        font-size: 12.5px;
+        margin: 0;
+      }
+
+      .hash-block {
+        grid-column: 1 / -1;
+        margin-top: 2px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .hash-block > span {
+        flex: none;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        color: #8f8a7c;
+      }
+
+      .hash {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        line-height: 1.7;
+        word-break: break-all;
+        overflow-wrap: anywhere;
+        min-width: 0;
+        color: #cfc6b2;
+        flex: 1;
+        letter-spacing: 0.02em;
+      }
+
+      .copy {
+        flex: none;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: #cfc6b2;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 3px;
+        padding: 4px 8px;
+        cursor: pointer;
+        transition:
+          background 0.25s var(--ease),
+          border-color 0.25s var(--ease),
+          color 0.25s var(--ease);
+      }
+
+      .copy:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.4);
+        color: #fff;
+      }
+
+      /* 首次启动 */
+      ol.first-run {
+        list-style: none;
+        margin: 28px 0 0;
+        padding: 0;
+        max-width: 700px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      ol.first-run li {
+        display: flex;
+        gap: 14px;
+        background: var(--paper-2);
+        padding: 18px 18px 20px;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+
+      ol.first-run li b {
+        font-family: var(--num);
+        color: var(--seal);
+        font-weight: 400;
+        font-size: 18px;
+        line-height: 1.3;
+      }
+
+      /* 版本记录 */
+      .changelog {
+        margin: 44px 0 0;
+        max-width: 760px;
+        border-top: 1px solid var(--line-2);
+      }
+
+      .log {
+        display: grid;
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 24px;
+        padding: 16px 2px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .log b {
+        font-family: var(--num);
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--ink);
+        letter-spacing: 0.02em;
+        padding-top: 1px;
+      }
+
+      .log b span {
+        display: block;
+        font-family: var(--sans);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        color: var(--faint);
+        margin-top: 2px;
+      }
+
+      .log p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted);
+        line-height: 1.85;
+        text-wrap: pretty;
+      }
+
+      .changelog.is-collapsed .log:nth-child(n + 3) {
+        display: none;
+      }
+
+      .more {
+        display: inline-block;
+        margin-top: 20px;
+        padding: 9px 20px;
+        font-family: var(--sans);
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+        background: transparent;
+        border: 1px solid var(--line-2);
+        border-radius: 999px;
+        cursor: pointer;
+        transition:
+          color 0.25s var(--ease),
+          border-color 0.25s var(--ease),
+          background 0.25s var(--ease);
+      }
+
+      .more:hover {
+        color: var(--ink);
+        border-color: var(--ink);
+        background: rgba(255, 255, 255, 0.4);
+      }
+
+      /* 限制 */
+      ul.limits {
+        margin: 20px 0 0;
+        padding: 0;
+        list-style: none;
+        max-width: 800px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 40px;
+      }
+
+      ul.limits li {
+        position: relative;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.85;
+        padding: 12px 0 12px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      ul.limits li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 20px;
+        width: 4px;
+        height: 4px;
+        background: var(--line-2);
+        transform: rotate(45deg);
+      }
+
+      /* ——— 页脚 ——— */
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 54px 0 64px;
+        background: linear-gradient(180deg, rgba(250, 247, 239, 0.3), rgba(239, 232, 216, 0.55));
+      }
+
+      .foot {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr) auto;
+        gap: 56px;
+        align-items: start;
+        font-size: 12px;
+        color: var(--faint);
+        line-height: 1.9;
+      }
+
+      .foot-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--serif);
+        font-size: 13px;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+      }
+
+      .foot-brand .seal {
+        width: 26px;
+        height: 26px;
+        font-size: 14px;
+      }
+
+      .foot-note {
+        max-width: 48em;
+      }
+
+      .to-top {
+        font-size: 11.5px;
+        color: var(--muted);
+        text-decoration: none;
+        border-bottom: 1px solid var(--line-2);
+        padding-bottom: 2px;
+        white-space: nowrap;
+      }
+
+      .to-top:hover {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+      }
+
+      /* ——— 入场动效 ——— */
+      .js .reveal {
+        opacity: 0;
+        transform: translateY(18px);
+        transition:
+          opacity 0.9s var(--ease),
+          transform 0.9s var(--ease);
+        will-change: opacity, transform;
+      }
+
+      .js .reveal.in {
+        opacity: 1;
+        transform: none;
+      }
+
+      .js .reveal.d1 {
+        transition-delay: 0.08s;
+      }
+
+      .js .reveal.d2 {
+        transition-delay: 0.16s;
+      }
+
+      .js .reveal.d3 {
+        transition-delay: 0.24s;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          transition-duration: 0.001ms !important;
+        }
+
+        .js .reveal {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* ——— 响应式 ——— */
+      @media (max-width: 1080px) {
+        .hero-grid {
+          gap: 48px;
+        }
+
+        .spec-card {
+          padding: 26px 24px 22px;
+        }
+
+        .sec {
+          grid-template-columns: 160px minmax(0, 1fr);
+          gap: 48px;
+        }
+
+        .foot {
+          grid-template-columns: 160px minmax(0, 1fr);
+          gap: 40px;
+        }
+
+        .to-top {
+          grid-column: 2;
+        }
+      }
+
+      @media (max-width: 920px) {
+        .wrap {
+          width: min(var(--max), calc(100% - 48px));
+        }
+
+        nav {
+          display: none;
+        }
+
+        .hero {
+          padding-top: 62px;
+        }
+
+        .hero-grid {
+          grid-template-columns: 1fr;
+          gap: 40px;
+        }
+
+        .spec-card {
+          max-width: 560px;
+        }
+
+        .stamp {
+          right: 8px;
+          bottom: -22px;
+        }
+
+        .hero-plate {
+          margin-top: 46px;
+        }
+
+        .sec {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+
+        .sec-label {
+          position: static;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+        }
+
+        .sec-index {
+          font-size: 30px;
+          -webkit-text-stroke: 1px var(--line-2);
+        }
+
+        .sec-label b {
+          margin: 0;
+          font-size: 13px;
+        }
+
+        .sec-label i {
+          display: none;
+        }
+
+        section {
+          padding: 72px 0;
+        }
+
+        .stats-inner {
+          grid-template-columns: repeat(3, 1fr);
+        }
+
+        .stat:nth-child(4) {
+          border-left: 0;
+          padding-left: 0;
+        }
+
+        .stat:nth-child(n + 4) {
+          border-top: 1px solid var(--line);
+        }
+
+        .stat:nth-child(3) {
+          border-right: 1px solid var(--line);
+        }
+
+        .install {
+          grid-template-columns: 1fr;
+          gap: 36px;
+          padding: 36px 32px;
+        }
+
+        .split-intro {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+
+        dl.metrics {
+          grid-template-columns: 1fr;
+        }
+
+        dl.metrics div:last-child {
+          border-bottom: 0;
+        }
+
+        .profiles {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        ol.first-run {
+          grid-template-columns: 1fr;
+        }
+
+        ul.limits {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .wrap {
+          width: calc(100% - 36px);
+        }
+
+        .nav {
+          height: 66px;
+        }
+
+        .brand-txt span {
+          display: none;
+        }
+
+        h1 {
+          font-size: clamp(48px, 15vw, 64px);
+        }
+
+        .tagline {
+          font-size: 16px;
+          letter-spacing: 0.1em;
+          gap: 10px;
+        }
+
+        .tagline::before {
+          width: 24px;
+        }
+
+        .lead {
+          font-size: 15px;
+        }
+
+        .btn {
+          width: 100%;
+          justify-content: space-between;
+          padding: 14px 20px;
+        }
+
+        .actions {
+          gap: 14px;
+        }
+
+        .hero-plate {
+          margin-top: 38px;
+        }
+
+        .shot-tag {
+          display: none;
+        }
+
+        figcaption {
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .stats-inner {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .stat {
+          padding-left: 18px;
+          border-left: 1px solid var(--line);
+        }
+
+        .stat:nth-child(odd) {
+          border-left: 0;
+          padding-left: 0;
+        }
+
+        .stat:nth-child(3) {
+          border-right: 0;
+        }
+
+        .stat:nth-child(n + 3) {
+          border-top: 1px solid var(--line);
+        }
+
+        .stat b {
+          font-size: 32px;
+        }
+
+        .stamp {
+          right: -4px;
+          bottom: -86px;
+          width: 62px;
+          height: 62px;
+          font-size: 10px;
+        }
+
+        .profiles {
+          grid-template-columns: 1fr;
+        }
+
+        .wire {
+          grid-template-columns: 1fr;
+          max-width: 100%;
+        }
+
+        .wire > div {
+          min-height: 0;
+        }
+
+        .install {
+          padding: 28px 22px;
+          border-radius: 4px;
+        }
+
+        .install h3 {
+          font-size: 24px;
+        }
+
+        .skin-row {
+          grid-template-columns: 0.9fr 1fr 1fr;
+          font-size: 12.5px;
+        }
+
+        .log {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+
+        .log b span {
+          display: inline;
+          margin: 0 0 0 8px;
+        }
+
+        .hash-block {
+          display: block;
+        }
+
+        .hash {
+          display: block;
+          margin: 8px 0 10px;
+        }
+
+        footer {
+          padding: 40px 0 48px;
+        }
+
+        .foot {
+          grid-template-columns: 1fr;
+          gap: 22px;
+        }
+
+        .to-top {
+          grid-column: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="paper-bg" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="progress" id="progress" aria-hidden="true"></div>
+    <a class="skip" href="#main">跳到正文</a>
+
+    <header id="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="#top" aria-label="墨宸 AI 首页">
+          <span class="seal" aria-hidden="true">墨</span>
+          <span class="brand-txt">
+            <b>墨宸 AI</b>
+            <span>本地长篇小说写作桌面端</span>
+          </span>
+        </a>
+        <nav aria-label="页面导航">
+          <a href="#workspace">工作台</a>
+          <a href="#flow">写作流程</a>
+          <a href="#profiles">档案与工具</a>
+          <a href="#checkup">体检</a>
+          <a href="#skins">界面</a>
+          <a href="#install">安装</a>
+        </nav>
+        <a class="nav-dl" href="#install">
+          下载 0.1.29
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <div id="top"></div>
+
+      <div class="hero">
+        <div class="wrap">
+          <div class="hero-grid">
+            <div class="reveal in">
+              <p class="kicker"><i aria-hidden="true"></i>Windows 桌面端 · 版本 0.1.29</p>
+              <h1>墨宸<span class="ai">AI</span></h1>
+              <p class="tagline">本地长篇小说写作桌面端</p>
+              <p class="lead">
+                一个跑在 Windows
+                上的写作程序。正文、会话和修改记录都存在你指定的作品目录里，模型走你填的 OpenAI
+                兼容接口。<em>软件没有账号，也不提供云端同步。</em>
+              </p>
+              <div class="actions">
+                <a class="btn" href="./downloads/MoChenAI-Setup-0.1.29.exe" download>
+                  下载安装包
+                  <small>97.1 MB</small>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </a>
+                <a class="link" href="#install">安装与系统要求</a>
+              </div>
+              <ul class="micro">
+                <li>Windows 10 / 11 · x64</li>
+                <li>按用户安装，可选目录</li>
+                <li>无需管理员权限</li>
+              </ul>
+            </div>
+
+            <aside class="spec-card reveal d1" aria-label="规格说明">
+              <div class="spec-head">
+                <span>SPECIFICATION</span>
+                <b>规格说明</b>
+              </div>
+              <ul class="spec-list">
+                <li><span>版本</span><i></i><b>0.1.29</b></li>
+                <li><span>平台</span><i></i><b>Windows 10 / 11</b></li>
+                <li><span>架构</span><i></i><b>x64</b></li>
+                <li><span>数据位置</span><i></i><b>自选作品目录</b></li>
+                <li><span>安装方式</span><i></i><b>按用户安装</b></li>
+                <li><span>安装包</span><i></i><b>97.1 MB</b></li>
+              </ul>
+              <div class="stamp" aria-hidden="true">本地<br />稿</div>
+            </aside>
+          </div>
+
+          <figure class="hero-plate reveal d2">
+            <span class="glow" aria-hidden="true"></span>
+            <div class="shot">
+              <div class="shot-bar">
+                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="shot-title">墨宸 AI — 工作台</span>
+                <span class="shot-tag">实机截图</span>
+              </div>
+              <img
+                src="./assets/workspace.png"
+                width="2880"
+                height="1800"
+                alt="墨宸 AI 工作台：左侧是工作项、作品与章节，中间是对话，右侧是正在编辑的章节正文"
+              />
+            </div>
+            <figcaption>
+              <span>工作台。左栏作品与章节，中栏对话，右栏正文。</span>
+              <span>实机截图 · 2026-12-12</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="stats">
+          <div class="wrap stats-inner reveal">
+            <div class="stat"><b>6</b><span>写作档案</span></div>
+            <div class="stat"><b>6</b><span>枚工具</span></div>
+            <div class="stat"><b>16</b><span>套皮肤</span></div>
+            <div class="stat"><b>0</b><span>账号与云同步</span></div>
+            <div class="stat">
+              <b>97.1<small>MB</small></b
+              ><span>安装包</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="workspace">
+        <div class="wrap sec">
+          <p class="sec-label"><span class="sec-index">01</span><b>工作台</b><i></i></p>
+          <div class="reveal">
+            <h2>左栏作品，中栏对话，右栏正文。</h2>
+            <p>
+              左栏放作品与章节，可以按卷收起。中栏是对话，输入框上方能挂作品、文稿与设定。右栏是正文编辑器，
+              没有打开文稿时留空，不会显示上一章的内容。
+            </p>
+            <p>
+              上下文占用、伏笔、水词、审稿评分与修改历史各占一块面板，读的是同一份现场状态。改稿走提案：
+              模型说明改哪一段、怎么改，你逐条接受或拒绝，确认之后才写盘，写盘前自动留一份备份。
+            </p>
+            <p>
+              模型分六个档案：墨宸 ·
+              世界、总编、角色、主笔、续写、审稿。一个档案绑一条连接和一个模型，
+              切换档案就是切换这条连接与这个模型。切换失败会把原因写在界面上，不会静默换一个模型继续。
+            </p>
+
+            <div class="wire" aria-hidden="true">
+              <div>
+                <span>左栏 · 作品</span>
+                <i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="tall">
+                <span>中栏 · 对话</span>
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div>
+                <span>右栏 · 正文</span>
+                <i></i><i></i><i></i><i></i><i></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="flow">
+        <div class="wrap sec">
+          <p class="sec-label"><span class="sec-index">02</span><b>写作流程</b><i></i></p>
+          <div class="reveal">
+            <h2>从开书到交稿。</h2>
+            <ol class="steps">
+              <li>
+                <span class="n">01</span>
+                <div>
+                  <b>开书</b>
+                  <span class="txt"
+                    >定题材、体量与主冲突，指定一个作品目录。会话与备份写在目录下的 .mochen/
+                    里。</span
+                  >
+                </div>
+              </li>
+              <li>
+                <span class="n">02</span>
+                <div>
+                  <b>大纲与章纲</b>
+                  <span class="txt">先写卷级大纲，再拆到章。每一章要发生什么，写在章纲里。</span>
+                </div>
+              </li>
+              <li>
+                <span class="n">03</span>
+                <div>
+                  <b>起草</b>
+                  <span class="txt"
+                    >按章纲让主笔出稿。章纲没填全的地方会单独标出来，不让模型自己补设定。</span
+                  >
+                </div>
+              </li>
+              <li>
+                <span class="n">04</span>
+                <div>
+                  <b>审稿</b>
+                  <span class="txt">审稿档案读章节并给意见，只读不改。评分与意见按章记录。</span>
+                </div>
+              </li>
+              <li>
+                <span class="n">05</span>
+                <div>
+                  <b>修订</b>
+                  <span class="txt"
+                    >改稿以提案形式给出。接受后同步到正文与改稿历史，可以整条撤回。</span
+                  >
+                </div>
+              </li>
+              <li>
+                <span class="n">06</span>
+                <div>
+                  <b>体检</b>
+                  <span class="txt"
+                    >每章量一遍段落突发度、模糊词密度、锚点密度、水词、伏笔闭环与审稿评分。</span
+                  >
+                </div>
+              </li>
+              <li>
+                <span class="n">07</span>
+                <div>
+                  <b>交稿</b>
+                  <span class="txt"
+                    >体检清单过一遍。有结果但定位不到原文的项会如实标出，不会编造行号。</span
+                  >
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="profiles">
+        <div class="wrap sec">
+          <p class="sec-label"><span class="sec-index">03</span><b>档案与工具</b><i></i></p>
+          <div class="reveal">
+            <h2>六个档案，六枚工具。</h2>
+
+            <div class="profiles">
+              <div class="profile">
+                <b>墨宸 · 世界</b><em>World</em
+                ><span>地理、势力、时间线。后面所有章节都从这里取口径。</span>
+              </div>
+              <div class="profile">
+                <b>总编</b><em>Editorial</em><span>卷级大纲、章节配比、主线与支线的取舍。</span>
+              </div>
+              <div class="profile">
+                <b>角色</b><em>Cast</em><span>动机、关系与弧光是否前后一致。</span>
+              </div>
+              <div class="profile">
+                <b>主笔</b><em>Writer</em><span>按章纲起草，改稿出提案。</span>
+              </div>
+              <div class="profile">
+                <b>续写</b><em>Continue</em><span>吃过前文语境再往下写，避免口吻漂移。</span>
+              </div>
+              <div class="profile"><b>审稿</b><em>Review</em><span>只给意见，不动正文。</span></div>
+            </div>
+
+            <h3>工具与权限</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>工具</th>
+                    <th>作用</th>
+                    <th>权限</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>read_doc</code></td>
+                    <td>读当前文稿或指定章节，按行号返回。</td>
+                    <td class="num">只读</td>
+                  </tr>
+                  <tr>
+                    <td><code>list_docs</code></td>
+                    <td>列出卷与章，带字数与修改时间。</td>
+                    <td class="num">只读</td>
+                  </tr>
+                  <tr>
+                    <td><code>search_docs</code></td>
+                    <td>跨章搜索人名、地名与伏笔关键词。</td>
+                    <td class="num">只读</td>
+                  </tr>
+                  <tr>
+                    <td><code>propose_patch</code></td>
+                    <td>生成改稿提案，逐条等你确认。</td>
+                    <td class="num">需审批</td>
+                  </tr>
+                  <tr>
+                    <td><code>write_doc</code></td>
+                    <td>把通过的提案或新稿写进正文，写盘前留备份。</td>
+                    <td class="num">需审批</td>
+                  </tr>
+                  <tr>
+                    <td><code>web_search</code></td>
+                    <td>查资料、核设定，只读不回写。</td>
+                    <td class="num">需联网开关</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">
+              「联网」开关管的是 <code>web_search</code> 这一枚工具出不出站：关闭时递 5
+              枚工具，打开时递 6 枚，界面上的工具清单同步变化。写盘只发生在你确认之后。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="checkup">
+        <div class="wrap sec">
+          <p class="sec-label"><span class="sec-index">04</span><b>体检</b><i></i></p>
+          <div class="reveal">
+            <h2>每章一张读数表。</h2>
+            <p>
+              检查结果按章记录，换章时整张表重算，不沿用上一章的数字。下面的指标由本地规则计算，
+              模型不参与打分，也不会自动改稿。
+            </p>
+
+            <dl class="metrics">
+              <div>
+                <dt>段落突发度</dt>
+                <dd>句长与段长的起伏。长时间均匀，通常意味着节奏平。</dd>
+              </div>
+              <div>
+                <dt>模糊词密度</dt>
+                <dd>「一些」「某种」「大概」这类词的占比。越高，画面越虚。</dd>
+              </div>
+              <div>
+                <dt>锚点密度</dt>
+                <dd>具体人名、地名、物件的落点，用来衡量场景是否站得住。</dd>
+              </div>
+              <div>
+                <dt>水词密度</dt>
+                <dd>可删的虚词与套话占比。这一项只提示，不自动改。</dd>
+              </div>
+              <div>
+                <dt>伏笔闭环</dt>
+                <dd>已埋伏笔中，能在本章之后回收的比例。</dd>
+              </div>
+              <div>
+                <dt>审稿评分</dt>
+                <dd>审稿档案按章给出的分数，附带逐条意见。</dd>
+              </div>
+            </dl>
+            <p class="note">
+              阈值来自真人语料校准，校准结论与语料说明在仓库的 packages/contracts 下，可以照着复算。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="skins">
+        <div class="wrap sec">
+          <p class="sec-label"><span class="sec-index">05</span><b>界面</b><i></i></p>
+          <div class="reveal">
+            <h2>十六套皮肤，八组昼夜。</h2>
+            <div class="split-intro">
+              <p>
+                每个系列各出昼、夜两版，背景、玻璃、表面、图案四层各不相同，窗角挂件随皮肤换。
+                液态玻璃是独立的一层，可以在设置里关掉；正文阅读区不做玻璃化，长文优先保证对比度。
+              </p>
+              <p>
+                界面字体、正文字体、字号与密度都在「外观」里改。显示模式跟随系统，也可以固定浅色或深色。
+              </p>
+            </div>
+
+            <figure class="shot-wide">
+              <div class="shot">
+                <div class="shot-bar">
+                  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot-title">设置 — 外观</span>
+                  <span class="shot-tag">实机截图</span>
+                </div>
+                <img
+                  src="./assets/appearance.png"
+                  width="2880"
+                  height="1800"
+                  alt="墨宸 AI 的外观设置：显示模式、主题皮肤、字体、字号、界面密度与液态玻璃开关"
+                />
+              </div>
+              <figcaption>
+                <span>外观设置。主题皮肤、字体、字号与界面密度在同一页改。</span>
+                <span>实机截图 · 2026-12-12</span>
+              </figcaption>
+            </figure>
+
+            <div class="skins">
+              <div class="skin-row head"><span>系列</span><span>昼</span><span>夜</span></div>
+              <div class="skin-row">
+                <span>绯青</span><span class="chip"><i></i>昼影</span
+                ><span class="chip night"><i></i>夜影</span>
+              </div>
+              <div class="skin-row">
+                <span>青瓷</span><span class="chip"><i></i>昼镜</span
+                ><span class="chip night"><i></i>夜镜</span>
+              </div>
+              <div class="skin-row">
+                <span>晴窗</span><span class="chip"><i></i>昼颜</span
+                ><span class="chip night"><i></i>夜颜</span>
+              </div>
+              <div class="skin-row">
+                <span>暖砂</span><span class="chip"><i></i>昼颜</span
+                ><span class="chip night"><i></i>夜阑</span>
+              </div>
+              <div class="skin-row">
+                <span>萤川</span><span class="chip"><i></i>昼草</span
+                ><span class="chip night"><i></i>夜萤</span>
+              </div>
+              <div class="skin-row">
+                <span>朱径</span><span class="chip"><i></i>昼鸟</span
+                ><span class="chip night"><i></i>夜灯</span>
+              </div>
+              <div class="skin-row">
+                <span>幽谷</span><span class="chip"><i></i>昼光</span
+                ><span class="chip night"><i></i>夜岚</span>
+              </div>
+              <div class="skin-row">
+                <span>樱站</span><span class="chip"><i></i>昼樱</span
+                ><span class="chip night"><i></i>夜樱</span>
+              </div>
+            </div>
+            <p class="note">
+              皮肤画面是第三方插画，软件内仅供本地自用；对外再分发前需要换成有授权的素材。
+              每张画的作者与出处列在仓库的 docs/ATTRIBUTION.md。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="install">
+        <div class="wrap sec">
+          <p class="sec-label"><span class="sec-index">06</span><b>安装</b><i></i></p>
+          <div class="reveal">
+            <h2>下载与安装。</h2>
+
+            <div class="install">
+              <div>
+                <p class="tag">DOWNLOAD</p>
+                <h3>墨宸 AI 0.1.29</h3>
+                <p class="ver">WINDOWS 10 / 11 · X64</p>
+                <a class="btn-light" href="./downloads/MoChenAI-Setup-0.1.29.exe" download>
+                  下载 MoChenAI-Setup-0.1.29.exe
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </a>
+                <p>
+                  NSIS
+                  安装程序，按当前用户安装，不需要管理员权限，可以改安装目录。装完会建桌面与开始菜单快捷方式。
+                </p>
+                <p>当前版本没有代码签名证书，Windows 可能提示「未知发布者」。</p>
+                <p>
+                  程序会自己检查更新：启动时比对同目录的
+                  <code>latest.yml</code>，发现新版本就在「设置 →
+                  关于」里把那颗按钮改成「下载并安装」。书稿与设置都留在原处。
+                </p>
+              </div>
+
+              <dl class="specs">
+                <div>
+                  <dt>版本</dt>
+                  <dd>0.1.29</dd>
+                </div>
+                <div>
+                  <dt>平台</dt>
+                  <dd>Windows 10 / 11</dd>
+                </div>
+                <div>
+                  <dt>架构</dt>
+                  <dd>x64</dd>
+                </div>
+                <div>
+                  <dt>文件名</dt>
+                  <dd>MoChenAI-Setup-0.1.29.exe</dd>
+                </div>
+                <div>
+                  <dt>大小</dt>
+                  <dd>97.1 MB</dd>
+                </div>
+                <div>
+                  <dt>安装方式</dt>
+                  <dd>按用户安装，可选目录</dd>
+                </div>
+                <div>
+                  <dt>安装程序</dt>
+                  <dd>NSIS · 无需管理员</dd>
+                </div>
+              </dl>
+
+              <div class="hash-block">
+                <span>SHA-256</span>
+                <span class="hash" id="sha"
+                  >A2E6AB3C59F79A66C045E861AAD1FBF4F73C431C1354681277FD20828AAA9B9D</span
+                >
+                <button class="copy" type="button" data-copy="sha" aria-label="复制 SHA-256">
+                  复制
+                </button>
+              </div>
+            </div>
+
+            <h3>第一次启动</h3>
+            <ol class="first-run">
+              <li>
+                <b>1</b><span>首次启动时指定一个作品目录；会话与备份写在它的 .mochen/ 下。</span>
+              </li>
+              <li><b>2</b><span>在设置里添加模型连接，填地址、密钥与模型名。</span></li>
+              <li><b>3</b><span>回到工作台开书，或者打开已有的作品继续写。</span></li>
+            </ol>
+
+            <h3>版本记录</h3>
+            <div class="changelog">
+              <div class="log">
+                <b>0.1.29<span>最新</span></b>
+                <p>
+                  <b>朱雀检测开在软件里</b>：左栏「扩展」下多了一条「AI
+                  味检测」，点一下就在应用内打开腾讯朱雀的 AI
+                  文本检测页（文本与图片/视频两档，要登录就照常扫码），测完关掉窗口就回到稿子上，不用再切浏览器。那扇窗是独立开的，不带
+                  preload、不开 node
+                  权限，远程页面碰不到本软件的接口；站外链接交给系统浏览器，不会把它变成第二个浏览器。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.28</b>
+                <p>
+                  <b>技能库收干净了</b>：本仓自己写的 10
+                  条技能（拆书、开篇留存、对白、章尾、连续性、时间线、人称、六维评分、平台红线、查资料）已从内置清单里删掉，市场现在
+                  21 条，全部是改编自公开上游仓库的那一批。想要「成熟好用」的那类技能，去 SkillHub
+                  挑现成的装进来就行——技能页的「导入技能包」本来就收整包（含
+                  <code>references/</code>），装完即出现在技能库、可挂进对话。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.27</b>
+                <p>
+                  <b>素材库能上传文件了</b
+                  >：面板底下多了两颗钮，「上传文件…」可以一次多选，「上传文件夹…」把整个资料目录递归收进来（跳过点目录与
+                  <code>node_modules</code>）。txt / md / docx 直接解成正文落进
+                  <code>materials/</code>，docx 是从压缩包里把 Word
+                  正文抽出来；PDF、图片、压缩包这类读不出字的，原件收进
+                  <code>materials/attachments/</code
+                  >，另写一张说明卡写明路径与「里面的字模型读不到」——收得住、说得清，不假装解析过。撞名自动加序号、不覆盖已有素材；没收下的逐条列名字与原因。选文件框由主进程弹，界面这一层连一个路径都递不进来；点完文件面板会自己回位，回执（收了几篇、哪几个没收下）就摆在那儿。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.26</b>
+                <p>
+                  老用户重启不再被首启引导拦住。以前这句<b>「准备开始你的第一本书吧」</b>只看本地那份引导记录，可左栏明明已经开着上次的作品——现在只要启动时接回了书，引导就自动退场；左栏「?」仍能随时把它叫回来（它只关这一次，不替你宣布「已学完」）。顺带补上启动会话恢复这条路的第一批用例，此前一条都没有。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.25</b>
+                <p>
+                  修一处可达性：左栏<b>「扩展」组的开合状态</b>原先住在组件内部，切页或重渲染后自己收起，读起来像「点了没反应」。现在开合搬进左栏的状态里，展开后切到技能库再回来仍是展开的；滚动区底部也留出了余量，最后一个子项滚到底不会被裁掉小半行。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.24</b>
+                <p>
+                  没有新功能：IPC 契约、主进程参数守卫、preload
+                  通道测试这三份都顶到了单文件行数上限，这一版把它们按领域拆开（技能 /
+                  插件各自成文件，参数形状表独立一份）。接口名、通道名、断言一条没改。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.23</b>
+                <p>
+                  <b>可以按版本恢复了</b
+                  >：以前「恢复上一版」只认刚刚那一次覆盖，想回到更早的一版只能自己开目录手动拷。现在覆盖过之后多一颗<b>「查看留档版本」</b>，列出每个技能的每一份留档（时间
+                  ·
+                  文件数），点哪一版就回到哪一版；当前这版照样先留档，不会丢。清单由主进程自己枚举，界面说不出一个盘上不存在的目标。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.22</b>
+                <p>
+                  同名撞上时，「展开详情」那一行以前写的是压缩包名（《pack》 ·
+                  已有一份同名技能），而回执说的是技能名
+                  <code>novel-assistant-pro</code
+                  >，看着像两个东西。现在详情也写<b>技能名</b>——同名是唯一「失败但知道落点叫什么」的一档。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.21</b>
+                <p>
+                  没有新功能：把导入服务里「名字与判据」那一段纯函数拆成了独立文件（导入服务原先顶到
+                  800 行上限），导入的行为、文案、顺序一个字没改。拆完腾出 137
+                  行，后面才加得进东西。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.20</b>
+                <p>
+                  修两处：恢复上一版成功之后，「恢复」那颗钮会立刻收起（之前留在屏上，点了才告诉你已经没有可恢复的对象）；同时<b>「打开留档目录」不会再被一起弄丢</b>——恢复之后
+                  <code>.backup</code> 里那几份还在，用户下一步多半就是想去看看。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.19</b>
+                <p>
+                  恢复上一版之后再点一颗已经作废的钮，会得到一句「这一次会话里还没有覆盖过」——这一版先把那颗钮在恢复成功后收起来。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.18</b>
+                <p>
+                  <b>覆盖之后能反悔了</b>：以前旧的那版被挪进
+                  <code>.backup</code>
+                  就再也拿不回来（目录名带时间戳，手动拷回去还得改名）。现在覆盖过的导入会多一颗<b>「恢复上一版」</b>，一点就把覆盖前那一版换回原位，回执说清「回到了哪个时间点、覆盖后的那份留在哪」——想再换回去也照做。恢复前当前这一版同样会先留档，不会凭空消失；这条记忆只在本次会话有效，重启后请用「打开留档目录」自己挑一版。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.17</b>
+                <p>
+                  回执里那句「这份技能的说明里点到的这几个文件没写进来…（等 9 个）」以前查不到是哪 9
+                  个——它算完全量就丢掉了。现在「展开详情」里每份多一行<b>「说明里点到但没写进来」</b>，列出全部名字（最多
+                  8 个，其余写等 N 个），名字同样可点即复制。回执本身仍只点 3 个：它不是文件清单。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.16</b>
+                <p>
+                  这一版没有新功能，是把技能页那块「导入结果」拆成了独立组件：页面原先顶到单文件行数上限，再往里加东西就得先删注释。拆完之后详情、打开留档目录、覆盖重导照旧，按钮与文案一个字没改——只是这一页终于能继续长了。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.15</b>
+                <p>
+                  留档不再无限堆：<b>同一个技能最多留 3 份</b
+                  >，再覆盖时自动删最旧的，回执会说「已清掉更早的 N
+                  份」（名字带短横线的技能各留各的，不会误删）。覆盖过的导入会多一颗<b>「打开留档目录」</b>，一点就打开
+                  <code>.backup</code
+                  >（目录还没有就先建个空的，避免点了没反应）。详情里「丢掉的」那些文件名现在是<b>可点的</b>：点一下复制它，钮上短暂显示「已复制」；系统不让复制时会明说，并让你照着抄。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.14</b>
+                <p>
+                  详情那一行的名字改用<b>技能自己的名字</b>，不再写压缩包名。真机里你手里的包叫
+                  <code>pack.zip</code>、装进来的技能叫
+                  <code>novel-assistant-pro</code>，详情却写「《pack》 · 新增 0
+                  个…」，看着像两样东西。没装成的那份仍显示压缩包名——那时没有技能名可写。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.13</b>
+                <p>
+                  <b>「丢了哪些文件」终于查得到了</b>：以前单份导入只留下一句「丢了 20
+                  个非文本文件」，点开无处可查。现在只要这一批里有丢弃或失败，回执下面就有「展开详情」——每份一行「写进去
+                  N 个 / 丢了 M 个」，下一行列出被丢掉的文件名（最多 8 个，其余写「等 N
+                  个」），覆盖导入时则显示「新增 / 改写 / 删除」。一份干净的包不会多挂一颗钮。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.12</b>
+                <p>
+                  <b>同名技能可以直接覆盖更新了</b
+                  >：再导一次同名包被拒时，回执上会给一颗「覆盖同名技能」，点了就用新包替换，并说清这次<b>新增几个文件、改写几个、删掉几个</b>；旧目录不会凭空消失——它会先被挪到技能目录下的
+                  <code>.backup/&lt;名字&gt;-&lt;时间&gt;/</code
+                  >，回执把路径写给你。回执本身也改成按行分段、最多四行高度、超出可滚动，不会再被挤成一行。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.11</b>
+                <p>
+                  <b>技能包可以一次导入多份</b>：zip
+                  对话框现在能多选，一份一份装、互不影响；也可以直接选一个「装着好几个技能包」的父目录，它下面的每个技能目录都会装进来。回执一句话说清账：「装好了
+                  3 份：a、b、c。2 份没装：d（已有一份同名技能）、e（<code>SKILL.md</code> 缺
+                  name）。」一次最多 20 份，超了先拒、盘上一份都不写；某一份坏了不影响其余几份。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.10</b>
+                <p>
+                  补上导入链路的最后一公里：<b>把「说得有、其实没有」的地方如实标出来</b>。导入时若包里的脚本按安全策略被丢弃、而技能说明里又点了它的名字，回执会直接点名「这几个文件没写进来，依赖它们的步骤会退化成纯提示词，需要你自己做」；挂入技能后，<code
+                    >use_skill</code
+                  >
+                  的回执也会列出正文引用了、盘上却没有的文件，告诉模型别去读、改用判断。两处都只在真有缺失时多一行。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.9</b>
+                <p>
+                  把上一版留的最后一处补齐：导入成功后连<b>搜索词一起清掉</b>。之前只切了类别档，你若正搜着别的词，新卡仍会被那词挡住——页面空着、回执却说装好了，等于另一种「导入了但看不到」。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.8</b>
+                <p>
+                  导入这一块做了一轮自查，修掉八处：缺 <code>name</code>／<code>description</code>
+                  的技能现在会被当场拒并点名缺哪格（以前是「导入成功但卡片认不出」）；包里带示例模板
+                  <code>SKILL.md</code> 时只认最浅的那份，不再整包拒；macOS 打的包带来的
+                  <code>__MACOSX/</code>、<code>._*</code> 与点目录不再被写进盘；文件名带 Windows
+                  不认的字符按条目丢、不整包炸；只差大小写的同名文件只写一份；<code>skill.md</code>
+                  小写也能导（落盘统一成
+                  <code>SKILL.md</code
+                  >）；导入成功会把技能页切到「已安装」让你直接看见新卡；同一份包再导一次，回执会告诉你该去哪儿删。条数上限也改成按解压后的全部条目算，塞垃圾骗不过去。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.7</b>
+                <p>
+                  修了两处「真包导不进来」的问题——上一版是拿真包试出来的：根目录直接放
+                  <code>SKILL.md</code> 的包（SkillHub
+                  下载的就是这种）以前会被判成「目录名不合法」，现在能正常导入；<code
+                    >references/genres/xianxia.md</code
+                  >
+                  这种再深一层的类目资料以前会被静默丢掉，现在会保留（仍限三层、仍只收文本）。目录名取不到英文时，会依次试技能名、文件夹名、压缩包文件名，三样都不行才拒。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.6</b>
+                <p>
+                  技能库可以直接<b>导入外部技能包</b>了：技能页上多了「导入技能包（zip）」与「导入技能文件夹」两颗钮，从
+                  SkillHub 这类站点下载的包（含
+                  <code>references/</code>
+                  附属文件）能整包进来。只收文本文件，脚本与可执行文件一律丢弃并如实告诉你丢了几个；同名技能不覆盖；路径穿越在解包前就挡掉。
+                  同时技能不再是「只能读一份 SKILL.md」：模型现在能用
+                  <b>read_skill_file</b> 读技能目录里的附属资料，<b>use_skill</b>
+                  的回执也会列出这份技能有哪些附属文件。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.5</b>
+                <p>
+                  技能库加到 31 条。新增四条：<b>《整本打分：六个维度》</b>（情节 / 人物 / 文笔 /
+                  世界观 / 情感 /
+                  创新，每一分都要指到具体章与句，最后只改最低的两维）、<b>《发布前过一遍平台红线》</b>（按删
+                  / 虚化 / 改指代三层处理，别把冲突写没）、<b>《拆一本书，取它的骨架》</b>（十栏 +
+                  六步，拆完只留三条能用的）、<b>《前三章留不住人怎么改》</b>（先判是看不懂、不在乎，还是没理由翻页）。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.4</b>
+                <p>
+                  插件页多了三个开箱就有的全书体检：<b>时间线</b>把「次日 / 三天后 /
+                  半个月前」折算成天数按章累加，点出往回退与一下跳很久的章；<b>章尾</b>摘出每章最后一句，标出「平收」的那几章；<b>人称</b>先摘掉对白再数叙述里第一人称与第三人称的占比，找出忽然换了人称的章。
+                  技能库同时加了《章尾平了怎么改》《时间线塌了怎么修》《人称忽然换了怎么查》三条配套技能。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.3</b>
+                <p>
+                  更新了智谱那一家的预置模型名：现在列着 <code>glm-4.7</code>（付费旗舰）与
+                  <code>glm-4.7-flash</code>（200K
+                  上下文、输入输出全免费的免费档），添加模型时直接点，不用手打。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.2</b>
+                <p>
+                  修了一处让人以为「选不上作品」的地方：作品库里那本书的目录已经不在了时，行上直接标「目录不在了」，不再照旧报「1
+                  章 · 284 字」；点它打不开也会说清楚下一步该按哪儿（重新选目录，或点 ×
+                  从作品库移除）。
+                </p>
+              </div>
+              <div class="log">
+                <b>0.1.1</b>
+                <p>
+                  程序开始自己检查更新：启动时比对同目录的
+                  <code>latest.yml</code>，发现新版本就在「设置 →
+                  关于」里把那颗按钮改成「下载并安装」。书稿与设置都留在原处，不必回这一页重新下载。
+                </p>
+              </div>
+            </div>
+            <button class="more" type="button" id="more-log" hidden>查看全部版本</button>
+
+            <h3>已知限制</h3>
+            <ul class="limits">
+              <li>
+                没有账号系统，也没有云端同步。WebDAV 只做整书备份的推送、列表与拉回，不是多端协同。
+              </li>
+              <li>语音输入只接到输入卡，方言与长录音没有做稳定性验证。</li>
+              <li>皮肤插画的再分发授权未取得，换素材之前不要把安装包对外分发。</li>
+              <li>分镜与漫剧不在这个程序里。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap foot">
+        <div class="foot-brand">
+          <span class="seal" aria-hidden="true">墨</span>
+          <span>© 2026 墨宸 AI</span>
+        </div>
+        <div class="foot-note">
+          界面与交互层有部分实现来自开源项目 deepwrite（Apache-2.0），许可全文与逐文件对照表在仓库的
+          docs/ 下。模型密钥保存在本机，官网不收集写作内容。
+        </div>
+        <a class="to-top" href="#top">回到顶部 ↑</a>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        const header = document.getElementById("site-header");
+        const progress = document.getElementById("progress");
+        const sections = Array.prototype.slice.call(document.querySelectorAll("section[id]"));
+        const navLinks = Array.prototype.slice.call(document.querySelectorAll("nav a"));
+
+        function onScroll() {
+          const y = window.scrollY || document.documentElement.scrollTop;
+          const h = document.documentElement.scrollHeight - window.innerHeight;
+          header.classList.toggle("scrolled", y > 12);
+          progress.style.width = (h > 0 ? (y / h) * 100 : 0) + "%";
+
+          let current = "";
+          for (const s of sections) {
+            if (s.getBoundingClientRect().top <= 140) current = s.id;
+          }
+          navLinks.forEach(function (a) {
+            a.classList.toggle("active", a.getAttribute("href") === "#" + current);
+          });
+        }
+
+        let raf = 0;
+        window.addEventListener(
+          "scroll",
+          function () {
+            if (raf) return;
+            raf = requestAnimationFrame(function () {
+              onScroll();
+              raf = 0;
+            });
+          },
+          { passive: true }
+        );
+        onScroll();
+
+        if ("IntersectionObserver" in window) {
+          const io = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (e) {
+                if (e.isIntersecting) {
+                  e.target.classList.add("in");
+                  io.unobserve(e.target);
+                }
+              });
+            },
+            { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
+          );
+          document.querySelectorAll(".reveal").forEach(function (el) {
+            if (el.classList.contains("in")) return;
+            const r = el.getBoundingClientRect();
+            if (r.top < window.innerHeight * 0.92 && r.bottom > 0) {
+              el.classList.add("in");
+            } else {
+              io.observe(el);
+            }
+          });
+        } else {
+          document.querySelectorAll(".reveal").forEach(function (el) {
+            el.classList.add("in");
+          });
+        }
+
+        var log = document.querySelector(".changelog");
+        var more = document.getElementById("more-log");
+        if (log && more && log.querySelectorAll(".log").length > 2) {
+          var total = log.querySelectorAll(".log").length;
+          log.classList.add("is-collapsed");
+          more.hidden = false;
+          more.textContent = "查看全部 " + total + " 个版本";
+          more.addEventListener("click", function () {
+            var collapsed = log.classList.toggle("is-collapsed");
+            more.textContent = collapsed ? "查看全部 " + total + " 个版本" : "收起旧版本";
+          });
+        }
+
+        document.querySelectorAll(".copy").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const src = document.getElementById(btn.dataset.copy);
+            if (!src) return;
+            const text = src.textContent.trim();
+            const done = function () {
+              const old = btn.textContent;
+              btn.textContent = "已复制";
+              setTimeout(function () {
+                btn.textContent = old;
+              }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done, function () {});
+            } else {
+              const ta = document.createElement("textarea");
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              try {
+                document.execCommand("copy");
+                done();
+              } catch (err) {}
+              document.body.removeChild(ta);
+            }
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

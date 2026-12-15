@@ -35,8 +35,9 @@ Out of scope:
 - `win`（`new BrowserWindow({…})` + `once("ready-to-show")`）/ `applyTitleBarOverlay` / `nativeTheme.on("updated")` — 同文件 — 唯一窗口；窗控叠加区配色随主题刷新。
 - `installWindowGuards` — @apps/desktop/src/main/window-guards.ts — `will-navigate` + `setWindowOpenHandler`，任何加载动作之前装。
 - 智能体链：`credentials` / `settings` / `modelLister` / `readSkillForTurn` / `pluginsDir` / `seedBuiltinPlugins` / `plugins` / `agent` / `registerAgentIpc` / `registerProviderIpc` / `installChannelTrustDeps` — 同文件 — 密钥只在主进程；通道授权查询器齐了才装。
-- 其余注册：`registerSkillIpc` / `registerSkillMarketIpc` / `registerChangesIpc` / `registerTrashIpc` / `registerBookBackupIpc` / `registerWebdavConfigIpc` / `registerWebdavServiceIpc` / `registerImportIpc` / `registerWebSourceIpc` / `registerAppearanceIpc` / 直注册的 `updateCheck` / `buildExport` / `saveFileExport` / `appNotify` — 同文件 — 各业务 IPC 装配点（一律经闸包装）。
-- `win.on("closed")` → `agent.dispose()` / `installQuitFlush({…})` — 同文件 — 收尾与退出握手。
+- `startDshHost` / `dshHost` — @apps/desktop/src/main/dsh-host-boot.ts — 内嵌真 DSH 内核：官方 `boot()` 拉起应用自有 profile（`userData/dsh-profile`，bundle 层 `dsh-base` + `dsh-web-app`），再挂应用自带插件，最后把 `ctx.llm` 摊成本机 OpenAI 网关。profile 目录、bundle 清单、端口（与 `@mochen/contracts` 的 `OFM_BASE_URL` 同源）与「起不来只记日志」的判据都住那一份，这里只起一次、退出时 `stop()`。
+- 其余注册：`registerSkillIpc` / `registerSkillMarketIpc` / `registerChangesIpc` / `registerTrashIpc` / `registerBookBackupIpc` / `registerWebdavConfigIpc` / `registerWebdavServiceIpc` / `registerImportIpc` / `registerWebSourceIpc` / `registerAppearanceIpc` / 直注册的 `updateCheck` / `updateInstall` / `buildExport` / `saveFileExport` / `appNotify` — 同文件 — 各业务 IPC 装配点（一律经闸包装）。
+- `win.on("closed")` → `agent.dispose()` / `dshHost.stop()` / `installQuitFlush({…})` — 同文件 — 收尾与退出握手。
 - `win.loadURL` / `win.loadFile` / `checkOnBoot` — 同文件 — 用同一份 `rendererLoad` 加载；启动自检在加载之后。
 
 States: 进程未就绪（仅 crash-guard 装好）→ 目录确定（迁移 + 两态分离 + notice 弹或不弹）→ store 就绪（外观 / 保留上限 / BookService）→ 窗口建立（先来源闸、再建窗、后窗口闸）→ 全链就绪（各 service 与 IPC 注册、通道授权装上）→ 运行（主题切换刷新叠加区、外观保存刷新）→ 退出（握手拦一次 → 回话 / 超时放行 / 问人）。

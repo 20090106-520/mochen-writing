@@ -240,6 +240,18 @@ Apache License 2.0 的要求集中记录在本文件，许可证原文见仓库�
   `appearance-skin-assets.test.ts` 读盘钉住；挂位（窗角 `right 28px bottom 28px`、
   `--skin-ornament-size: min(18vmin, 184px)`、`no-repeat`）在 `appearanceSkinVisual.ts`。
 
+## EVA 签名画面（`art` 层，`public/skins/eva-*.svg`，2026-12-15）
+
+- 八张（二号机 / 零号机 / 初号机 / 八号机 × 昼 / 夜），对应皮肤表 `eva-asuka-*` / `eva-rei-*` /
+  `eva-shinji-*` / `eva-mari-*` 八条皮肤的 `art` 层（此前八条 `art: "none"`，只有纯 CSS 导轨 + 警示带）。
+- **本仓库自绘矢量**：由 `apps/desktop/scripts/gen-eva-svgs.mjs` 生成（1536×1024，3:2），
+  构图是原创的「左缘机体侧影 + 右缘同步率环与徽记 + 右缘警示带」，几何与脚本均为本仓原创，
+  **没有搬上游 `Iris-change/dsh-eva-skins` 的任何美术素材**（其 NOTICE 声明 EVA 美术不在 MIT 范围），
+  故不引入新的许可义务；皮肤表 `license` 仍是 `MIT`，`origin` 仍是“改编自 … 的 EVA 四套配色”。
+- 色族沿用墨宸 EVA 皮肤自己的四套配色（红橙 / 蓝白 / 紫绿 / 品红薄荷），昼夜同构图只换色温。
+- 守卫：`appearance-skin-assets.test.ts` 读盘量尺寸/大小/禁止 `<text>` / `<image>` / 远程引用；
+  `appearance-skins.test.ts` 钉 EVA 八条 `art` 与皮肤 id 一一对应、互不撞车。
+
 ## 助手头像表情引擎（Emotion Ball，2026-10-21 搬入）
 
 助手消息左侧那枚头像改用第三方表情引擎（32 种表情，纯 SVG + 原生 JS，零依赖）。

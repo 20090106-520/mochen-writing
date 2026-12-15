@@ -65,3 +65,5 @@ packages/contracts/corpus/
 # .loomy-attachments/ 是外部工具上传的图片，属于本地会话附件，不属于项目内容；
 # 不忽略时它们会一直出现在 `git status` 的未跟踪清单里。
 .loomy-attachments/
+# 官网下载目录（2026-12-15）：安装器与 blockmap 是构建产物（单包 100MB 级），latest.yml 由发版时生成，不进仓库。
+website/downloads/

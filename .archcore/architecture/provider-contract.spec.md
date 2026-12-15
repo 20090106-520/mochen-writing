@@ -39,7 +39,7 @@ Out of scope:
 - `connectionDraftSchema`（收紧的地址正则）/ `profileDraftSchema` / `ConnectionDraft` / `ProfileDraft` — 同文件 — 保存口的草稿形状（与读取路径分工）。
 - `VerifyResult` — 同文件 — 连通性体检的三档（软校验）。
 - `maskApiKey` — 同文件 — 密钥只回掩码（`••••` + 末四位）。
-- `OLLAMA_BASE_URL` / `OLLAMA_FILL_LABEL` / `LOCAL_MODEL_KEY_NOTE` — 同文件 — 本机端点三条常量。
+- `OLLAMA_BASE_URL` / `OLLAMA_FILL_LABEL` / `LOCAL_MODEL_KEY_NOTE` / `OFM_BASE_URL` / `OFM_FILL_LABEL` / `OFM_KEY_NOTE` — 同文件 — 本机端点常量（Ollama 免密钥、Our Free Model 网关同样免密钥：它由主进程里的 DSH 内核自己起）。
 - `ModelListQuery` / `modelListResultSchema` / `ModelListResult` — 同文件 — 拉模型名单的入参与结果（判别联合）。
 
 States: 读取路径（旧存档 → 宽松 schema → 迁移三态）→ 保存路径（收紧 schema → 主进程落盘 → 回执带 id）→ 识别路径（地址 → 别名表 / 聚合站 / 主机名兜底 → `DetectedProvider`）→ 展示路径（视图 / 掩码 / 体检三档 / 拉名单两态）。
@@ -66,7 +66,7 @@ States: 读取路径（旧存档 → 宽松 schema → 迁移三态）→ 保存
 18. WHEN 把密钥递到界面，the 契约面 MUST 只给 `maskApiKey(key)` 的掩码与 `hasKey` 布尔，MUST NOT 递明文。
 19. WHEN 做连通性体检，the 契约面 MUST 用三档 `VerifyResult`（`ok` / `unreachable` / `unverified`），它是软校验、不决定能不能存，MUST NOT 压成布尔。
 20. WHEN 拉模型名单，the 契约面 MUST 用 `modelListResultSchema` 判别联合；失败 MUST 是一条可执行中文理由（含「这个地址没返回任何模型」），MUST NOT 只回空数组。
-21. WHEN 摆本机端点，the 契约面 MUST 只给 `OLLAMA_BASE_URL` / `OLLAMA_FILL_LABEL` / `LOCAL_MODEL_KEY_NOTE` 三条常量，且本机端点 MUST NOT 进 `PROVIDER_PRESETS`（用户裁定不要本地的）。
+21. WHEN 摆本机端点，the 契约面 MUST 只给 `OLLAMA_BASE_URL` / `OLLAMA_FILL_LABEL` / `LOCAL_MODEL_KEY_NOTE` 与 `OFM_BASE_URL` / `OFM_FILL_LABEL` / `OFM_KEY_NOTE` 六条常量，且本机端点 MUST NOT 进 `PROVIDER_PRESETS`（用户裁定不要本地的）；密钥口径 MUST 分开说（Ollama 留空即可，Our Free Model 网关**不需要**密钥——它随应用起在回环地址上，由主进程自己发起请求）。
 22. WHEN 摆供应商下拉，the 契约面 MUST 表驱动 `PROVIDER_DIALOG_GROUPS`（国内 / 国外 / 自定义，末尾永远跟 `custom`）。
 23. WHEN `providerSave` 回执要给 id，the 契约面 MUST 由主进程回传 `ProviderSaveResult.connectionId`，MUST NOT 让调用方拿地址回头 `find`（同址双账号必然拿到先存那条）。
 24. WHEN 算「这个模型按哪个窗口算预算」，the 契约面 MUST 经 `effectiveContextWindowOf`（档案填过 ⇒ 能力表 ⇒ 连接级），MUST NOT 在主进程与界面各算一遍（两边分头算，占用条的分母与历史切多少就会对不上）。
