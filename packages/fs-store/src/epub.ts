@@ -13,7 +13,7 @@
  * 会顶破 800 行预算；而且「EPUB 规范怎么满足」是一整块独立知识，混在导出开关里会看不见。
  */
 import type { BookKind, BookMeta } from "@mochen/contracts";
-import { splitFrontmatter } from "@mochen/contracts";
+import { AI_CONTENT_NOTICE, splitFrontmatter } from "@mochen/contracts";
 import { EPUB_MIMETYPE, buildZip, type ZipEntry } from "./zip.js";
 
 export interface EpubDoc {
@@ -28,9 +28,11 @@ export interface EpubOptions {
   lang: string;
   /** 作者名；没有就留空（**不编一个"佚名"**——那是替用户编了事实）。 */
   author: string;
+  /** 是否在书末加人工智能生成内容标识页（2026-12-11，默认开；理由见 contracts 的 AI_CONTENT_NOTICE）。 */
+  includeAiNotice: boolean;
 }
 
-const DEFAULT_EPUB: EpubOptions = { lang: "zh-CN", author: "" };
+const DEFAULT_EPUB: EpubOptions = { lang: "zh-CN", author: "", includeAiNotice: true };
 
 /** XML 文本转义：`&` `<` `>` 在 XML 里必须转义，漏一个整个文件就解析不了。 */
 export function escapeXml(text: string): string {
@@ -125,7 +127,11 @@ export function buildEpub(
     })),
     { name: "OEBPS/nav.xhtml", text: navXhtml(title, chapterFiles, opts.lang) },
     { name: "OEBPS/toc.ncx", text: tocNcx(title, chapterFiles, uid) },
-    { name: "OEBPS/content.opf", text: contentOpf(title, opts, uid, chapterFiles) }
+    ...(opts.includeAiNotice ? [{ name: "OEBPS/notice.xhtml", text: noticeXhtml(opts.lang) }] : []),
+    {
+      name: "OEBPS/content.opf",
+      text: contentOpf(title, opts, uid, chapterFiles)
+    }
   ];
 
   return buildZip(entries);
@@ -158,6 +164,21 @@ interface ChapterFile {
   id: string;
   href: string;
   title: string;
+}
+
+/**
+ * 书末的 AI 生成内容标识页（2026-12-11）。不进目录：它是标识，不是正文，
+ * 排在 spine 末尾、放在 manifest 里，任何阅读器翻到最后都能看到。
+ */
+function noticeXhtml(lang: string): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="${escapeXml(lang)}" lang="${escapeXml(lang)}">
+<head><meta charset="utf-8"/><title>人工智能生成内容标识</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
+<body>
+  <p style="text-align:center;color:#888;">${escapeXml(AI_CONTENT_NOTICE)}</p>
+</body>
+</html>`;
 }
 
 function navXhtml(bookTitle: string, chapters: readonly ChapterFile[], lang: string): string {
@@ -214,6 +235,10 @@ function contentOpf(
     .map((c) => `    <item id="${c.id}" href="${c.href}" media-type="application/xhtml+xml"/>`)
     .join("\n");
   const spine = chapters.map((c) => `    <itemref idref="${c.id}"/>`).join("\n");
+  const noticeItem = opts.includeAiNotice
+    ? `    <item id="notice" href="notice.xhtml" media-type="application/xhtml+xml"/>\n`
+    : "";
+  const noticeRef = opts.includeAiNotice ? `\n    <itemref idref="notice"/>` : "";
   // author 为空时不写 dc:creator：写一个"佚名"是替用户编事实。
   const creator =
     opts.author === "" ? "" : `    <dc:creator>${escapeXml(opts.author)}</dc:creator>\n`;
@@ -229,10 +254,10 @@ ${creator}    <dc:language>${escapeXml(opts.lang)}</dc:language>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
     <item id="css" href="style.css" media-type="text/css"/>
-${manifestChapters}
+${noticeItem}${manifestChapters}
   </manifest>
   <spine toc="ncx">
-${spine}
+${spine}${noticeRef}
   </spine>
 </package>`;
 }

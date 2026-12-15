@@ -19,6 +19,7 @@
 import { proseCharCount, splitFrontmatter } from "@mochen/contracts";
 import type { BookMeta } from "@mochen/contracts";
 import {
+  AI_CONTENT_NOTICE,
   DEFAULT_EXPORT_OPTIONS,
   type ExportFormat,
   type ExportOptions,
@@ -98,7 +99,9 @@ function assembleMarkdown(
     if (body) parts.push(body);
   }
 
-  return parts.join(separator);
+  const joined = parts.join(separator);
+  // AI 生成内容标识（2026-12-11）：文末单独一段，与正文用横线隔开，读者一眼看得见。
+  return options.includeAiNotice ? `${joined}\n\n---\n\n${AI_CONTENT_NOTICE}` : joined;
 }
 
 /** 拼接为纯文本 */
@@ -129,6 +132,9 @@ function assemblePlaintext(
     if (body) parts.push(body);
     parts.push("");
   }
+
+  // AI 生成内容标识（2026-12-11）：纯文本没有元数据可用，只能落在文末这一行。
+  if (options.includeAiNotice) parts.push(AI_CONTENT_NOTICE);
 
   return parts.join("\n");
 }
@@ -168,7 +174,13 @@ function assembleHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(meta?.title ?? "导出文档")}</title>
+${
+  options.includeAiNotice
+    ? `  <meta name="ai-generated" content="true">
+  <meta name="generator" content="墨宸 AI">
+`
+    : ""
+}  <title>${escapeHtml(meta?.title ?? "导出文档")}</title>
   <style>
     body {
       font-family: -apple-system, "Noto Serif SC", "Source Han Serif SC", "Microsoft YaHei", serif;
@@ -220,6 +232,14 @@ function assembleHtml(
     .book-meta-list dt { font-weight: 500; }
     .book-meta-list dd { margin: 0; }
     .chapter { margin-bottom: 2.5em; }
+    .ai-notice {
+      margin-top: 3em;
+      padding-top: 1em;
+      border-top: 1px solid #ddd;
+      font-size: 0.85em;
+      color: #888;
+      text-align: center;
+    }
     ${
       printMode
         ? `@media print {
@@ -249,7 +269,7 @@ ${chapters
   </section>`;
   })
   .join("\n")}
-</body>
+${options.includeAiNotice ? `  <footer class="ai-notice">${escapeHtml(AI_CONTENT_NOTICE)}</footer>\n` : ""}</body>
 </html>`;
 
   return html;
@@ -351,6 +371,11 @@ ${chapters
 ${htmlBody}`;
   })
   .join("\n<hr />\n")}
+${
+  options.includeAiNotice
+    ? `<p style="margin-top:24pt;padding-top:8pt;border-top:0.5pt solid #ccc;color:#888;font-size:10pt;text-align:center;">${escapeHtml(AI_CONTENT_NOTICE)}</p>`
+    : ""
+}
 
 </body>
 </html>`;
@@ -359,10 +384,17 @@ ${htmlBody}`;
 }
 
 /** 导出为 JSON 结构化数据 */
-function assembleJson(docs: ExportableDoc[], meta: BookMeta | null): string {
+function assembleJson(
+  docs: ExportableDoc[],
+  meta: BookMeta | null,
+  options: ExportOptions
+): string {
   const data = {
     meta,
     exportedAt: new Date().toISOString(),
+    // 隐式标识（2026-12-11）：JSON 是备份格式，没有可读的「文末」，标识只能进字段。
+    aiGenerated: options.includeAiNotice,
+    ...(options.includeAiNotice ? { aiNotice: AI_CONTENT_NOTICE } : {}),
     docs: docs.map((d) => ({
       relPath: d.relPath,
       title: d.title,
@@ -415,14 +447,14 @@ export function buildExportContent(
       filename = `${safeName}.doc`;
       break;
     case "json":
-      content = assembleJson(docs, meta);
+      content = assembleJson(docs, meta, opts);
       filename = `${safeName}.json`;
       break;
     case "epub": {
       // EPUB 走 bytes 不走 content：它是个 zip 包，按 utf-8 写盘就是乱码。
       // 一章都没有时 buildEpub 回 null —— 导出一本零章的书不如不导，调用方据此给一句中文。
       filename = `${safeName}.epub`;
-      const bytes = buildEpub(docs, meta);
+      const bytes = buildEpub(docs, meta, { includeAiNotice: opts.includeAiNotice });
       if (bytes === null) {
         return { content: "", bytes: null, format: opts.format, filename, byteSize: 0 };
       }

@@ -19,6 +19,12 @@ export interface RecentBookEntry {
   chapterCount?: number;
   /** 最近一次打开时扫描到的正文字数（可选：老条目没有这一格）。 */
   totalChars?: number;
+  /**
+   * 这一条现在打不开（2026-12-12）：书根或 `book.json` 已经不在了。
+   * 只在 `book:recent` 读回那一刻现算，**不落盘**——目录被挪回去之后，下一次读就该看不见这一格。
+   * 缺这一格 = 没发现缺失（老条目、或探目录失败按「不确定」处理），不等于「一定还在」。
+   */
+  missing?: boolean;
 }
 
 /** 作品库的一次读回：按最近打开时间倒序，最多 20 条（上限住在主进程那份 store 里）。 */

@@ -18,22 +18,25 @@ import type {
   StartTurnInput
 } from "./agent-event.js";
 import type { AppearanceSettings, AppearanceSettingsSnapshot } from "./appearance.js";
+import type {
+  WallpaperClearResult,
+  WallpaperLoadResult,
+  WallpaperPickResult
+} from "./wallpaper.js";
+import type { OcrPickResult } from "./ocr.js";
 import type { SettingsBackupApi } from "./settings-backup.js";
+import type { UpdateCheckResult, UpdateInstallResult } from "./update.js";
 import type { BibleEntry } from "./story-bible.js";
 import type { ChangeDiffResult, ChangeEntry, ChangePruneReport } from "./changes.js";
 import type { ChangeRetention, ChangeRetentionSnapshot } from "./change-retention.js";
-import type { SkillContent, SkillRef, SkillSource } from "./skill.js";
-import type { SkillRedeemResult } from "./skill-redeem.js";
-import type {
-  RemoteInstallResult,
-  RemoteListResult,
-  RemoteSkillPreview,
-  SkillAuthorDraft,
-  SkillAuthorResult,
-  WebpageSkillResult
-} from "./skill-source.js";
-import type { MarketListResult } from "./market.js";
-import type { PluginConsentDiff, PluginListResult } from "./plugin.js";
+// 技能那一段（2026-12-13 拆出去）：`RendererApi` 只 extends，方法签名与注释都在那边。
+import type { SkillApi } from "./ipc-skill.js";
+// 插件那一段（2026-12-13 拆出去）：与技能同属扩展面，理由写在那边文件头。
+import type { PluginApi } from "./ipc-plugin.js";
+// DSH 插件那一段（2026-12-14）：外部 DSH bundle，与上一条是本仓自己的插件不是一回事。
+import type { DshApi } from "./ipc-dsh.js";
+// SkillHub 原生广场（2026-12-14）：只读的目录/分类/安装计划，装卸仍走 DshApi。
+import type { SkillHubApi } from "./ipc-skillhub.js";
 import type { ContextKind } from "./agent-profile.js";
 import type {
   ConnectionDraft,
@@ -44,6 +47,7 @@ import type {
   ProviderView,
   VerifyResult
 } from "./provider.js";
+import type { QuotaResult } from "./provider-quota.js";
 import type { ExportableDoc, ExportOptions, ExportResult } from "./export.js";
 import type { BookDataKey, BookDataReadResult, BookDataWriteResult } from "./book-data.js";
 import type { RecentBooksSnapshot } from "./recent-books.js";
@@ -53,6 +57,7 @@ import type {
   TxtImportPreviewResult
 } from "./import.js";
 import type { MaterialsFetchResult, MaterialsSearchResult } from "./materials-web.js";
+import type { MaterialUploadResult } from "./material-upload.js";
 import type {
   WebdavConfigInput,
   WebdavConfigSnapshot,
@@ -102,19 +107,9 @@ export interface BookOpenResult {
 }
 
 /**
- * app:update-check 的返回（2026-10-10）。四档如实分报，不压成布尔：
- * - `dev`：开发版不检查；
- * - `disabled`：没配更新源（常态，不是故障）；
- * - `up-to-date` / `available`：远端 latest 与当前版本比对的结果；
- * - `error`：网络/解析失败，`note` 带一句能照着做的中文。
- * 自动下载刻意关掉：检查只「说」，下载与安装要用户自己动身。
+ * 更新两条通道的返回（2026-10-10 检查；2026-12-12 补下载安装）住在 `update.ts`：
+ * ipc.ts 贴着 800 行预算，而那两个形状只服务「关于」页那一颗按钮。
  */
-export interface UpdateCheckResult {
-  status: "dev" | "disabled" | "up-to-date" | "available" | "error";
-  version: string;
-  latestVersion: string | null;
-  note: string;
-}
 
 /** doc:trash 的返回：ok 侧带回收站里的条目名（渲染层不需要知道盘上完整路径）。 */
 export type DocTrashResult =
@@ -399,7 +394,7 @@ export interface ContextPreview {
   windowApproxTokens?: number;
 }
 
-export interface RendererApi extends SettingsBackupApi {
+export interface RendererApi extends SettingsBackupApi, SkillApi, PluginApi, DshApi, SkillHubApi {
   pickBookDirectory(): Promise<string | null>;
   openBook(rootPath: string): Promise<BookOpenResult>;
   /**
@@ -501,6 +496,11 @@ export interface RendererApi extends SettingsBackupApi {
    */
   listModels(query?: ModelListQuery): Promise<ModelListResult>;
   /**
+   * 拉这条连接的剩余额度（只读、只在主进程出网）；这家没有额度接口时如实回 `unsupported`。
+   * 不收地址、不收密钥——只用这条连接自己存的那一对，与 list-models 同一条铁律。
+   */
+  providerQuota(connectionId: string): Promise<QuotaResult>;
+  /**
    * 连通性体检（软校验）：**只回答「现在连不连得上」，不决定能不能存**。
    * 硬校验会把「服务没起」「还没买套餐」「网络不通」统统变成死路，而用户完全可能
    * 想先把配置填好、回头再连。结果分三档，别压成布尔。
@@ -510,118 +510,40 @@ export interface RendererApi extends SettingsBackupApi {
    * 打开某家供应商的「获取 API 密钥」页面。
    *
    * **只收 providerId，不收 URL**——这是本仓处理「让系统打开一个外部链接」的口径：
-   * 渲染层递任意 URL 出去等于给了一条能把 `file://`、内网地址、
-   * 或者别的应用的协议处理器一起叫醒的路子。收 id、由主进程查 `PROVIDER_PRESETS` 取那一行，
-   * 表里没有就拒。预置表是唯一真身（铁律 6），这里不写第二份。
+   * 渲染层递任意 URL 出去等于给了一条能把 `file://`、内网地址、或者别的应用的协议处理器
+   * 一起叫醒的路子。收 id、由主进程查 `PROVIDER_PRESETS` 取那一行，表里没有就拒。
+   * 预置表是唯一真身（铁律 6），这里不写第二份。
    */
   openProviderKeyPage(providerId: string): Promise<boolean>;
   /**
-   * 点开一条联网搜索的来源（2026-10-06 批次 5-⑨）。
-   *
-   * **这是本仓唯一一条渲染层递 URL 出去的通道**，与上一条的口径刻意相反：
-   * 密钥页地址全在预置表里，收 id 就够；来源地址是搜索站当场给的，预置表套不上，
-   * 不给这条路用户就只能从纯文本里手抄链接。
-   *
-   * 安全靠协议白名单而不是「URL 可信」：只放行 http/https，其余（file/javascript/data/
-   * 自注册 scheme）一律在主进程拒掉；带 `user:pass@` 的也不放行。
-   * 判定实现见 `apps/desktop/src/main/web-source-link.ts`，那里有两条口径为什么相反的完整说明。
+   * 点开一条联网搜索的来源（2026-10-06 批次 5-⑨）。**本仓唯一一条渲染层递 URL 出去的通道**，
+   * 与上一条口径刻意相反：来源地址是搜索站当场给的，预置表套不上，不给这条路用户只能手抄链接。
+   * 安全靠协议白名单而不是「URL 可信」：只放行 http/https，其余（file/javascript/data/自注册
+   * scheme）一律在主进程拒掉；带 `user:pass@` 的也不放行。判定与两条口径为何相反的完整说明见
+   * `apps/desktop/src/main/web-source-link.ts`。
    */
   openWebSource(url: string): Promise<boolean>;
+  /**
+   * 打开内置的朱雀 AI 文本检测窗口（2026-12-13）。
+   *
+   * 【为什么单开一扇窗、而不是内嵌到主界面】那一页是腾讯的远程站点，要登录、要跳自己的域名；
+   * 塞进主界面只能走 `<webview>`（本仓关着 webviewTag）或 iframe（对方站点带 X-Frame-Options）。
+   * 单开一扇**不带 preload** 的 BrowserWindow，远程页面拿不到 `window.mochen`，边界最干净。
+   * 不收 URL：地址写死在主进程（`zhuque-detector.ts`），渲染层只递「打开」这一个动作。
+   */
+  openZhuqueDetector(): Promise<boolean>;
   /** 添加一条模型档案并设为启用（同一条连接里同名幂等）；连接还没配过会被拒绝。 */
   profileUpsert(draft: ProfileDraft): Promise<ProviderView>;
   /** 删除一条模型档案；删的是启用条时就没有启用模型了，发请求会得到诚实报错。 */
   profileRemove(id: string): Promise<ProviderView>;
   /** 启停一条模型档案（互斥：启用某条时其余自动停用）。 */
   profileEnable(id: string, enabled: boolean): Promise<ProviderView>;
-  /**
-   * 指定后台杂活模型（2026-11-20）：章末摘要与全书状态卡走这条档案；
-   * `null` = 跟随主模型。写作轮永远用启用中的主档案。
-   */
+  /** 指定后台杂活模型（2026-11-20）：章末摘要与全书状态卡走这条档案；`null` = 跟随主模型。写作轮永远用启用中的主档案。 */
   setUtility(profileId: string | null): Promise<ProviderView>;
   /**
-   * 技能库只读浏览（spec §11）：全局与书内两个来源合并去重，**书内同名优先**。
-   * 没开书时只回全局那一份（书内来源要书目录才谈得上）。
+   * 技能库 / 在线技能源 / 技能包与留档 / 技能市场那 19 条住在 `SkillApi`，插件那 6 条住在
+   * `PluginApi`（2026-12-13 拆分），DSH 插件那 3 条住在 `DshApi`（2026-12-14）。
    */
-  listSkills(): Promise<SkillRef[]>;
-  /**
-   * 读一份技能正文。只读、不写；relPath 必须逐字是 `<单层目录名>/SKILL.md`，
-   * 解析后必须仍在该来源的 skills 目录内。超出 64 KB 截断并标 truncated。
-   */
-  readSkill(source: SkillSource, relPath: string): Promise<SkillContent>;
-  /**
-   * 兑换一段离线自包含的兑换码：只递一整串字符串，装到全局技能目录由主进程解码后自己拼。
-   * 结果成功失败都带一句中文 notice（渲染层直接上屏），不抛过 IPC。
-   */
-  redeemSkill(code: string): Promise<SkillRedeemResult>;
-  /**
-   * 列一个网上技能源里有哪些技能（2026-11-10）。入参是「内置源的 id」或「一段地址」，
-   * 两种都由主进程用 `sourceUrlOf` 归一成地址再解析——渲染层不拼 URL，也不猜目录名。
-   * 正文不在这一条里：点开某一条才取（见 `previewRemoteSkill`），列表不该拖着一堆文本。
-   */
-  listRemoteSkills(idOrUrl: string): Promise<RemoteListResult>;
-  /**
-   * 取一份远端技能的预览：名字、说明、会写进盘的那份全文，以及**实际**从哪个地址取到的
-   * （raw 走镜像回退时与粘进来的地址不同，这件事必须让人看见）。
-   * 装之前先预览，是这个通道存在的唯一理由：不许出现「预览的是 A、装进来的是 B」。
-   */
-  previewRemoteSkill(url: string): Promise<RemoteSkillPreview>;
-  /** 把远端那一份装进全局技能目录。已存在同名就拒，不覆盖用户手里那份。 */
-  installRemoteSkill(url: string): Promise<RemoteInstallResult>;
-  /**
-   * 网页转技能（2026-11-10）：递一条网页 URL，主进程抓正文、剥纯文本、补 frontmatter
-   * 落进全局技能目录。抓不到、剥不出正文、同名已装都回 ok=false 加一句中文原因；
-   * 正文过长时只装前段并如实回报（`truncated`）。
-   */
-  convertWebpageSkill(url: string): Promise<WebpageSkillResult>;
-  /**
-   * 自己写一份技能并落盘（全局技能目录）。frontmatter 由主进程按名字/说明/阶段拼，
-   * 不用手写 YAML；同名已存在时默认拒，`overwrite` 才覆盖。
-   */
-  saveAuthoredSkill(draft: SkillAuthorDraft): Promise<SkillAuthorResult>;
-  /**
-   * 删掉全局技能目录里的一份（要求该目录里真有 SKILL.md）。
-   * 内置市场的卸载通道只认它自己的清单，网上装的与自写的都删不掉，这条补的就是它。
-   */
-  removeSkill(dirName: string): Promise<SkillAuthorResult>;
-  /**
-   * 技能市场：列内置清单（带「装没装」与「会不会被书内同名盖住」两态）。
-   * 与 `listSkills` 分开是刻意的——那张表是**盘上有什么**（用户自己放的也在内），
-   * 这张是**我们提供什么**；合成一份会让「市场里有的」和「你有的」再也分不清。
-   */
-  listMarket(): Promise<MarketListResult>;
-  /** 装一条（只认清单里的 dirName）。返回一句中文结果，成功失败都是一句话。 */
-  installMarketSkill(dirName: string): Promise<string>;
-  /** 卸一条（只认清单里的 dirName，且只删全局那一份）。返回一句中文结果。 */
-  uninstallMarketSkill(dirName: string): Promise<string>;
-  /**
-   * 插件清单（2026-10-07 批次 5-㉚）：盘上每个插件目录一条，含**装不装得上**、
-   * 它带了哪几个工具、以及是不是内置随带的。停用的也在清单里（带 `disabled`），
-   * 因为用户要看得见「有个东西我停用了」——把它从清单里藏起来就等于让人以为它没了。
-   */
-  listPlugins(): Promise<PluginListResult>;
-  /**
-   * 停用/启用一个插件。**停用之后模型那一轮真的调不到它的工具**：
-   * 主进程在挂载前就不挂它，它的工具不进工具表（不是「还在、只是回一个失败」）。
-   */
-  togglePlugin(dirName: string, enabled: boolean): Promise<string>;
-  /** 卸载一个插件（删掉它的整个目录）。内置的卸掉后下次启动会重新种回来。 */
-  uninstallPlugin(dirName: string): Promise<string>;
-  /** 读一个插件的源码，给卡片上的「看一眼它写了什么」用。只读，且只读插件目录内。 */
-  readPluginSource(dirName: string): Promise<{ content: string; truncated: boolean }>;
-  /**
-   * 允许一个插件运行（2026-11-26）。插件是与主进程同权的真代码，没允许过的一律不 import。
-   *
-   * 【只收安装名】指纹由主进程现算现比；渲染层递哈希等于让不可信的那一层自报「没被改过」。
-   * 【允许的是这一份文件】改过 `client.js`（或加了 helper）指纹就变，下次开机会重新问。
-   */
-  approvePluginConsent(dirName: string): Promise<string>;
-  /**
-   * 上次允许之后改了什么（2026-11-26）：改过/新增/删掉的文件名与逐行对比。
-   *
-   * 没允许过、指纹没变、或上次那份没留快照时都会明说（`hasSnapshot` 为 false），
-   * 不拿空 diff 冒充「没改过」。
-   */
-  pluginConsentDiff(dirName: string): Promise<PluginConsentDiff>;
   /**
    * 列出这本书的改稿历史，最新在前。每条都带 `backupRelPath`——那是从盘上读回来的句柄。
    * 没打开作品目录时是空表，不抛。
@@ -657,12 +579,6 @@ export interface RendererApi extends SettingsBackupApi {
     backupRelPath: string,
     expectedFingerprint: string
   ): Promise<DocWriteResult & { restoredFrom: string }>;
-  /**
-   * 改稿历史的保留上限（2026-10-06 批次 5-⑧）。
-   *
-   * `persisted:false` 与外观同一口径：盘上还没有、或读回来不合法 —— 这时给的是默认档，
-   * 界面上要如实说「当前是默认」，不能让人以为是自己设的。
-   */
   changesRetentionGet(): Promise<ChangeRetentionSnapshot>;
   changesRetentionSave(retention: ChangeRetention): Promise<ChangeRetention>;
   /**
@@ -687,6 +603,26 @@ export interface RendererApi extends SettingsBackupApi {
   appearanceGet(): Promise<AppearanceSettingsSnapshot>;
   /** 整份写回外观设置；渲染层只递合法的 AppearanceSettings，主进程落 appearance.json。 */
   appearanceSave(settings: AppearanceSettings): Promise<void>;
+  /**
+   * 选一张壁纸（2026-12-14）。**没有参数**——文件框在主进程弹，缩放、编 JPEG、落盘也在那边。
+   *
+   * 回来的是 `dataUrl`：`img-src 'self' data: blob:` 已经放行 data:（renderer-csp.ts），
+   * 所以渲染层贴图既不用放宽 CSP，也不用为"本机文件路径能不能被页面读到"开第二道门。
+   * `canceled` 与 `rejected` 分开：前者是用户自己关掉框（不该提示），后者要说清为什么没成。
+   */
+  appearancePickWallpaper(): Promise<WallpaperPickResult>;
+  /** 读回上次那张（重启后首帧用）。`none` = 没存过或已移除，不是错误。 */
+  appearanceLoadWallpaper(): Promise<WallpaperLoadResult>;
+  /** 移除壁纸（真的删盘上那一份）。 */
+  appearanceClearWallpaper(): Promise<WallpaperClearResult>;
+  /**
+   * 参考图 OCR（2026-12-15）。**没有参数**——选图框、读图与识别全在主进程。
+   *
+   * 回来的是清洗前的原文（行以 \n 分隔）；中文去空格、整理成设定描述由渲染层
+   * `utils/ocr-setting` 的纯函数做（那边可单测）。系统没有可用的 OCR 引擎时回
+   * `rejected / unavailable` 并说清原因，不拿乱认的字充数。
+   */
+  pickImageOcr(): Promise<OcrPickResult>;
   /**
    * 应用内导出文件 —— 主进程弹保存对话框并写文件。
    *
@@ -716,6 +652,12 @@ export interface RendererApi extends SettingsBackupApi {
    * 结果四档如实分报（见 UpdateCheckResult），没有配置时回 disabled 而不是报错。
    */
   updateCheck(): Promise<UpdateCheckResult>;
+  /**
+   * 下载并安装新版本（2026-12-12）。无参：更新源、落点、装法全在主进程，
+   * 渲染层说不出一句会影响「从哪儿下、往哪儿写」的话。
+   * 下完就退出安装——退出前那条落盘握手照常先跑（见 quit-flush.ts）。
+   */
+  updateInstall(): Promise<UpdateInstallResult>;
   /**
    * 把一篇文稿移进这本书的回收站（`<书>/.mochen/trash/`，2026-10-10）。
    * 只认**扫描快照里真实存在**的文稿——递 book.json 或任意书内路径进来都会被拒。
@@ -758,6 +700,16 @@ export interface RendererApi extends SettingsBackupApi {
    * （`web-read.ts` 那条链），渲染层不碰网络。抓不到时回 `{ ok:false, message }`，不抛。
    */
   materialsFetch(url: string): Promise<MaterialsFetchResult>;
+  /**
+   * 上传文件到素材库（2026-12-13）。**没有参数**：选文件框在主进程弹，渲染层连一个路径
+   * 都递不进来（与「导入技能包」同一档口径）。
+   *
+   * `txt / md / docx` 解成正文落 `materials/`；PDF、图片这类解不出字的原样复制进
+   * `materials/attachments/` 并写一张说明卡。撞名自动加序号，绝不覆盖已有内容。
+   */
+  uploadMaterialsFiles(): Promise<MaterialUploadResult>;
+  /** 上传一整个文件夹（递归收文本类文件，跳过点目录与 `node_modules`）；同样没有参数。 */
+  uploadMaterialsFolder(): Promise<MaterialUploadResult>;
   /**
    * 读 WebDAV 配置快照（2026-10-15）。
    *

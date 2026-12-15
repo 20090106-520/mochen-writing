@@ -26,7 +26,9 @@ export const BOOK_DATA_FILENAMES: Record<BookDataKey, string> = {
   "story-bible": "story-bible.json",
   "story-bible-trash": "story-bible-trash.json",
   "writing-goal": "writing-goal.json",
-  "review-issues": "review-issues.json"
+  "review-issues": "review-issues.json",
+  "style-samples": "style-samples.json",
+  "scene-cards": "scene-cards.json"
 };
 
 /** 设定数据全部收在 `.mochen/data/` 这一棵子树里，与 `.mochen/changes/` 那棵备份树分开。 */

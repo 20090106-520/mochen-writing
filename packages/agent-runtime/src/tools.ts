@@ -301,26 +301,80 @@ export const TOOL_SPECS: ChatToolSpec[] = [
     })
   },
   {
+    // 2026-12-12 附属文件：use_skill 的回执会点名「这份技能还有 references/a.md」，
+    // 这一枚就是读那一份的入口。参数只有两个，路径形状（最多三层、只收文本类扩展名）
+    // 由 fs-store 的 readSkillFile 判——工具说明里不另抄一套规则，只把形状说给模型听。
+    name: "read_skill_file",
+    description:
+      "读一份技能的附属文件（use_skill 回执里点名的 references/… 之类）。" +
+      "skill_id 用完整的技能 id（形如「global:目录名」），path 是技能目录内的相对路径（如 references/checklist.md，最多三层）。" +
+      "只读、不出网；超过 64 KB 会截断并注明。SKILL.md 本身仍用 use_skill 读。",
+    parameters: object(
+      {
+        skill_id: {
+          type: "string",
+          description: "技能 id，形如 global:目录名（use_skill 回执里给的就是它）"
+        },
+        path: { type: "string", description: "技能目录内的相对路径，如 references/checklist.md" }
+      },
+      ["skill_id", "path"]
+    )
+  },
+  {
     // 2026-11-20：模型此前只能读设定库，新人物/新地点只能用户手填，AI 不会记账。
     // 与正文提案同一条纪律：只提、不落盘；批准后才写进 story-bible.json。
     // 顺序照 AGENT_TOOL_NAMES：排在花名册末尾。
+    // 2026-12-05 加 stance（作者立场）：批准一次之后每一轮装配都自动带上，
+    // 「这本书站在哪一边」不必靠用户每轮手动提醒。
     name: "propose_bible",
     description:
-      "把一条新设定记进设定库（人物 / 地点 / 时间线）。只提案、不落盘：用户批准后才写进故事圣经。" +
-      "人物写清身份、外貌、目标与关系；地点写清方位与它在这本书里的作用；时间线写清何时发生、后果是什么。" +
+      "把一条新设定记进设定库（人物 / 地点 / 时间线 / 作者立场）。只提案、不落盘：用户批准后才写进故事圣经。" +
+      "人物写清身份、外貌、目标与关系，并带上他的语言指纹——voice 写他怎么说话（口头禅、惯用句长、" +
+      "说不说敬语、会不会打断人），taboo 写他绝不会说出口的一句话；这两格批准后每一轮都会自动带上，" +
+      "写对话时照它写，别让所有人都说同一种话。" +
+      "地点写清方位与它在这本书里的作用；时间线写清何时发生、后果是什么；" +
+      "作者立场写你对这本书的判断（你站在谁一边、你看重什么、哪些事你不肯写），一本书提一次就够。" +
       "只在故事里真的出现了新设定、或用户明确要求「记进设定」时调用，别把已有条目重提一遍。",
     parameters: object(
       {
         type: {
           type: "string",
-          description: "character = 人物，location = 地点，timeline = 时间线"
+          description: "character = 人物，location = 地点，timeline = 时间线，stance = 作者立场"
         },
         title: { type: "string", description: "条目名，如「沈青崖」「云州」「三年前那场大火」" },
         content: { type: "string", description: "条目正文，写清楚到以后不用再问一遍" },
+        voice: {
+          type: "string",
+          description: "只对人物：他怎么说话（口头禅、惯用句长、说不说敬语、会不会打断人）"
+        },
+        taboo: {
+          type: "string",
+          description: "只对人物：他绝不会说出口的一句话"
+        },
         why: { type: "string", description: "中文理由：为什么现在该把它记下来" }
       },
       ["type", "title", "why"]
     )
+  },
+  {
+    // 2026-12-05 写完自查（只读）：活性三枚 + 质感三枚 + 密度两枚 + 声音两枚读数 + 与本书已完稿正文的同口径对比 + 最像机器的三处。
+    // 顺序照 AGENT_TOOL_NAMES：排在花名册末尾。
+    // 【为什么只读、不进闸】十枚读数只服务于相对比较（见 contracts/text-vitality.ts、text-texture.ts、
+    // text-density.ts 与 dialogue-voice.ts 的纪律）：不作绝对判据、不加权聚合成总分、不进退稿闸。
+    // 这一枚只是把读数摆到模型眼前，改不改、改哪儿仍由它自己与用户拍板。
+    name: "check_vitality",
+    description:
+      "量一段文字的活性、质感、信息密度与对白声音读数，并与这本书已完稿的正文比一比：字串熵、句长突发度、字多样性，" +
+      "段落长度突发度、模糊限定词密度、身体与数字锚点密度，解释性起手密度、交代性连接词密度，" +
+      "对白与叙述的句长差、对白里的书面连接词密度，外加这一稿里最像机器的三处。" +
+      "只读，不写盘、不出网。" +
+      "读数只作相对比较，不是及格线：字数差得多时熵与多样性会偏高，模糊词与锚点密度随题材浮动大，" +
+      "密度两枚只量引号外的叙述、声音两枚只量引号内的对白，别拿它当通过与否的判据。" +
+      "写完一稿想自查时调用；不带参数就量当前章。",
+    parameters: object({
+      text: { type: "string", description: "可选：要量的文字（不给就量 doc 或当前章）" },
+      doc: { type: "string", description: "可选：要量的文稿路径，如 chapters/03-章名.md" }
+    })
   }
 ];
 

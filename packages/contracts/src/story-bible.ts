@@ -14,8 +14,15 @@
  * `color` 不是字符串就不带；它们坏了不代表整份文件不是我们的。
  */
 
-/** 故事圣经只认这四类：人物、地点、物品、时间线（世界观/势力住在文稿树里，不在这份 JSON）。 */
-export type BibleEntryType = "character" | "location" | "item" | "timeline";
+/**
+ * 故事圣经认这五类：人物、地点、物品、时间线、作者立场（世界观/势力住在文稿树里，不在这份 JSON）。
+ *
+ * 【2026-12-05 加 stance】前四类都是「书里有什么」，缺的是「写这本书的人站在哪一边」——
+ * 那是长篇最容易被模型写丢、也最难靠一章一章的提示词补回来的东西。放进设定库而不是提示词，
+ * 是因为它该**跟着这本书走**：作者批准一次，之后每一轮装配都自动带上，不用谁再手动开。
+ * 它不是人物也不是设定，所以单起一类；装配层把它排在最前（不靠「本章提到」才生效）。
+ */
+export type BibleEntryType = "character" | "location" | "item" | "timeline" | "stance";
 
 /**
  * 人物关系的七种「写法」（2026-11-26 关系图）。
@@ -218,7 +225,13 @@ export function mergeBibleEntries(
   return { merged, added, skipped };
 }
 
-const ENTRY_TYPES: readonly BibleEntryType[] = ["character", "location", "item", "timeline"];
+const ENTRY_TYPES: readonly BibleEntryType[] = [
+  "character",
+  "location",
+  "item",
+  "timeline",
+  "stance"
+];
 const IMPORTANCES = ["high", "medium", "low"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

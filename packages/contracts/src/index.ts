@@ -1,4 +1,6 @@
 export * from "./appearance.js";
+export * from "./wallpaper.js";
+export * from "./ocr.js";
 export * from "./change-retention.js";
 export * from "./changes.js";
 export * from "./skill.js";
@@ -28,26 +30,45 @@ export * from "./flavor-calibration.js";
 export * from "./draft-rank.js";
 export * from "./text-vitality.js";
 export * from "./text-degeneration.js";
+export * from "./text-texture.js";
+export * from "./text-density.js";
 export * from "./dialogue.js";
 export * from "./dialogue-rhythm.js";
 export * from "./dialogue-repeat.js";
+export * from "./dialogue-voice.js";
 export * from "./narration-person.js";
 export * from "./style-profile.js";
 export * from "./style-drift.js";
+export * from "./style-samples.js";
+export * from "./scene-card.js";
+export * from "./repetition.js";
 export * from "./sentence-opening.js";
 export * from "./volume-outline.js";
 export * from "./export.js";
 export * from "./import.js";
 export * from "./materials-web.js";
+export * from "./material-upload.js";
 export * from "./patch.js";
 export * from "./ipc.js";
+// 技能域那一段 `RendererApi`（2026-12-13 拆出去）：外部包按名字 import `SkillApi` 也要能拿到。
+export * from "./ipc-skill.js";
+// 插件域那一段（同上）：`PluginApi` 与 `SkillApi` 一个道理，拆了不能从出口消失。
+export * from "./ipc-plugin.js";
+// DSH 插件域（2026-12-14）：外部 DSH bundle 的列 / 装 / 卸，与上面那套本仓插件并存。
+export * from "./ipc-dsh.js";
+// SkillHub 原生插件广场（2026-12-14）：目录/分类/安装计划三段只读接口。
+export * from "./ipc-skillhub.js";
+export * from "./update.js";
 export * from "./tools.js";
 export * from "./agent-event.js";
 export * from "./token-usage.js";
 export * from "./web-source.js";
 export * from "./model-capability.js";
 export * from "./provider.js";
+export * from "./provider-gateway.js";
+export * from "./provider-quota.js";
 export * from "./settings-backup.js";
 export * from "./upstream-error.js";
+export * from "./network-failure.js";
 export * from "./validation.js";
 export * from "./webdav.js";

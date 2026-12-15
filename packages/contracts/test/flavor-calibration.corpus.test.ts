@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { AI_FLAVOR_MIN_COUNT } from "../src/ai-flavor.js";
 import {
+  CALIBRATION_WINDOW_CHARS,
   FLAVOR_CORPUS_GAP,
   calibrateFlavor,
   formatCalibrationTable
@@ -51,6 +52,9 @@ describe("flavor-calibration · 语料入口用例", () => {
     }
 
     const rows = calibrateFlavor(docs);
+    // 计量单元是「一章大小」的窗口：阈值的消费者 aiFlavorGate 接到的是一轮新增正文（一章），
+    // 不是一整部书——这一行让读表的人先看见分母是什么。
+    console.log(`计量单元：每 ${CALIBRATION_WINDOW_CHARS} 字一个窗口（按行切，与一章同量级）`);
     console.log(formatCalibrationTable(rows));
     expect(rows).toHaveLength(4);
     for (const row of rows) expect(row.current).toBe(AI_FLAVOR_MIN_COUNT[row.category]);

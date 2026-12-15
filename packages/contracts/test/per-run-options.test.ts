@@ -116,6 +116,30 @@ describe("startTurnInputSchema 的两个每轮字段", () => {
   });
 });
 
+/**
+ * 本轮临时换档案（2026-12-11 AI 审稿）：字段可选、必须是花名册里的 id。
+ * 它只活在这一轮——书级 activeProfile 不动，否则「审一次稿」会把用户选的
+ * 主笔悄悄换掉，下一轮正文就变成审稿的口径。
+ */
+describe("startTurnInputSchema 的临时档案覆盖", () => {
+  it("不传时整条缺席（老请求与从前逐字一致）", () => {
+    expect(startTurnInputSchema.parse(base).profileId).toBeUndefined();
+  });
+
+  it("reviewer 能过，值原样保留", () => {
+    expect(startTurnInputSchema.parse({ ...base, profileId: "reviewer" }).profileId).toBe(
+      "reviewer"
+    );
+  });
+
+  it("花名册外的 id 被拒，且理由是指向该字段的中文", () => {
+    const result = startTurnInputSchema.safeParse({ ...base, profileId: "ghost-writer" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path[0]).toBe("profileId");
+    expect(result.error?.issues[0]?.message).toContain("花名册");
+  });
+});
+
 describe("nextThinkingLevel 的循环（chip 每点一次走一格）", () => {
   it("off→low→medium→high→off，四步回到起点，不多不少", () => {
     expect(nextThinkingLevel("off")).toBe("low");

@@ -2,6 +2,7 @@ import { sseDataFrames } from "./sse.js";
 import { toWireMessages, type AssistantToolCall, type ChatMessage } from "./chat-message.js";
 import { thinkingBodyField, wireToolsFor } from "./per-run-fields.js";
 import {
+  networkReason,
   upstreamErrorMessage,
   upstreamFailureMessage,
   upstreamSnippet,
@@ -372,15 +373,16 @@ export async function* streamChat(req: StreamRequest): AsyncGenerator<StreamEven
     // 为什么不套：本层的「无法连接模型服务端」只描述连不上，而看门狗触发时连接往往是通的、
     // 只是对面不再吐字节——套上前缀会让用户改去看网络/密钥，方向就错了。
     // 而且这句话在 provider-fetch.ts 里只写了一遍（铁律 6），这里再包一层等于两处说同一件事。
-    // 非 ProviderError（真·发不出请求，如 DNS 失败）仍走原有包装，语义一字不改。
+    //
+    // 【2026-12-11】裸 `fetch failed` 也不许原样端上桌：它底下压着一个 `cause.code`，
+    // 而「证书对不上」「域名解析不出」「连接被重置」要用户做的事完全不同。归类与那几句人话的
+    // 真身住在 contracts 的 `network-failure.ts`（拉名单那条通道用的也是同一份）。
+    // 判不出来的形状仍旧落了兜底那句「连不上这个 API 地址」，不再把英文异常丢给用户。
     const error = connectError;
     if (error instanceof ProviderError) throw error;
-    throw new ProviderError(
-      `无法连接模型服务端：${upstreamSnippet(error instanceof Error ? error.message : String(error))}`,
-      {
-        cause: error
-      }
-    );
+    throw new ProviderError(`无法连接模型服务端：${networkReason(error)}`, {
+      cause: error
+    });
   }
   if (result.status < 200 || result.status >= 300)
     throw new ProviderError(upstreamFailureMessage(result.status, result.errorText));

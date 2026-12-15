@@ -32,7 +32,23 @@ export interface ExportOptions {
   docRelPaths: string[];
   /** 是否包含页码（仅 print 格式） */
   includePageNumbers: boolean;
+  /**
+   * 是否加人工智能生成内容标识（2026-12-11，默认开）。
+   *
+   * 《人工智能生成合成内容标识办法》（2025-09-01 施行）要求文本内容在起始、末尾或适当位置
+   * 加显式标识。本工具是 AI 辅助写作，**无法逐章判定哪些字是模型写的**（作者接受后都成了本人稿子），
+   * 所以默认整份文件标注一次；作者确认全篇亲手写的，可以在导出对话框里取消勾选。
+   */
+  includeAiNotice: boolean;
 }
+
+/**
+ * 显式标识文案 —— **全仓只此一份**，七种格式（含 EPUB 内页）同吃这一句。
+ *
+ * 措辞按「含」不按「由……生成」：作者可能只让模型改过几句，说整本是机器写的既不准确，
+ * 也会误导读者；「含人工智能生成内容」既满足标识要求，也不抹掉作者的工作量。
+ */
+export const AI_CONTENT_NOTICE = "本作品含人工智能生成内容（由墨宸 AI 辅助创作，作者已审校）。";
 
 export interface ExportResult {
   /**
@@ -55,5 +71,6 @@ export const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
   separatorBetweenChapters: true,
   includeMeta: true,
   docRelPaths: [],
-  includePageNumbers: false
+  includePageNumbers: false,
+  includeAiNotice: true
 };

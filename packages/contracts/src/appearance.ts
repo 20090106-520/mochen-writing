@@ -414,7 +414,20 @@ export const APPEARANCE_ARTS = [
   "valley-cabin-night",
   "valley-cabin-day",
   "sakura-stop-night",
-  "sakura-stop-day"
+  "sakura-stop-day",
+  /* 【2026-12-15：EVA 四台机体 × 昼夜＝八档签名画面】
+     EVA 八套皮肤此前 `art: "none"`（纯 CSS 导轨 + 警示带），四台机体的卡片区分度偏低。
+     这里给每台机体一条原创矢量签名画面（左缘机体侧影 + 右缘同步率环 + 警示带），
+     昼夜同构图、只换色温。画面由仓内脚本 `gen-eva-svgs.mjs` 自绘，
+     不搬上游 `Iris-change/dsh-eva-skins` 的非 MIT 美术。 */
+  "eva-asuka-night",
+  "eva-asuka-day",
+  "eva-rei-night",
+  "eva-rei-day",
+  "eva-shinji-night",
+  "eva-shinji-day",
+  "eva-mari-night",
+  "eva-mari-day"
 ] as const;
 export const AppearanceArtSchema = z.enum(APPEARANCE_ARTS);
 export type AppearanceArt = z.infer<typeof AppearanceArtSchema>;

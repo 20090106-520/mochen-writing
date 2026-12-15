@@ -151,8 +151,9 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     baseURL: "https://open.bigmodel.cn/api/paas/v4",
     keyUrl: "https://open.bigmodel.cn/",
     authHeader: "bearer",
-    models: ["glm-4-plus", "glm-4-flash"],
-    note: ""
+    // 2026-12-12 按官方定价页重排：免费档是 glm-4.7-flash（200K，输入输出全免费，2026-11 起替代 glm-4.5-flash）；glm-4.7 付费旗舰（余额不足上游回 429）。出处 docs.bigmodel.cn。
+    models: ["glm-4.7", "glm-4.7-flash", "glm-4-plus", "glm-4-flash"],
+    note: "免费档是 glm-4.7-flash（200K 上下文，输入输出全免费）；glm-4.7 按量计费，账户余额不足时上游会回 429。"
   },
   {
     id: "kimi",

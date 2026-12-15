@@ -136,7 +136,8 @@ describe("flavor-calibration · calibrateFlavor（构造语料手算对照）", 
   });
 
   it("样本数 = 该类别出现过的 (篇 × 条目) 对数", () => {
-    expect(rows.map((row) => row.samples)).toEqual([4, 6, 1, 2]);
+    // 2026-12-11：doc0 的「眼底闪过一丝惊讶」同时命中新判据「后置神态」，essay 多一条样本（6→7）。
+    expect(rows.map((row) => row.samples)).toEqual([4, 7, 1, 2]);
   });
 
   it("cliche：样本升序 [1,1,1,2] ⇒ p50=1、p90/p95/p99=2；误报率 1/4", () => {
@@ -145,10 +146,13 @@ describe("flavor-calibration · calibrateFlavor（构造语料手算对照）", 
     expect(cliche.overShare).toBe(0.25);
   });
 
-  it("essay：样本全 1 ⇒ 四个分位都是 1；误报率 1（阈值 1 全起报）", () => {
+  it("essay：结构级句式按各自阈值算，词项按 1 算 ⇒ 误报率 2/7", () => {
+    // 7 条样本：众所周知／与此同时（各 1 次，阈值 1，起报）＋ 两篇对话标签（阈值 4，不起报）
+    // ＋ 两篇情绪直陈（阈值 3，不起报）＋ 一处后置神态（阈值 2，不起报）——按类别默认值 1 算
+    // 会把后三条也算成误报，那是拿错了线。
     const essay = rowOf(rows, "essay");
     expect(essay.quantiles).toEqual({ p50: 1, p90: 1, p95: 1, p99: 1 });
-    expect(essay.overShare).toBe(1);
+    expect(essay.overShare).toBeCloseTo(2 / 7, 10);
   });
 
   it("adverb：样本升序 [2] ⇒ 四个分位都是 2；误报率 0（阈值 5 无一命中）", () => {

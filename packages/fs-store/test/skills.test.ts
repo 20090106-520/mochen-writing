@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { SKILL_CONTENT_MAX_BYTES, SKILL_FILE_NAME } from "@mochen/contracts";
-import { mergeSkillRefs, readSkillFile, scanSkills, type SkillRef } from "../src/skills.js";
+import {
+  listSkillFiles,
+  mergeSkillRefs,
+  readSkillFile,
+  scanSkills,
+  type SkillRef
+} from "../src/skills.js";
 
 const dirs: string[] = [];
 async function tmp(): Promise<string> {
@@ -129,16 +135,52 @@ describe("readSkillFile · 读取守卫三条", () => {
     expect(got.content).toContain("内容。");
   });
 
-  it("形状不对一律中文拒：多层目录 / 别的文件名 / 绝对路径 / ..", async () => {
+  it("形状不对一律中文拒：超过三层的子路径 / 脚本扩展名 / 绝对路径 / ..", async () => {
     const root = await tmp();
     await skill(root, "伏笔", "name: 伏笔");
+    // 2026-12-12 改判两次：`a/b/SKILL.md` 与 `伏笔/readme.md` 先被放行（附属文件的形状）；
+    // 同一天拿真包试过之后 `a/b/c/…`（三层）也放行了——SkillHub 的包就是
+    // `references/genres/xianxia.md` 这个深度，不放行等于整棵类目目录丢掉。
+    // 拒的那一侧剩下：超过三层的子路径、白名单外的扩展名、绝对路径、穿越。
     const bad = [
-      `a/b/${SKILL_FILE_NAME}`,
-      "伏笔/readme.md",
+      `a/b/c/d/${SKILL_FILE_NAME}`,
+      "伏笔/scripts/run.js",
+      "伏笔/install.ps1",
       "伏笔/../伏笔/SKILL.md",
       `${SKILL_FILE_NAME}`,
       path.join(root, "伏笔", SKILL_FILE_NAME),
       "伏笔/"
+    ];
+    for (const relPath of bad) {
+      await expect(readSkillFile(root, relPath)).rejects.toThrow(/技能路径/);
+    }
+  });
+
+  it("附属文件读得到：<目录>/references/a.md（子路径两层），SKILL.md 的旧路不变", async () => {
+    const root = await tmp();
+    await skill(root, "伏笔", "name: 伏笔", "正文。\n");
+    const refs = path.join(root, "伏笔", "references");
+    await mkdir(refs, { recursive: true });
+    await writeFile(path.join(refs, "checklist.md"), "清单一条。\n", "utf8");
+    await writeFile(path.join(root, "伏笔", "notes.txt"), "随手记。\n", "utf8");
+
+    expect((await readSkillFile(root, `伏笔/${SKILL_FILE_NAME}`)).content).toContain("正文。");
+    const got = await readSkillFile(root, "伏笔/references/checklist.md");
+    expect(got.relPath).toBe("伏笔/references/checklist.md");
+    expect(got.content).toBe("清单一条。\n");
+    expect(got.truncated).toBe(false);
+    expect((await readSkillFile(root, "伏笔/notes.txt")).content).toBe("随手记。\n");
+  });
+
+  it("附属文件也走同一条越界守卫：怎么拼都不许出技能目录", async () => {
+    const root = await tmp();
+    await skill(root, "伏笔", "name: 伏笔");
+    const bad = [
+      "../secrets.md",
+      "伏笔/../../secrets.md",
+      "伏笔/..\\..\\secrets.md",
+      "/etc/passwd.md",
+      "C:/windows/a.md"
     ];
     for (const relPath of bad) {
       await expect(readSkillFile(root, relPath)).rejects.toThrow(/技能路径/);
@@ -185,5 +227,45 @@ describe("readSkillFile · 读取守卫三条", () => {
     await expect(readSkillFile(root, `没有/${SKILL_FILE_NAME}`)).rejects.toThrow(
       `读不到这份技能：没有/${SKILL_FILE_NAME}`
     );
+  });
+});
+
+describe("listSkillFiles · 附属文件清单", () => {
+  it("只列 SKILL.md 之外的文本文件，路径相对技能根、可直接回填给 readSkillFile", async () => {
+    const root = await tmp();
+    await skill(root, "伏笔", "name: 伏笔");
+    await mkdir(path.join(root, "伏笔", "references"), { recursive: true });
+    await writeFile(path.join(root, "伏笔", "references", "a.md"), "甲", "utf8");
+    await writeFile(path.join(root, "伏笔", "references", "b.yaml"), "乙", "utf8");
+    await writeFile(path.join(root, "伏笔", "notes.txt"), "丙", "utf8");
+
+    const files = await listSkillFiles(root, "伏笔");
+    expect(files).toEqual(["伏笔/notes.txt", "伏笔/references/a.md", "伏笔/references/b.yaml"]);
+    // 清单里的每一条都必须真读得到——清单与读的口径是同一份判据，不一致就会「说了却没有」。
+    for (const relPath of files) {
+      await expect(readSkillFile(root, relPath)).resolves.toBeTruthy();
+    }
+  });
+
+  it("脚本、可执行、超深目录、点目录与非文本扩展名都不进清单", async () => {
+    const root = await tmp();
+    await skill(root, "伏笔", "name: 伏笔");
+    const dir = path.join(root, "伏笔");
+    // 2026-12-12 第二次改判：`references/deep/x.md`（三层）现在合法（SkillHub 的真包就是这个深度），
+    // 所以夹具往下再挖一层，用四层来守「有上限」这件事。
+    await mkdir(path.join(dir, "references", "deep", "more"), { recursive: true });
+    await writeFile(path.join(dir, "references", "deep", "more", "x.md"), "太深了", "utf8");
+    await mkdir(path.join(dir, ".git"), { recursive: true });
+    await writeFile(path.join(dir, ".git", "config.md"), "点目录", "utf8");
+    await writeFile(path.join(dir, "run.js"), "alert(1)", "utf8");
+    await writeFile(path.join(dir, "tool.exe"), "MZ", "utf8");
+
+    expect(await listSkillFiles(root, "伏笔")).toEqual([]);
+  });
+
+  it("技能目录不存在 / 目录名带路径 ⇒ 空表，不抛", async () => {
+    const root = await tmp();
+    await expect(listSkillFiles(root, "没有这个技能")).resolves.toEqual([]);
+    await expect(listSkillFiles(root, "../etc")).resolves.toEqual([]);
   });
 });

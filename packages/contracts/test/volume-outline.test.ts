@@ -6,6 +6,7 @@ import {
   applyChapterFieldEdits,
   buildChapterOutlineMarkdown,
   chapterCompleteness,
+  chapterTaskBrief,
   parseVolumeOutline,
   summedWordTarget,
   type ParsedChapter
@@ -397,5 +398,46 @@ describe("写回原文：只动该动的那几行（2026-11 W-02）", () => {
     const out = applyChapterFieldEdits(raw, [{ order: 1, fields: { conflict: "她认了，但晚了" } }]);
     expect(out).toContain("- 阻力：她认了，但晚了");
     expect(out).not.toContain("冲突");
+  });
+});
+
+/**
+ * 章级写作任务单（2026-12-05）：把当前章匹配到卷纲里的那一节，压成两行。
+ * 匹配只认标题；匹配不上或同分歧义一律返回空串——宁可不加，也不拿错章的纲去写。
+ */
+describe("chapterTaskBrief", () => {
+  const outline = vol(
+    "## 第一章 潮信",
+    "- 视角：林晚",
+    "- 目标：她必须上船",
+    "- 冲突：船老大不收她",
+    "- 转折：船票是假的",
+    "- 钩子：舱里有人叫她的名字",
+    "- 目标字数：3000",
+    "## 第二章 暗礁",
+    "- 目标：她得活下来"
+  );
+
+  it("按标题匹配当前章，只摆写了的项，并明说缺项别补", () => {
+    const brief = chapterTaskBrief([outline], "第一章 潮信");
+    expect(brief).toContain("本章任务单");
+    expect(brief).toContain("目标：她必须上船");
+    expect(brief).toContain("钩子：舱里有人叫她的名字");
+    expect(brief).toContain("字数：3000");
+    expect(brief).not.toContain("她得活下来");
+  });
+
+  it("序号相同但标题不同 ⇒ 不认（不同卷可能各自从头编号）", () => {
+    expect(chapterTaskBrief([outline], "第一章 暗礁")).toBe("");
+  });
+
+  it("匹配不上 / 没有大纲 / 一项都没写 ⇒ 空串", () => {
+    expect(chapterTaskBrief([outline], "第三章 无名")).toBe("");
+    expect(chapterTaskBrief([], "第一章 潮信")).toBe("");
+    expect(chapterTaskBrief([vol("## 第一章 潮信")], "第一章 潮信")).toBe("");
+  });
+
+  it("两个同名章同样匹配 ⇒ 有歧义就不加", () => {
+    expect(chapterTaskBrief([outline, outline], "第一章 潮信")).toBe("");
   });
 });

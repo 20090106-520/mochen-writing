@@ -50,6 +50,20 @@ export const IPC_CHANNELS = {
    * 落卡前要把这一页的正文抓回来。抓取复用主进程 `web-read.ts` 那条链，渲染层不碰网络。
    */
   materialsFetch: "materials:fetch",
+  /**
+   * 上传文件 / 文件夹到素材库（2026-12-13）。两条都**没有参数**：选文件框与选目录框
+   * 都由主进程弹，渲染层连一个路径都递不进来——「往任意目录写」这条路在这一层就不存在。
+   *
+   * 【为什么收文件夹】用户的资料常常是 `资料/` 一整个目录（几十份设定、参考、旧稿）。
+   * 让他自己一份份选是白耗时间；递归收文本类文件、跳过点目录与 `node_modules`，
+   * 由主进程一次做完。
+   *
+   * 【非文本怎么处理】`txt / md / docx` 这类解成正文落 `materials/`；PDF、图片、压缩包
+   * 这类解不出字的**原样复制**进 `materials/attachments/` 再写一张说明卡（写明路径与
+   * 「文字模型读不到」这个事实）——收得住、说得清，不假装解析过。
+   */
+  materialsUploadFiles: "materials:upload-files",
+  materialsUploadFolder: "materials:upload-folder",
   docCreate: "doc:create",
   /**
    * 只重算**一篇**文稿的 DocRef（P1-4 后半，2026-10-10）。
@@ -89,7 +103,17 @@ export const IPC_CHANNELS = {
   providerVerify: "provider:verify",
   appOpenExternal: "app:open-external",
   appOpenWebSource: "app:open-web-source",
+  /** 打开内置的朱雀 AI 文本检测窗口（2026-12-13，用户要求不用再切浏览器）。 */
+  appOpenZhuqueDetector: "app:open-zhuque-detector",
   providerListModels: "provider:list-models",
+  /**
+   * 拉当前模型的剩余额度（2026-12-05）。只在主进程出网，**只读**。
+   *
+   * 【为什么不复用 list-models】额度与「能不能连上」是两件事：模型列表拉得到不代表有额度接口，
+   * 而额度接口在很多家压根不存在（实测 teleai 全 404）——那必须如实回 `unsupported`，
+   * 而不是把「拉不到」压成「额度为 0」，那会让人以为钱花光了。
+   */
+  providerQuota: "provider:quota",
   providerProfileUpsert: "provider:profile-upsert",
   providerProfileRemove: "provider:profile-remove",
   providerProfileEnable: "provider:profile-enable",
@@ -124,6 +148,49 @@ export const IPC_CHANNELS = {
   skillsAuthorSave: "skills:author-save",
   skillsRemove: "skills:remove",
   /**
+   * 导入技能包两条（2026-12-12）：一枚 zip（SkillHub 那种下载包）、一枚解压后的文件夹。
+   *
+   * 【为什么没有参数】选文件框与选目录框都由主进程弹：渲染层递不进任何路径，
+   * 也就没有「往任意目录写」这条路。落点、目录名、哪些文件写得进去，全由主进程判
+   * （见 skill-pack-import-service.ts）。
+   * 【为什么两条而不是一条带 mode】两条通道的对话框形态不同（openFile vs openDirectory），
+   * 合成一条就要在参数里塞一个字符串档位——那是给渲染层多开一格可以选的东西。
+   */
+  skillsImportPack: "skills:import-pack",
+  skillsImportFolder: "skills:import-folder",
+  /**
+   * 覆盖重导（2026-12-12）。**也是无参**，而且不是「通用覆盖开关」：
+   * 它只认得「上一次导入里因为同名被拒的那一份（或那几份）」，源路径在主进程的会话记忆里，
+   * 渲染层照样递不进任何路径。想装另一份包只能走上面两条，再被拒一次。
+   *
+   * 【为什么不给 importSkillPack 加一个 overwrite 参数】那会变成渲染层可以选的「覆盖模式」，
+   * 一旦默认带上就变成「静默替换用户改过的技能」——这颗钮的形状刻意做成「只能重试刚才那一下」。
+   */
+  skillsImportOverwrite: "skills:import-overwrite",
+  /**
+   * 打开留档目录（2026-12-12）。**也是无参**：要打开哪儿（`<全局技能根>/.backup`）由主进程拼，
+   * 渲染层递不进路径——否则「打开目录」这颗钮就等于一条「让系统去打开任意目录」的旁路。
+   */
+  skillsOpenBackup: "skills:open-backup",
+  /**
+   * 恢复上一版（2026-12-13）。**同样无参**：恢复哪个技能、从哪一份留档恢复，全在主进程
+   * 本次会话的记忆里（只有它知道刚才那一次覆盖把旧目录挪去了哪）。
+   * 渲染层一旦能递路径，这颗钮就成了「把任意目录搬进技能库」的旁路——它只该表达「回到覆盖前」。
+   */
+  skillsRestoreBackup: "skills:restore-backup",
+  /**
+   * 列 `.backup` 里有哪些留档（2026-12-13）。无参：枚举哪个目录、怎么解析名字全在主进程
+   * ——渲染层拿到的是「技能名 + 留档目录名 + 人话时间 + 文件数」，不是一堆路径。
+   */
+  skillsListBackups: "skills:list-backups",
+  /**
+   * 恢复**指定**那一版（2026-12-13）。有参，但只收两个名字：技能目录名 + 留档目录名。
+   * 主进程会**重新枚举一遍**、只接受枚举里真实存在的那一条，再各过一道
+   * `marketTargetDir` / `isPathUnderRoot`。所以这两个名字说不出一个盘上不存在的目标，
+   * 更说不出一个 `.backup` 之外的路径（渲染层永远不决定动哪儿）。
+   */
+  skillsRestoreBackupAt: "skills:restore-backup-at",
+  /**
    * 技能市场三条（2026-10-07）。装/卸只收一个清单里的 dirName，
    * 渲染层不能传路径也不能传来源——路径由主进程按清单自己拼（见 skill-market-service.ts）。
    */
@@ -156,6 +223,37 @@ export const IPC_CHANNELS = {
    * 与上面同一条铁律：只收安装名，快照目录与路径全由主进程拼。
    */
   pluginsConsentDiff: "plugins:consent-diff",
+  /**
+   * DSH 插件三条（2026-12-14）：应用自有 DSH profile 里的**外部 bundle**，由 DSH 的
+   * `pluginManager` 用 pnpm 装/卸——与上面那一套本仓插件（目录 + client.js）不是一回事。
+   *
+   * 列无参（profile 目录由主进程定）；装只收一句 spec；卸只收 bundle 名。
+   * 「落到哪个 profile、用哪份 pnpm、失败怎么回滚、要不要重启」全在主进程
+   * （`dsh-plugin-ipc.ts`），渲染层递不进路径。
+   */
+  dshPluginsList: "dsh:plugins",
+  dshPluginsInstall: "dsh:plugins:install",
+  dshPluginsRemove: "dsh:plugins:remove",
+  /**
+   * DSH 界面嵌进主窗口（2026-12-14）。
+   *
+   * 用户要的是「插件直接在我的软件里用，不另开窗口」：插件的前端半身只在 DSH 的 web 界面里
+   * 画得出来，所以主进程开一块 `WebContentsView` 浮在页面之上，由渲染层报位置（open/move），
+   * 收起时 close。三条都不收 URL：地址由主进程从内核里取（带一次性 token），渲染层拿不到。
+   */
+  dshUiOpen: "dsh:ui-open",
+  dshUiMove: "dsh:ui-move",
+  dshUiClose: "dsh:ui-close",
+  /**
+   * SkillHub 原生插件广场三条（2026-12-14）：目录、分类、安装计划。
+   *
+   * 【为什么不在渲染层直接 fetch】渲染层没有网络出口（CSP 只放行自身与模型端点），
+   * 而且「装哪个插件」的 spec 只能由主进程从 install-plan 里取后交给 DSH 的插件管理器。
+   * 这三条只读：列清单/分类/计划；真正的装卸仍走上面那两条 DSH 插件通道。
+   */
+  skillHubPlugins: "skillhub:plugins",
+  skillHubCategories: "skillhub:categories",
+  skillHubInstallPlan: "skillhub:install-plan",
   /** 改稿历史：列、读一条备份、回滚一条。回滚要走指纹闸，句柄就是 backupRelPath。 */
   changesList: "changes:list",
   changesRead: "changes:read",
@@ -183,6 +281,29 @@ export const IPC_CHANNELS = {
   agentContextPreview: "agent:context-preview",
   appearanceGet: "appearance:get",
   appearanceSave: "appearance:save",
+  /**
+   * 壁纸三条（2026-12-14）：选一张 / 读回上次那张 / 移除。
+   *
+   * **三条都没有参数**——和 `materials:upload-*` 同一条规矩：照片框在主进程弹，
+   * 落到哪个目录、叫什么名字也全由主进程定。渲染层连一个路径都递不进来，
+   * 于是"把别处的文件挂上屏"这条路在这一层就不存在（壁纸是往窗口里画用户自己的图，
+   * 它比素材更靠近"任意路径当资源加载"那类坑）。
+   *
+   * 为什么不用 `appearance:get/save` 捎带：那两条走的是 `appearance.json` 的 zod 形状，
+   * 而壁纸是**一张图 + 三个观感数**，图在盘上（`wallpaper/wallpaper.jpg`）、数在渲染层偏好里。
+   * 塞进外观设置就等于让一份 JSON 里躺着一次磁盘读的回执。
+   */
+  appearancePickWallpaper: "appearance:wallpaper-pick",
+  appearanceLoadWallpaper: "appearance:wallpaper-load",
+  appearanceClearWallpaper: "appearance:wallpaper-clear",
+  /**
+   * 参考图 OCR（2026-12-15）：选一张参考图，认图里的字，回传清洗前的原文。
+   *
+   * 同样**没有参数**——选图框在主进程弹、读图与 OCR 也在主进程；渲染层递不了路径。
+   * 认字用 Windows 自带的 `Windows.Media.Ocr`（经 PowerShell 调 WinRT），
+   * 没装中文 OCR 语言包时诚实回 `unavailable`，不拿乱码充数。
+   */
+  imageOcrPick: "ocr:pick",
   saveFileExport: "file:save-export",
   /**
    * 设置备份两条（2026-12-03）：导出时主进程把模型连接与加密后的密钥一起写进包；
@@ -218,6 +339,11 @@ export const IPC_CHANNELS = {
    * 更新源没配置（MOCHEN_UPDATE_URL 为空）时返回 disabled，不报错——没配是常态不是故障。
    */
   updateCheck: "app:update-check",
+  /**
+   * 下载并安装新版本（2026-12-12）。与 `updateCheck` 同为「关于」页触发，
+   * 但这一条会把 100MB 级的安装包真拉下来并退出安装——所以只有用户按下那颗按钮才走到。
+   */
+  updateInstall: "app:update-install",
   /**
    * 书稿回收站四条（2026-10-10；彻底删除 2026-12-01）。与 `doc:trash` 同一条铁律：
    * 渲染层只递 relPath / trashName，路径由主进程按当前书根拼——「删了还能找回」靠的是

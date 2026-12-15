@@ -110,10 +110,16 @@ const READ_TOOLS = [
   // P0-1 起工具白名单真正生效：use_skill 是「读技能正文」的只读工具，
   // 六档案都该能按需载入技能，所以放进公共只读集，而不是每份 tools 里各抄一遍。
   "use_skill",
+  // 2026-12-12：读技能的附属文件（references/*.md 之类）。与 use_skill 同一条只读边界，
+  // 同样进公共只读集——六档案都可能需要照着技能的补充材料做。
+  "read_skill_file",
   // 联网两枚也归公共只读集：**是否真的出网由输入区联网开关决定**，不由档案决定。
   // 放进白名单只是让「档案过滤」不把它们误伤；关着时 wireToolsFor 与派发闸仍会摘掉。
   "web_search",
-  "web_read"
+  "web_read",
+  // 2026-12-05：写完自查的只读读数。审稿要拿它挑哪几处最像机器，主笔要拿它看自己这稿
+  // 与本书已完稿差多少——六档案都该能调，所以进公共只读集。
+  "check_vitality"
 ] as const satisfies readonly AgentToolName[];
 const WRITE_TOOLS_ALLOWED = [
   ...READ_TOOLS,

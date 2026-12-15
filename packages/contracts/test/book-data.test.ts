@@ -10,13 +10,15 @@ import { BOOK_DATA_KEYS, BOOK_DATA_LABELS, type BookDataKey } from "../src/index
  */
 
 describe("BOOK_DATA_KEYS / BOOK_DATA_LABELS", () => {
-  it("白名单里就这五份，顺序固定（新增先改这里再改 store）", () => {
+  it("白名单里就这七份，顺序固定（新增先改这里再改 store）", () => {
     expect(BOOK_DATA_KEYS).toEqual([
       "notes",
       "story-bible",
       "story-bible-trash",
       "writing-goal",
-      "review-issues"
+      "review-issues",
+      "style-samples",
+      "scene-cards"
     ]);
   });
 

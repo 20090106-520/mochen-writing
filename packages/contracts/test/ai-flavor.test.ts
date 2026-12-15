@@ -8,6 +8,7 @@ import {
   AI_FLAVOR_EMOTION_LABEL,
   AI_FLAVOR_GATE,
   AI_FLAVOR_REPEAT,
+  AI_FLAVOR_POSTURE_LABEL,
   AI_FLAVOR_SIMILE_LABEL,
   AI_FLAVOR_STRUCTURE_GATED_LABELS,
   AI_FLAVOR_TAILCLAUSE_LABEL,
@@ -490,12 +491,13 @@ describe("ai-flavor · aiFlavorGate 自动退稿闸", () => {
   it("结构上限只咬生成端写明数值上限的那几条：章末体 1 处仍放行（闸不越界当文风警察）", () => {
     // 章末体的体检起报线是 1（一章一个结尾就会出现那股腔），但那条线是给报告看的：
     // 搬进闸会把「人生就是这样」这类正常对话句也退稿。所以它只报不拦——进闸清单只有
-    // 生成端写死数值上限的那三条（对偶「一章最多一处」、对话标签「一章最多三处」、
-    // 明喻「一章别超过三处」）。
+    // 生成端写死数值上限的那四条（对偶「一章最多一处」、对话标签「一章最多三处」、
+    // 明喻「一章别超过三处」、后置神态「一章最多一处」，2026-12-11 补第四条）。
     expect(AI_FLAVOR_STRUCTURE_GATED_LABELS).toEqual([
       AI_FLAVOR_ANTITHESIS_LABEL,
       AI_FLAVOR_DIALOGUE_TAG_LABEL,
-      AI_FLAVOR_SIMILE_LABEL
+      AI_FLAVOR_SIMILE_LABEL,
+      AI_FLAVOR_POSTURE_LABEL
     ]);
     const verdict = aiFlavorGate(CLEAN_FILLER + "他关上门。这一夜，注定无人入眠。");
     expect(verdict.topTerms.join("、")).toContain(AI_FLAVOR_TAILCLAUSE_LABEL);
@@ -726,7 +728,7 @@ describe("ai-flavor · 对话标签的引号覆盖面（2026-10-19 真机复验�
 describe("ai-flavor · 判据两档（阻断／建议，2026-10-20 P2-⑧）", () => {
   // 本仓本来就是两档（进闸清单里的几条单独可退稿、其余只报），本组钉住「档位派生自进闸清单」
   // 这条单一真身不变量——往清单里加／减条目，档位自动跟着走，别处不许再存一份名单。
-  it("档位真身派生自进闸清单：三枚进闸标签落阻断档，其余一律建议档", () => {
+  it("档位真身派生自进闸清单：四枚进闸标签落阻断档，其余一律建议档", () => {
     expect(AI_FLAVOR_STRUCTURE_GATED_LABELS.length).toBeGreaterThan(0);
     for (const label of AI_FLAVOR_STRUCTURE_GATED_LABELS) {
       expect(aiFlavorTierOf(label)).toBe("blocking");

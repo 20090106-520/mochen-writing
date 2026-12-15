@@ -22,7 +22,9 @@ export const BOOK_DATA_KEYS = [
   "story-bible",
   "story-bible-trash",
   "writing-goal",
-  "review-issues"
+  "review-issues",
+  "style-samples",
+  "scene-cards"
 ] as const;
 
 export type BookDataKey = (typeof BOOK_DATA_KEYS)[number];
@@ -37,7 +39,9 @@ export const BOOK_DATA_LABELS: Record<BookDataKey, string> = {
   "story-bible": "故事圣经",
   "story-bible-trash": "设定回收站",
   "writing-goal": "写作目标",
-  "review-issues": "审稿问题"
+  "review-issues": "审稿问题",
+  "style-samples": "作者范文",
+  "scene-cards": "场景卡片"
 };
 
 /**

@@ -132,13 +132,15 @@ describe("EPUB · manifest 与 spine 自洽", () => {
     }
   });
 
-  it("spine 的每个 idref 都能在 manifest 里找到", () => {
+  it("spine 的每个 idref 都能在 manifest 里找到（含 2026-12-11 的书末标识页）", () => {
     const buf = buildEpub(DOCS, META);
     if (buf === null) throw new Error("不该是 null");
     const opf = readZip(buf).get("OEBPS/content.opf")?.text ?? "";
     const ids = new Set([...opf.matchAll(/<item id="([^"]+)"/g)].map((m) => m[1]));
     const idrefs = [...opf.matchAll(/<itemref idref="([^"]+)"/g)].map((m) => m[1]);
-    expect(idrefs).toHaveLength(DOCS.length);
+    // 章节各一枚 ＋ 书末的 AI 生成内容标识页（默认开，见 AI_CONTENT_NOTICE）
+    expect(idrefs).toHaveLength(DOCS.length + 1);
+    expect(idrefs.at(-1)).toBe("notice");
     for (const idref of idrefs) {
       expect(ids.has(idref as string)).toBe(true);
     }

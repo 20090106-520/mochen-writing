@@ -31,6 +31,9 @@
 
 export type AiFlavorCategory = "cliche" | "essay" | "adverb" | "cognitive";
 
+// 第七枚结构判据拆在 ai-flavor-posture.ts（800 行预算），本地具名引用、文件末尾原样转出。
+import { AI_FLAVOR_POSTURE_LABEL, AI_FLAVOR_POSTURE_PATTERN } from "./ai-flavor-posture.js";
+
 export interface AiFlavorTerm {
   term: string;
   category: AiFlavorCategory;
@@ -189,27 +192,16 @@ export const AI_FLAVOR_EMOTION_PATTERN =
 export const AI_FLAVOR_EMOTION_LABEL = "情绪直陈（感到／涌起＋情绪词）";
 
 /**
- * 对话标签（2026-10-19，与生成端 `HUMAN_DIALOGUE_INSTRUCTION` 第 1 条同一批）：
- * 贴着引号出现的「××说／说道」——「『喝吧。』她说。」「他说：『你先喝。』」。
+ * 对话标签（2026-10-19，与生成端 HUMAN_DIALOGUE 第 1 条同一批）：贴着引号出现的「××说／说道」。
+ * 四稿实测把它从 10+ 处压到 3 处、外部检测器判的人工创作特征从 59% 到 100%，生成端因此写死
+ * 上限「一章最多三处」；扫描端补这条，写的时候拦一道、写完扫的是同一份。
  *
- * 四稿实测把这条从 10+ 处压到 3 处、外部检测器判的人工创作特征就从 59% 拉到 100%
- * （读数是方向参照、不作结论依据），生成端因此写死上限「一章最多三处」；扫描端补这条接回去，
- * 写的时候拦一道、写完扫的是同一份。
+ * 只认两种贴身构式，宁可少报不误伤：引号收尾后紧跟 ≤4 字的「说／说道」（`「……」他说。`）；
+ * 「说／说道」后紧跟冒号与引号（`他说：「……」`）。单独的说、不带引号的 `他说，……` 都不抓。
  *
- * 只认**两种贴身构式**，宁可少报不误伤：
- *  - 引号收尾后紧跟 ≤4 字的「说／说道」：`「……」他说。`；
- *  - 「说／说道」后紧跟冒号与引号：`他说：「……」`。
- * 刻意不收单独的 `说`（「说明／说话／虽说／听说」命中面太大）。
- * `问／答／道`「××问」这类标签、以及不带引号的 `他说，……` 同样不抓（同 §一百零五 取舍，
- * 放宽会把「他这么一说，」这类常态合法构句一并咬进来）。
- *
- * 引号口径（2026-10-19 真机复验补 · T7.7）：出厂主笔实际产出的正文用的是**半角直引号 `"`**
- * （真机那章 66 个 `"`、`「」『』` 零个），旧判据只认 `」』` 收尾，对真实正文**召回为 0**——
- * 是判据匹配不到，不是模型真避开。半角 `"` 开闭同形，**不能裸并进收尾类**：
- * `"他说过不会来。"` 里第一个 `"` 是**开**引号，裸并会把引号内的转述误判成标签。
- * 故先走 `normalizeDialogueQuotes`（按**行内奇偶**把 `"` 归一成弯引号：
- * 第 1、3、5…个 → `“` 开、第 2、4、6…个 → `”` 闭），本正则再收弯引号 `“”`——
- * 开引号内的 `“他说` 落空、闭引号后的 `”他说` 命中。
+ * 引号口径（T7.7 真机复验）：出厂正文用半角 `"`，旧判据只认 `」』`，对真实正文召回为 0。
+ * 半角开闭同形，不能裸并进收尾类（`"他说过不会来。"` 的第一个 `"` 是开引号），
+ * 故先按行内奇偶归一成弯引号再跑本正则——开引号内的 `“他说` 落空、闭引号后的 `”他说` 命中。
  */
 export const AI_FLAVOR_DIALOGUE_TAG_PATTERN =
   /(?:[」』”][^\n「『」』“”]{0,4}(?:说|说道))|(?:(?:说|说道)[：:]\s*[「『“"])/g;
@@ -234,6 +226,9 @@ export const AI_FLAVOR_SIMILE_PATTERN =
   /(?:仿佛|好像|宛如|(?<![图录影肖偶想好不])像(?![话样素片]))/g;
 /** 明喻的显示名（同上，按句式计）。 */
 export const AI_FLAVOR_SIMILE_LABEL = "明喻（像／仿佛／好像／宛如）";
+
+// 后置神态的真身见 ai-flavor-posture.ts；此处转出，消费方入口不变。
+export { AI_FLAVOR_POSTURE_LABEL, AI_FLAVOR_POSTURE_PATTERN } from "./ai-flavor-posture.js";
 
 /**
  * 对话标签判据的半角引号归一化（2026-10-19 · T7.7，与 `AI_FLAVOR_DIALOGUE_TAG_PATTERN` 同一批）：
@@ -267,11 +262,10 @@ export function normalizeDialogueQuotes(text: string): string {
  * 出现 1 次已经是章末那股腔，反差模板翻两句就露馅、2 次起，情绪直陈同认知转述、反复用才是机器味、3 次起，
  * 对话标签 4 次起（2026-10-19：= 生成端 `HUMAN_DIALOGUE_INSTRUCTION` 第 1 条写明的上限
  * 「一章最多三处」＋1，同样进退稿闸）、明喻 4 次起（2026-10-20：= 生成端结构级去味 ④ 写明的上限
- * 「一章别超过三处」＋1，同样进退稿闸）；
+ * 「一章别超过三处」＋1，同样进退稿闸）、后置神态 2 次起（2026-12-11：= 结构级去味 ⑩ 的
+ * 「一章最多一处」＋1，同样进退稿闸）；
  * 其余条目照旧走 AI_FLAVOR_MIN_COUNT[category]。
- *
- * 阈值照旧只有体检（analyzeAiFlavor）用——**除了进闸清单里的那几条**（它们是同一枚数字两处用：
- * 体检顺着它起报、退稿闸照着它判退）；其余条目退稿闸不计阈值、全量计入，名目与体检同一批。
+ * 阈值只有体检（analyzeAiFlavor）用——除了进闸清单里那几条（同一枚数字两处用）；其余条目退稿闸不计阈值、全量计入。
  */
 export const AI_FLAVOR_STRUCTURE_MIN_COUNT: Record<string, number> = {
   [AI_FLAVOR_ANTITHESIS_LABEL]: 2,
@@ -279,23 +273,22 @@ export const AI_FLAVOR_STRUCTURE_MIN_COUNT: Record<string, number> = {
   [AI_FLAVOR_CONTRAST_LABEL]: 2,
   [AI_FLAVOR_EMOTION_LABEL]: 3,
   [AI_FLAVOR_DIALOGUE_TAG_LABEL]: 4,
-  [AI_FLAVOR_SIMILE_LABEL]: 4
+  [AI_FLAVOR_SIMILE_LABEL]: 4,
+  [AI_FLAVOR_POSTURE_LABEL]: 2
 };
 
 /**
- * 这些结构级条目**除了体检起报，还要进退稿闸**（数字从 AI_FLAVOR_STRUCTURE_MIN_COUNT 现取，不另抄）。
- *
- * 为什么只这几条：生成端把它们的上限写成了**明写的数值**——③「不是A，是B」对偶「一章最多一处」、
- * `HUMAN_DIALOGUE_INSTRUCTION` 第 1 条对话标签「一章最多三处」、结构级去味 ④ 明喻「一章别超过三处」
- * ——超过上限就是没照约束写，退回重写天经地义。
- * ⑥章末四禁、⑨反差模板、情绪直陈**不进闸**：它们的起报线是给**体检报告**看的
- * （「人生就是这样」落在对话里是正常句），而闸的理念是「宁可放过轻度，不可拦住正常文——闸是质量下限，
- * 不是文风警察」。将来若在生成端也给它们写死数值上限，再把名字移进来，别的什么都不用改。
+ * 这些结构级条目**除了体检起报，还要进退稿闸**（数字从 AI_FLAVOR_STRUCTURE_MIN_COUNT 现取）。
+ * 为什么只这几条：生成端把它们的上限写成了明写的数值（对偶「一章最多一处」、对话标签「最多三处」、
+ * 明喻「别超过三处」、后置神态「最多一处」）——超过上限就是没照约束写。章末四禁、反差模板、
+ * 情绪直陈**不进闸**：它们的起报线是给体检报告看的（「人生就是这样」落在对话里是正常句），
+ * 闸是质量下限，不是文风警察。将来生成端给它们写死数值上限，把名字移进来即可。
  */
 export const AI_FLAVOR_STRUCTURE_GATED_LABELS: readonly string[] = [
   AI_FLAVOR_ANTITHESIS_LABEL,
   AI_FLAVOR_DIALOGUE_TAG_LABEL,
-  AI_FLAVOR_SIMILE_LABEL
+  AI_FLAVOR_SIMILE_LABEL,
+  AI_FLAVOR_POSTURE_LABEL
 ];
 
 /* ────────────────────────── 判据两档（2026-10-20，P2-⑧） ────────────────────────── */
@@ -331,7 +324,8 @@ export const AI_FLAVOR_CATEGORY_LABELS: Record<AiFlavorCategory, string> = {
  *
  * **导出**（2026-10-20，阈值真人语料校准 P0-①）：校准侧（`flavor-calibration.js`）要读
  * 「现行阈值落在哪儿」，这一份就是它的**单一真身**——现取，不另抄一份数字。
- * 数值本身这一刀一个不动（全仓无真人语料，改了就是编数）。
+ * 【2026-12-11 校准：四枚数字仍不动】25 篇 / 33 万字真人语料（已转简体），按 4000 字窗口量：
+ * cliche 0 样本、adverb 最大 4、cognitive 最大 1，三类误报率 0；essay 只挂在词项上，结构级走专项表。
  */
 export const AI_FLAVOR_MIN_COUNT: Record<AiFlavorCategory, number> = {
   cliche: 2,
@@ -477,6 +471,10 @@ export function analyzeAiFlavor(contents: string[]): AiFlavorReport {
       const simileHits = line.match(AI_FLAVOR_SIMILE_PATTERN);
       if (simileHits !== null) {
         record(AI_FLAVOR_SIMILE_LABEL, "essay", simileHits.length, where);
+      }
+      const postureHits = line.match(AI_FLAVOR_POSTURE_PATTERN);
+      if (postureHits !== null) {
+        record(AI_FLAVOR_POSTURE_LABEL, "essay", postureHits.length, where);
       }
     }
   }
@@ -677,6 +675,8 @@ export function aiFlavorGate(text: string): AiFlavorGateVerdict {
   bump(AI_FLAVOR_DIALOGUE_TAG_LABEL, dialogueTag?.length ?? 0);
   const simile = text.match(AI_FLAVOR_SIMILE_PATTERN);
   bump(AI_FLAVOR_SIMILE_LABEL, simile?.length ?? 0);
+  const posture = text.match(AI_FLAVOR_POSTURE_PATTERN);
+  bump(AI_FLAVOR_POSTURE_LABEL, posture?.length ?? 0);
 
   const charCount = text.length;
   const hits = [...counts.values()].reduce((sum, n) => sum + n, 0);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AGENT_PROFILES } from "./agent-profile.js";
 import type { DraftReading } from "./draft-rank.js";
 import { draftSampleCountSchema } from "./draft-rank.js";
 import { editProposalSchema, PROPOSAL_DECISIONS } from "./patch.js";
@@ -302,6 +303,25 @@ export const startTurnInputSchema = z
     excludedBible: z
       .array(z.string().max(160, "设定条目标识过长（最多 160 字）"))
       .max(200)
+      .optional(),
+    /**
+     * 本轮临时换一枚档案（2026-12-11，可选）。
+     *
+     * 存在理由只有一条：「AI 审稿」要在一轮里以审稿档案跑，但书级 `activeProfile`
+     * 仍是用户选的主笔——审完不该把用户的选择改掉。所以覆盖只活在这一轮，
+     * 不写回 book.json，也不改 UI 上的档案 chip。
+     *
+     * 值必须落在 `AGENT_PROFILES` 花名册里：拼错一个 id 就静默退回默认档案，
+     * 会让「审稿轮」悄悄变成「主笔轮」，产出整章重写而不是批注。
+     */
+    profileId: z
+      .string()
+      .min(1, "档案标识不能为空")
+      .max(80, "档案标识过长（最多 80 字）")
+      .refine(
+        (value) => AGENT_PROFILES.some((profile) => profile.id === value),
+        "档案标识不在花名册里"
+      )
       .optional()
   })
   .superRefine((value, ctx) => {

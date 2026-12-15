@@ -11,9 +11,17 @@ export const AGENT_TOOL_NAMES = [
   // 2026-10-23 追加 use_skill（技能自选，放宽 spec §11）：技能此前只能由用户手选挂入；
   // 这一枚让模型自己列技能库、按需载入。只读，不写盘、不出网。
   "use_skill",
+  // 2026-12-12 追加 read_skill_file：技能正文里常写「详见 references/xx.md」，
+  // 只给 SKILL.md 时那句话等于指了一个模型读不到的地方。这一枚按「技能 id + 目录内路径」
+  // 读那份附属文件。只读，落点与形状闸住在 fs-store 的 readSkillFile。
+  "read_skill_file",
   // 2026-11-20 追加 propose_bible：模型此前只能读设定库，新人物/新地点只能用户手填。
   // 它**不进 WRITE_TOOLS**：不写正文，走的是另一条「设定提案」审批通道。
-  "propose_bible"
+  "propose_bible",
+  // 2026-12-05 追加 check_vitality：写完自查用的只读读数（活性三枚 + 与本书已完稿的对比 +
+  // 最像机器的三处）。只读、不出网、不落盘，所以归公共只读集，六档案都调得到。
+  // 纪律见 text-vitality.ts：三枚读数只作相对比较，不作绝对判据、不聚合、不进任何闸。
+  "check_vitality"
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 

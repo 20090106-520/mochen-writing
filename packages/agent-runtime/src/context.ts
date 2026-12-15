@@ -253,12 +253,14 @@ export const FORESHADOW_TOTAL_CHARS = 600;
 export const FORESHADOW_REL_PATH = "foreshadow:pending";
 
 const BIBLE_TYPE_ORDER: Record<BibleEntry["type"], number> = {
+  stance: -1,
   character: 0,
   location: 1,
   item: 2,
   timeline: 3
 };
 const BIBLE_TYPE_LABEL: Record<BibleEntry["type"], string> = {
+  stance: "作者立场",
   character: "人物",
   location: "地点",
   item: "物品",
@@ -267,6 +269,8 @@ const BIBLE_TYPE_LABEL: Record<BibleEntry["type"], string> = {
 
 /**
  * 取舍档位（2026-11-08 W-01）。超额度时**严格按这个顺序**舍弃：
+ * ⓪ 作者立场（2026-12-05）：整本书的常驻口径，不靠「本章提到」才生效，所以排在最前，
+ *    任何情况下都不该被相关性挤掉；
  * ① 标题/别名在本章正文或章纲里出现过（本章真要用的）；
  * ② 本章没提到、但 importance=high（保住主线设定）；
  * ③ 本章没提到、importance=medium；
@@ -275,10 +279,11 @@ const BIBLE_TYPE_LABEL: Record<BibleEntry["type"], string> = {
  * 同档内先人物、再地点、再事件（人物最容易写成另一个人）；
  * 再按更新时间新的优先，最后按 id，保证同一份数据每次装出来的顺序都一样。
  */
-function bibleTier(mentioned: boolean, importance: BibleEntry["importance"]): number {
+function bibleTier(entry: BibleEntry, mentioned: boolean): number {
+  if (entry.type === "stance") return -1;
   if (mentioned) return 0;
-  if (importance === "high") return 1;
-  if (importance === "medium") return 2;
+  if (entry.importance === "high") return 1;
+  if (entry.importance === "medium") return 2;
   return 3;
 }
 
@@ -349,7 +354,9 @@ function bibleEntryText(
     extras.push(`时间：${entry.eventDate}`);
   if (entry.tags.length > 0) extras.push(`标签：${entry.tags.join("、")}`);
   const content = entry.content.trim();
-  if (content !== "") extras.push(`设定：${content}`);
+  // 作者立场的正文是「我怎么看这些人这些事」，念成「设定：」会把它降格成一条资料。
+  if (content !== "")
+    extras.push(entry.type === "stance" ? `主张：${content}` : `设定：${content}`);
   return [head, ...extras].join("；");
 }
 
@@ -513,8 +520,7 @@ export function assembleContext(input: AssembleContextInput): AssembledContext {
       .filter((entry) => entry.title.trim() !== "" || entry.content.trim() !== "")
       .map((entry) => ({ entry, mentioned: bibleMentioned(entry, corpus) }))
       .sort((a, b) => {
-        const tier =
-          bibleTier(a.mentioned, a.entry.importance) - bibleTier(b.mentioned, b.entry.importance);
+        const tier = bibleTier(a.entry, a.mentioned) - bibleTier(b.entry, b.mentioned);
         if (tier !== 0) return tier;
         const type = BIBLE_TYPE_ORDER[a.entry.type] - BIBLE_TYPE_ORDER[b.entry.type];
         if (type !== 0) return type;

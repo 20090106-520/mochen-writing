@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AGENT_EVENT_TYPES,
+  AGENT_PROFILES,
   AGENT_TOOL_NAMES,
   NETWORK_TOOL_NAMES,
   isNetworkTool,
@@ -230,12 +231,14 @@ describe("provider 与掩码", () => {
     expect(maskApiKey("ab")).toBe("••••");
   });
 
-  it("九个工具名固定，多一个少一个都算违约", () => {
+  it("十一个工具名固定，多一个少一个都算违约", () => {
     expect([...AGENT_TOOL_NAMES].sort()).toEqual([
+      "check_vitality",
       "list_docs",
       "propose_bible",
       "propose_patch",
       "read_doc",
+      "read_skill_file",
       "search_docs",
       "use_skill",
       "web_read",
@@ -244,12 +247,15 @@ describe("provider 与掩码", () => {
     ]);
   });
 
-  it("九个工具名的排列顺序同样是契约（上一条先排序再比对，钉不住原序）", () => {
+  it("十一个工具名的排列顺序同样是契约（上一条先排序再比对，钉不住原序）", () => {
     // 注册表顺序决定提示词与工具卡的展示顺序；被重排必须转红。
     // 2026-10-04 追加 web_search（免费联网搜索，主进程出网）排在末尾；
     // 2026-10-11 追加 web_read（网页正文抓取）紧随其后——先搜后读，读的序跟着搜的序走；
     // 2026-10-23 追加 use_skill（技能自选，只读）。
     // 2026-11-20 追加 propose_bible（设定提案）排在末尾——不写正文，走另一条审批通道。
+    // 2026-12-05 追加 check_vitality（写完自查的只读读数）排在末尾。
+    // 2026-12-12 追加 read_skill_file（读技能附属文件）紧跟 use_skill——两枚都只认技能 id，
+    // 摆在一起，模型读清单与读附件不必跨半张表找。
     expect([...AGENT_TOOL_NAMES]).toEqual([
       "read_doc",
       "list_docs",
@@ -259,8 +265,18 @@ describe("provider 与掩码", () => {
       "web_search",
       "web_read",
       "use_skill",
-      "propose_bible"
+      "read_skill_file",
+      "propose_bible",
+      "check_vitality"
     ]);
+  });
+
+  it("check_vitality 是只读工具：不算「写」、不出网（2026-12-05）", () => {
+    expect(isWriteTool("check_vitality")).toBe(false);
+    expect(isNetworkTool("check_vitality")).toBe(false);
+    for (const profile of AGENT_PROFILES) {
+      expect(profile.tools.includes("check_vitality")).toBe(true);
+    }
   });
 
   it("NETWORK_TOOL_NAMES 恰好是会出网的两枚（联网开关闸的是这一类）", () => {

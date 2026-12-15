@@ -258,6 +258,86 @@ export function parseVolumeOutline(raw: string): VolumeOutline {
   return { chapters, note: "" };
 }
 
+/* ────────────────── 章级写作任务单（2026-12-05） ────────────────── */
+
+/** 标题归一：去标题符号、空白与常见标点，只留可比的字。 */
+function comparableTitle(title: string): string {
+  return title
+    .replace(/^#+\s*/, "")
+    .replace(/\s+/g, "")
+    .replace(/[：:·、，,。.!！?？\-—_()（）「」『』《》]/g, "")
+    .trim();
+}
+
+/** 标题里的「第N章」序号；读不出就是 null（不猜阿拉伯数字与中文数字的换算）。 */
+function chapterNumberOf(title: string): string | null {
+  return title.match(NUMBERED_RE)?.[1] ?? null;
+}
+
+/** 0 = 不像；1 = 弱；2 = 标题互相包含；3 = 归一后完全相同。 */
+function titleMatchScore(chapterTitle: string, outlineTitle: string): number {
+  const a = comparableTitle(chapterTitle);
+  const b = comparableTitle(outlineTitle);
+  if (a === "" || b === "") return 0;
+  if (a === b) return 3;
+  const numberA = chapterNumberOf(chapterTitle);
+  const numberB = chapterNumberOf(outlineTitle);
+  if (numberA !== null && numberA === numberB) {
+    // 序号相同但标题不同，可能是不同卷各自从头编号——不当作同一章。
+    const remainderA = comparableTitle(a.replace(/^第.*?[章回节]?/, ""));
+    const remainderB = comparableTitle(b.replace(/^第.*?[章回节]?/, ""));
+    if (remainderA === remainderB) return 3;
+    if (remainderA === "" || remainderB === "") return 2;
+    return 0;
+  }
+  if (a.length >= 2 && b.length >= 2 && (a.includes(b) || b.includes(a))) return 2;
+  return 0;
+}
+
+/**
+ * 当前章的写作任务单（2026-12-05）：从已装进上下文的大纲文稿里解析六字段，压成两行。
+ *
+ * 【为什么不是「更多规则」】模型拿到「这章谁要什么、什么变了、结尾钩子是什么」，
+ * 比再读十条通用写作规矩更能消掉模板感——通用规矩管下限，具体任务管这一章长什么样。
+ *
+ * 【匹配口径】只认标题；序号相同但标题不同 → 不认（不同卷可能各自从头编号）。
+ * 多个候选同分 → 返回空串（宁可少一句，也不要拿错章的纲去写）。没匹配上返回空串。
+ */
+export function chapterTaskBrief(
+  outlineTexts: readonly string[],
+  chapterTitle: string | null
+): string {
+  if (chapterTitle === null || chapterTitle.trim() === "") return "";
+  let best: ParsedChapter | null = null;
+  let bestScore = 0;
+  let tie = false;
+  for (const raw of outlineTexts) {
+    for (const chapter of parseVolumeOutline(raw).chapters) {
+      const score = titleMatchScore(chapterTitle, chapter.title);
+      if (score === 0) continue;
+      if (score > bestScore) {
+        best = chapter;
+        bestScore = score;
+        tie = false;
+      } else if (score === bestScore) {
+        tie = true;
+      }
+    }
+  }
+  if (best === null || bestScore < 2 || tie) return "";
+  const parts = CHAPTER_OUTLINE_FIELDS.map((field) => {
+    const value = best!.fields[field];
+    if (value === "") return "";
+    const clipped = value.length > 80 ? `${value.slice(0, 80)}…` : value;
+    return `${CHAPTER_OUTLINE_LABELS[field]}：${clipped}`;
+  }).filter((part) => part !== "");
+  if (parts.length === 0) return "";
+  return (
+    "本章任务单（摘自卷纲；没写的项就是没定，别自行补设定）：" +
+    `${parts.join("；")}。让每一场都朝目标与转折走，结尾落在钩子上。`
+  );
+}
+
 /** 一章的完整度（0~1）：面板画进度条用。字段没写的章自然低，不必另外维护一份「重要度」。 */
 export function chapterCompleteness(chapter: ParsedChapter): number {
   return (CHAPTER_OUTLINE_FIELDS.length - chapter.missing.length) / CHAPTER_OUTLINE_FIELDS.length;

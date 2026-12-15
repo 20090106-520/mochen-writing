@@ -610,36 +610,37 @@ describe("streamChat", () => {
 });
 
 /**
- * P1-1 的①：上游空闲看门狗抛的那句话必须**原样**到用户眼前。
+ * P1-1 的① 与 2026-12-11 的归类：看门狗那句人话原样到用户眼前；裸网络错误翻成人话。
  *
- * 中文句子始终住在抛它的那一行（本仓既有约定），而 provider-client 对连接期的任何异常都套一层
- * `无法连接模型服务端：`。套在裸 `fetch failed` 上是对的（那句英文用户读不懂），
- * 套在**已经是人话**的看门狗句子上就变成两句话叠在一起、还谎称「连不上」——
- * 真机情形是「连上了，是它不回话」。所以这里按 ProviderError 分流：已经成人话的不再套。
+ * provider-client 对连接期的任何异常都套一层 `无法连接模型服务端：`——套在裸 `fetch failed` 上是对的
+ * （那句英文用户读不懂），套在**已经是人话**的看门狗句子上就变成谎称「连不上」（真机是连上了、它不回话）。
  */
-describe("streamChat · 看门狗句子不许二次包装（P1-1 的①）", () => {
+describe("streamChat · 连接期失败的那句话", () => {
   const hangMessage = "模型服务端 30 秒没有给出任何响应，已停止等待。";
-
-  it("fetchImpl 抛的是 ProviderError（看门狗那句）：整句原样上抛，不再加前缀", async () => {
-    const fetchImpl = async (): Promise<ProviderFetchResult> => {
-      throw new ProviderError(hangMessage);
-    };
-    const caught = await run(fetchImpl).catch((error: unknown) =>
+  const messageOf = (fetchImpl: Parameters<typeof streamChat>[0]["fetchImpl"]) =>
+    run(fetchImpl).catch((error: unknown) =>
       error instanceof Error ? error.message : String(error)
     );
+
+  it("看门狗那句 ProviderError 整句上抛，不再加前缀", async () => {
+    const caught = await messageOf(async () => {
+      throw new ProviderError(hangMessage);
+    });
     expect(caught).toBe(hangMessage);
-    expect(caught).not.toContain("无法连接模型服务端");
   });
 
-  it("裸网络错误仍然套上「无法连接模型服务端」：它自己不是人话", async () => {
-    const fetchImpl = async (): Promise<ProviderFetchResult> => {
-      throw new Error("fetch failed");
+  it("裸网络错误按 cause.code 翻成人话：不再是英文 `fetch failed`", async () => {
+    const failWith = (code?: string) => async (): Promise<ProviderFetchResult> => {
+      throw Object.assign(
+        new TypeError("fetch failed"),
+        code === undefined ? {} : { cause: Object.assign(new Error(code), { code }) }
+      );
     };
-    const caught = await run(fetchImpl).catch((error: unknown) =>
-      error instanceof Error ? error.message : String(error)
-    );
-    expect(caught).toContain("无法连接模型服务端");
-    expect(caught).toContain("fetch failed");
+    const plain = await messageOf(failWith());
+    expect(plain).toContain("无法连接模型服务端");
+    expect(plain).toContain("连不上这个 API 地址");
+    expect(await messageOf(failWith("ERR_TLS_CERT_ALTNAME_INVALID"))).toContain("证书");
+    expect(await messageOf(failWith("ENOTFOUND"))).toContain("域名");
   });
 });
 
