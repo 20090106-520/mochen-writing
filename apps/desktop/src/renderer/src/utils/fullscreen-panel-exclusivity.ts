@@ -33,7 +33,9 @@ export const FULLSCREEN_PANEL_KEYS = [
   "prewrite",
   "workflow",
   "critique",
-  "settingMemory"
+  "settingMemory",
+  // 免费模型（2026-12-16）：同款遮罩、同档 --z-drawer，入口在左栏「更多」组，登记进互斥表。
+  "freeModel"
 ] as const;
 
 export type FullscreenPanelKey = (typeof FULLSCREEN_PANEL_KEYS)[number];

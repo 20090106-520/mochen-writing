@@ -34,6 +34,11 @@ function openInspirationCards(): void {
   window.dispatchEvent(new Event("mochen:open-inspiration-cards"));
 }
 
+/** 免费模型（2026-12-16）：开关 + Our Free Model 页面，App.vue 那头听 `mochen:open-free-model`。 */
+function openFreeModel(): void {
+  window.dispatchEvent(new Event("mochen:open-free-model"));
+}
+
 /** 2026-12-15：开写前取齐 / 九阶段流程 / 审校考据，同一条事件通路。 */
 function openPrewrite(): void {
   window.dispatchEvent(new Event("mochen:open-prewrite"));
@@ -104,6 +109,17 @@ const moreOpen = ref(false);
       >
         <AppIcon name="sparkles" :size="17" />
         <span>灵感卡</span>
+      </button>
+      <!-- 免费模型（2026-12-16）：一枚开关管起停网关与切模型，顺手把 Our Free Model 页面嵌进来。 -->
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="free-model"
+        title="免费模型：打开就切到本机免费网关，关掉就切回别的模型"
+        @click="openFreeModel"
+      >
+        <AppIcon name="bot" :size="17" />
+        <span>免费模型</span>
       </button>
       <!-- 开写前取齐 / 九阶段流程 / 审校考据（2026-12-15）：落笔前、动笔中、交稿前三道岗。 -->
       <button

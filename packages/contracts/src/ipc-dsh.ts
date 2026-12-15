@@ -65,6 +65,33 @@ export interface DshUiOpenResult {
   message: string;
 }
 
+/**
+ * 「免费模型」网关的状态（2026-12-16）。
+ *
+ * 【on 与 running 分开】`on` 说的是「写作轮此刻是不是在用免费模型」——判据是盘上启用中的
+ * 那条档案挂没挂在 Our Free Model 网关那条连接上；`running` 说的是「DSH 内核与 18900 网关
+ * 此刻是否在监听」。拨上时两者一起为真；拨下之后 `on:false` 且网关停掉（端口让出来）。
+ */
+export interface FreeModelStatus {
+  /** 现在的写作轮用的是不是免费模型。 */
+  on: boolean;
+  /** DSH 内核与网关此刻在不在监听。 */
+  running: boolean;
+  /** 网关根地址（含 `/v1`）：开的时候写作连接写的就是它。 */
+  baseUrl: string;
+  /** 正在用的免费模型名；没开时是空串。 */
+  model: string;
+  /** 一句中文状态说明（没开时为什么 / 开着时用哪个模型）。 */
+  message: string;
+}
+
+/** 拨一次「免费模型」开关的回执。`ok:false` 时 `message` 一定是一句中文，`status` 是当时真实态。 */
+export interface FreeModelSwitchResult {
+  ok: boolean;
+  status: FreeModelStatus;
+  message: string;
+}
+
 export interface DshApi {
   /** 列应用自有 DSH profile 里的 bundle。不抛：列不出来走 `ok:false` + 一句中文。 */
   listDshPlugins(): Promise<DshPluginList>;
@@ -83,4 +110,11 @@ export interface DshApi {
   moveDshUi(rect: DshUiRect): Promise<void>;
   /** 收起那块内嵌视图。重复调用安全。 */
   closeDshUi(): Promise<void>;
+  /** 「免费模型」此刻的开关态与网关地址。不抛：读不到时 `running:false` 带一句中文。 */
+  freeModelStatus(): Promise<FreeModelStatus>;
+  /**
+   * 拨「免费模型」开关（2026-12-16）：`true`＝起 DSH 内核并把启用中的模型切到 Our Free Model
+   * 网关那条连接；`false`＝停网关并切回之前用的别的模型。回执带拨完之后的真实状态与一句中文。
+   */
+  switchFreeModel(on: boolean): Promise<FreeModelSwitchResult>;
 }

@@ -618,8 +618,10 @@ export function createDshHost(options: DshHostOptions): DshHost {
     };
   }
 
-  async function start(): Promise<DshHostStatus> {
-    if (state.running) return state;
+  /** 正在跑的那一趟 start：并发调用共用它，不把整棵 profile 拉两遍（拨开关与插件页可能同时触发）。 */
+  let starting: Promise<DshHostStatus> | null = null;
+
+  async function boot(): Promise<DshHostStatus> {
     try {
       applyEnv();
       const profile = options.profile;
@@ -665,7 +667,26 @@ export function createDshHost(options: DshHostOptions): DshHost {
     return state;
   }
 
+  function start(): Promise<DshHostStatus> {
+    if (state.running) return Promise.resolve(state);
+    if (starting !== null) return starting;
+    let run: Promise<DshHostStatus> | null = null;
+    run = boot().finally(() => {
+      if (starting === run) starting = null;
+    });
+    starting = run;
+    return run;
+  }
+
   async function stop(): Promise<void> {
+    // 正在起的那一趟先等它落定再关：否则它会在 stop 之后把网关与内核又亮起来。
+    if (starting !== null) {
+      try {
+        await starting;
+      } catch {
+        /* boot 自己把失败收成 running:false，这里只是等它收尾。 */
+      }
+    }
     const handle = gateway;
     gateway = null;
     if (handle !== null) {

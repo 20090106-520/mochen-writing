@@ -286,6 +286,8 @@ export const IPC_NO_ARG_CHANNELS: readonly string[] = [
   IPC_CHANNELS.dshPluginsList,
   // DSH 界面收起（2026-12-14）：只管关掉主进程那块内嵌视图，没有参数。
   IPC_CHANNELS.dshUiClose,
+  // 免费模型状态（2026-12-16）：开关态与网关地址全由主进程按盘上配置认，没有参数。
+  IPC_CHANNELS.dshFreeModelStatus,
   IPC_CHANNELS.changesList,
   IPC_CHANNELS.changesRetentionGet,
   IPC_CHANNELS.changesPruneNow,

@@ -31,3 +31,20 @@ export const OFM_FILL_LABEL = `用 Our Free Model 网关（${OFM_BASE_URL}）`;
  */
 export const OFM_KEY_NOTE =
   "这个网关随应用一起起在本机，不需要密钥（留空即可）；它没起来时这里拉不到模型。";
+
+/**
+ * 这个地址是不是本机回环（127.0.0.1 / localhost / [::1]）。
+ *
+ * 【为什么要这一格】本机端点（Ollama、Our Free Model 网关）不需要密钥——provider-client
+ * 那一侧空密钥连 Authorization 头都不发。但配置解析原先看到「没密钥」就判这条档案不可用，
+ * 于是「密钥留空即可」的本机端点一条都用不上。放行只限回环：公网地址缺密钥仍然当作没配，
+ * 免得拿一条没密钥的云端连接每轮白撞一次 401。
+ */
+export function isLoopbackBaseURL(baseURL: string): boolean {
+  try {
+    const host = new URL(baseURL).hostname.toLowerCase();
+    return host === "127.0.0.1" || host === "localhost" || host === "[::1]" || host === "::1";
+  } catch {
+    return false;
+  }
+}

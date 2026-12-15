@@ -67,6 +67,8 @@ import WorkflowPanel from "./components/WorkflowPanel.vue";
 import CritiquePanel from "./components/CritiquePanel.vue";
 // 设定记忆复核（2026-12-15）：扫全书章节找从未出现 / 久未露面的设定，入口同样在左栏「更多」组。
 import SettingMemoryPanel from "./components/SettingMemoryPanel.vue";
+// 免费模型（2026-12-16）：开关 + 内嵌的 Our Free Model 页面，入口在左栏「更多」组。
+import FreeModelPanel from "./components/FreeModelPanel.vue";
 // 导入聊天记录（2026-12-15）：父级 v-if 挂载的对话框，走 `mochen:open-chat-import` 事件。
 import ChatImportDialog from "./components/ChatImportDialog.vue";
 // 参考图 OCR 转设定（2026-12-15）：父级 v-if 挂载的对话框，走 `mochen:open-ocr-import` 事件。
@@ -95,6 +97,7 @@ const prewriteOpen = ref(false);
 const workflowOpen = ref(false);
 const critiqueOpen = ref(false);
 const settingMemoryOpen = ref(false);
+const freeModelOpen = ref(false);
 const chatImportOpen = ref(false);
 const ocrImportOpen = ref(false);
 // 皮肤广场的浏览态（筛选 / 整窗预览 / 并排对比）。这里只读它**预览中了哪一套**，
@@ -245,7 +248,8 @@ const fullscreenFlags = computed<FullscreenFlags>(() => ({
   prewrite: prewriteOpen.value,
   workflow: workflowOpen.value,
   critique: critiqueOpen.value,
-  settingMemory: settingMemoryOpen.value
+  settingMemory: settingMemoryOpen.value,
+  freeModel: freeModelOpen.value
 }));
 
 function closeFullscreenPanel(key: FullscreenPanelKey): void {
@@ -298,6 +302,9 @@ function closeFullscreenPanel(key: FullscreenPanelKey): void {
     case "settingMemory":
       settingMemoryOpen.value = false;
       return;
+    case "freeModel":
+      freeModelOpen.value = false;
+      return;
     default: {
       const unhandled: never = key;
       return unhandled;
@@ -344,6 +351,9 @@ const openCritique = (): void => {
 };
 const openSettingMemory = (): void => {
   settingMemoryOpen.value = true;
+};
+const openFreeModel = (): void => {
+  freeModelOpen.value = true;
 };
 const openChatImport = (): void => {
   chatImportOpen.value = true;
@@ -410,6 +420,7 @@ onMounted(() => {
   window.addEventListener("mochen:open-workflow", openWorkflow);
   window.addEventListener("mochen:open-critique", openCritique);
   window.addEventListener("mochen:open-setting-memory", openSettingMemory);
+  window.addEventListener("mochen:open-free-model", openFreeModel);
   window.addEventListener("mochen:open-chat-import", openChatImport);
   window.addEventListener("mochen:open-ocr-import", openOcrImport);
   applyTheme();
@@ -476,6 +487,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("mochen:open-workflow", openWorkflow);
   window.removeEventListener("mochen:open-critique", openCritique);
   window.removeEventListener("mochen:open-setting-memory", openSettingMemory);
+  window.removeEventListener("mochen:open-free-model", openFreeModel);
   window.removeEventListener("mochen:open-chat-import", openChatImport);
   window.removeEventListener("mochen:open-ocr-import", openOcrImport);
   schemeQuery?.removeEventListener("change", applyTheme);
@@ -714,6 +726,7 @@ function onGuideApply(text: string, title: string): void {
       @close="settingMemoryOpen = false"
       @apply="onGuideApply"
     />
+    <FreeModelPanel :visible="freeModelOpen" @close="freeModelOpen = false" />
     <NotificationToast />
     <!-- 全站提示层：挂在通知之后（两者同用 --z-toast，同档时后画者在上）。
          恒挂、无 v-if：它自己靠事件委托接管 DOM 上的 title，不随视图切换重建。 -->

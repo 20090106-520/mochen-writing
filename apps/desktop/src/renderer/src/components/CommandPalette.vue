@@ -170,6 +170,14 @@ const commands: Entry[] = [
     run: () => window.dispatchEvent(new Event("mochen:open-inspiration-cards"))
   },
   {
+    id: "cmd:free-model",
+    label: "免费模型",
+    hint: "开关：用免费模型 / 切回别的模型",
+    group: "命令",
+    keywords: "free model 免费 模型 网关 toggle 开关",
+    run: () => window.dispatchEvent(new Event("mochen:open-free-model"))
+  },
+  {
     id: "cmd:prewrite",
     label: "开写前取齐",
     hint: "承接口 · 伏笔 · 人物卡 · 用语规范",

@@ -100,6 +100,13 @@ function destroy(): void {
   }
 }
 
+/**
+ * 收起内嵌视图（幂等）。给「免费模型」开关关掉内核时用：那棵树停了，这页也连不回去了。
+ */
+export function closeDshUiView(): void {
+  destroy();
+}
+
 /** 造（或复用）视图，并把它挂到主窗口的 contentView 上。 */
 function ensureView(win: BrowserWindow): WebContentsView {
   const existing = view;
@@ -167,6 +174,8 @@ export function installDshUiIpc(handle: Handler, win: BrowserWindow, host: DshHo
     if (host === null) {
       return { ok: false, message: "DSH 内核没装配起来（原因见日志里 [DSH] 那几行）。" };
     }
+    // 内核可能被「免费模型」开关关着：DSH 界面本来就要用这棵树，按需拉起来（已起时是空操作）。
+    await host.start();
     const url = await host.webUrl();
     if (url === null) {
       return {

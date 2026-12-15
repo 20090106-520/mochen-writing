@@ -23,7 +23,14 @@ export const unusedApiStub = {
   appearanceLoadWallpaper: async () => ({ status: "none" as const }),
   appearanceClearWallpaper: async () => ({ status: "no-file" as const }),
   // 参考图 OCR（2026-12-15）：这些用例里不会去选图；被调到就是用例写错了。
-  pickImageOcr: async () => ({ status: "canceled" as const })
+  pickImageOcr: async () => ({ status: "canceled" as const }),
+  // 免费模型两枚（2026-12-16）：这些用例不碰开关；被调到就是用例走错了路。
+  freeModelStatus: async () => {
+    throw new Error("这条用例不该读免费模型状态");
+  },
+  switchFreeModel: async () => {
+    throw new Error("这条用例不该拨免费模型开关");
+  }
 } satisfies Pick<
   RendererApi,
   | "settingsBackupExport"
@@ -32,4 +39,6 @@ export const unusedApiStub = {
   | "appearanceLoadWallpaper"
   | "appearanceClearWallpaper"
   | "pickImageOcr"
+  | "freeModelStatus"
+  | "switchFreeModel"
 >;

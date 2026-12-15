@@ -284,22 +284,17 @@ describe("createRendererApi", () => {
     await api.openDshUi({ x: 10, y: 20, width: 800, height: 600 });
     await api.moveDshUi({ x: 12, y: 22, width: 800, height: 600 });
     await api.closeDshUi();
+    // 免费模型两枚（2026-12-16）：读状态无参；开关只递一个布尔值，地址递不进去。
+    await api.freeModelStatus();
+    await api.switchFreeModel(true);
     // SkillHub 广场三条（2026-12-14）：只递分页/筛选与 owner+name；API 地址与 spec 都不在渲染层。
     await api.listSkillHubPlugins({ page: 1, pageSize: 20, category: "", query: "" });
     await api.listSkillHubCategories();
     await api.skillHubInstallPlan("dsh-market", "dsh-market");
 
-    // 2026-12-05：82 条；2026-12-12 导入两条 + 覆盖重导 + 打开留档目录；
-    // 2026-12-13 恢复上一版 + 留档清单 + 按版本恢复 → 89；同日上传到素材库两条 → 91。
-    // 同日把技能 / 插件那 24 条切到 `renderer-api-skill.test.ts`（函数头注释写了为什么切）：
-    // 两边合起来仍是 91，任何一边少调一条都会红。
-    // 2026-12-13 朱雀检测窗 +1（app:open-zhuque-detector）：两边合起来 92，这里 68。
-    // 2026-12-14 DSH 插件三条 → 两边合起来 95，这里 71。
-    // 同日 DSH 界面内嵌三条 → 两边合起来 98，这里 74。
-    // 同日 SkillHub 广场三条 → 两边合起来 101，这里 77。
-    // 同日壁纸三条 → 两边合起来 104，这里 80。
-    // 2026-12-15 参考图 OCR 一条 → 两边合起来 105，这里 81。
-    expect(calls.length).toBe(81);
+    // 2026-12-05 起 82 条；此后逐批新增（技能拆分两边合起来数）：2026-12-13 → 91、12-14 → 98、
+    // 12-15 壁纸三条与参考图 OCR 一条 → 105。本轮免费模型两枚 → 107，这里 83。
+    expect(calls.length).toBe(83);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
     expect(calls.map((call) => call.channel)).toEqual([
@@ -311,7 +306,6 @@ describe("createRendererApi", () => {
       "book:forget",
       // 删除作品（2026-11-24）：整本书目录移进系统回收站，只收书根。
       "book:trash",
-      // 读另一本书的设定条目（2026-11-24）：只读，复制式导入的数据源。
       "bible:peek",
       "book:save-meta",
       "doc:read",
@@ -405,6 +399,9 @@ describe("createRendererApi", () => {
       "dsh:ui-open",
       "dsh:ui-move",
       "dsh:ui-close",
+      // 免费模型两枚（2026-12-16）：状态无参；开关只收一个布尔值。
+      "dsh:free-model-status",
+      "dsh:free-model-switch",
       // SkillHub 广场三条：同样不许从 IPC_CHANNELS 派生，理由同上。
       "skillhub:plugins",
       "skillhub:categories",
@@ -517,6 +514,9 @@ describe("createRendererApi", () => {
       [{ x: 10, y: 20, width: 800, height: 600 }],
       [{ x: 12, y: 22, width: 800, height: 600 }],
       [],
+      // 免费模型两枚（2026-12-16）：读状态无参；开关只递 true，地址不经过渲染层。
+      [],
+      [true],
       // SkillHub 三条的实参：整个查询对象原样出网；分类无参；计划只递 owner 与 name 两个名字。
       [{ page: 1, pageSize: 20, category: "", query: "" }],
       [],
@@ -541,8 +541,7 @@ describe("createRendererApi", () => {
       // 点名册按 Object.keys().sort() 的字母序断言，b 在 t 前面。
       "biblePeek",
       "buildExport",
-      // 保留上限三枚（2026-10-06 批次 5-⑧）。它们决定写盘时删掉多少用户的历史，
-      // 所以和其它改稿通道一样进这份点名册：少一枚 preload 就调不到，多一枚就是多开的口子。
+      // 保留上限三枚（2026-10-06 批次 5-⑧）：决定写盘时删掉多少历史，同样进点名册。
       "changesPruneNow",
       "changesRetentionGet",
       "changesRetentionSave",
@@ -566,9 +565,10 @@ describe("createRendererApi", () => {
       "discardDrafts",
       // 整本备份文件（2026-12-02）：导出与从文件恢复各一枚，进点名册同一规矩。
       "exportBookArchive",
-      // 作品库（2026-10-21）：清单读回与「划掉一条」。后者只动 appData 的一份 json，
-      // 不进改稿通道那一档；进点名册是为了钉住 preload 的方法面（多一枚就是多开的口子）。
+      // 作品库（2026-10-21）：清单读回与「划掉一条」都进点名册，多一枚就是多开的口子。
       "forgetRecentBook",
+      // 免费模型两枚（2026-12-16）：拨开关会起停网关并改盘上的启用模型，进点名册同一规矩。
+      "freeModelStatus",
       // 技能市场三枚（2026-10-07 批次 5-㉖）。装/卸是**往用户磁盘写**的两枚通道，
       // 和其它改稿通道一样进这份点名册：少一枚面板调不到，多一枚就是多开的口子。
       // 导入技能包两条（2026-12-12）：都是**往用户磁盘写**的通道，与技能市场那三枚同一规矩——
@@ -681,6 +681,8 @@ describe("createRendererApi", () => {
       "settingsBackupImportProvider",
       "skillHubInstallPlan",
       "startTurn",
+      // 免费模型开关（2026-12-16）：true＝用免费模型；进点名册钉住方法面。
+      "switchFreeModel",
       "togglePlugin",
       // 删除作品（2026-11-24）：整本书目录进回收站是往用户磁盘写的一条，进点名册同一规矩。
       "trashBook",

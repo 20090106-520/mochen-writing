@@ -245,6 +245,12 @@ export const IPC_CHANNELS = {
   dshUiMove: "dsh:ui-move",
   dshUiClose: "dsh:ui-close",
   /**
+   * 免费模型开关两枚（2026-12-16）：状态无参；开关只收一个布尔（true＝用免费模型）。
+   * 起停内核与网关、建网关连接与档案、记回原来那条模型全在主进程——渲染层递不进地址。
+   */
+  dshFreeModelStatus: "dsh:free-model-status",
+  dshFreeModelSwitch: "dsh:free-model-switch",
+  /**
    * SkillHub 原生插件广场三条（2026-12-14）：目录、分类、安装计划。
    *
    * 【为什么不在渲染层直接 fetch】渲染层没有网络出口（CSP 只放行自身与模型端点），

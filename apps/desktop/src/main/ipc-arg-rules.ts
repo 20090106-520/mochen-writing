@@ -252,6 +252,8 @@ export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
   // 那边夹的才是真窗口。这里只判「是不是一个对象」。
   [IPC_CHANNELS.dshUiOpen]: [objectRule("DSH 界面区域")],
   [IPC_CHANNELS.dshUiMove]: [objectRule("DSH 界面区域")],
+  // 免费模型开关（2026-12-16）：只收一个布尔（true＝用免费模型）；起停与切哪条模型全在主进程。
+  [IPC_CHANNELS.dshFreeModelSwitch]: [booleanRule("免费模型开关")],
   [IPC_CHANNELS.changesRead]: [relPath("那条备份")],
   [IPC_CHANNELS.changesDiff]: [relPath("那条备份"), relPath("要比的那一篇")],
   [IPC_CHANNELS.changesDiffPair]: [

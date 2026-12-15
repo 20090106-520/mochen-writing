@@ -150,6 +150,8 @@ function changeReply(result: DshChangeResult, target: string): DshPluginChange {
 export function registerDshPluginIpc(handle: Handler, host: DshHost): void {
   handleTrusted(handle, IPC_CHANNELS.dshPluginsList, async (): Promise<DshPluginList> => {
     try {
+      // 内核可能被「免费模型」开关关着：插件清单从 profile 读，按需把它拉起来（已起时是空操作）。
+      await host.start();
       const rows = (await host.listPlugins()).map(rowOf);
       return { ok: true, rows, message: "" };
     } catch (error) {
@@ -164,6 +166,7 @@ export function registerDshPluginIpc(handle: Handler, host: DshHost): void {
       const wanted = String(spec).trim();
       if (resolvePnpm() === null) return { ok: false, message: PNPM_MISSING };
       try {
+        await host.start();
         return changeReply(await host.installPlugin(wanted), wanted);
       } catch (error) {
         return { ok: false, message: `没装上「${wanted}」：${reasonOf(error)}` };
@@ -177,6 +180,7 @@ export function registerDshPluginIpc(handle: Handler, host: DshHost): void {
       const bundle = String(name).trim();
       if (resolvePnpm() === null) return { ok: false, message: PNPM_MISSING };
       try {
+        await host.start();
         return changeReply(await host.removePlugin(bundle), bundle);
       } catch (error) {
         return { ok: false, message: `没卸掉「${bundle}」：${reasonOf(error)}` };

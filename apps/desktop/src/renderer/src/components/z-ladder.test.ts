@@ -210,6 +210,8 @@ describe("消费点：CSS 与 Vue scoped 一律读 token，不许再写魔数", 
       "critique-panel.css",
       // 设定记忆复核（2026-12-15）：同一档遮罩，同进互斥表。
       "setting-memory-panel.css",
+      // 免费模型（2026-12-16）：同档 --z-drawer，同进互斥表。
+      "free-model-panel.css",
       "NotesPanel.vue",
       "OutlinePanel.vue",
       "PromptTemplatePanel.vue",

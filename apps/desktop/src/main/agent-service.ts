@@ -6,6 +6,7 @@ import {
   UNBOUND,
   decideInputSchema,
   firstIssueMessage,
+  isLoopbackBaseURL,
   startTurnInputSchema,
   workModeOf,
   type AgentEvent,
@@ -453,7 +454,10 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
           return { turnId };
         }
         const config = await deps.settings.config();
-        const apiKey = await deps.settings.apiKey();
+        const savedKey = await deps.settings.apiKey();
+        // 本机回环端点（Ollama / Our Free Model 网关）不需要密钥：空串递下去，provider-client 不发头。
+        const apiKey =
+          savedKey ?? (config !== null && isLoopbackBaseURL(config.baseURL) ? "" : null);
         const failure =
           deps.book.current() === null
             ? "尚未打开作品目录，请先在左栏选择一本书。"

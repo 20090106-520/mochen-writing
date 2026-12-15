@@ -16,7 +16,9 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { app } from "electron";
 import { createDshHost, type DshHost } from "@mochen/dsh-host";
+import { registerDshFreeModelIpc } from "./dsh-free-model.js";
 import { registerDshPluginIpc } from "./dsh-plugin-ipc.js";
+import type { ProviderSettings } from "./provider-settings.js";
 import { createSkillHubService, registerSkillHubIpc } from "./skillhub-service.js";
 
 /**
@@ -116,11 +118,15 @@ type DshIpcHandler = (channel: string, fn: (...args: unknown[]) => unknown) => v
  * 【为什么插件那三条 IPC 也在这里挂】它们要的就是这一个 host 单例（应用自有 profile 的唯一入口），
  * 在装配层再拆一次只是把同一个 host 传两遍。
  *
+ * 【免费模型开关（2026-12-16）】这里不再无条件 `void host.start()`：默认只在「启用中的模型
+ * 就是免费模型」时亮起来（见 `dsh-free-model.ts` 的启动那一段）；别的场景要用内核（DSH 插件页、
+ * 拨开关）时各自按需拉起。这样关掉开关就是真关掉——18900 端口与整棵 profile 一起放掉。
+ *
  * 【`OUR_FREE_MODEL_FREE_TRANSPORT=node` 是干什么的】这个插件的免费车道默认走 Bun 发的请求
  * （上游认那个客户端指纹）。Electron 里没有 Bun，而它自己留了一条 `node` 传输的退路——
  * 不设这一格，装了插件也每条请求都回「请安装 Bun」。用户自己设过就不覆盖（见 host 那边）。
  */
-export function startDshHost(handle: DshIpcHandler): DshHost | null {
+export function startDshHost(handle: DshIpcHandler, settings: ProviderSettings): DshHost | null {
   /**
    * SkillHub 广场那三条只读通道（2026-12-14）先登记：它只是公开目录的转接，
    * 与 DSH 内核起不起得来无关——内核没起来时仍能让用户先看有什么插件，
@@ -152,10 +158,11 @@ export function startDshHost(handle: DshIpcHandler): DshHost | null {
       env: { OUR_FREE_MODEL_FREE_TRANSPORT: "node" },
       log: (line) => console.log(line)
     });
-    void host.start();
     // DSH 插件三条（2026-12-14）：装进应用自有的 profile 里，由 DSH 的 pluginManager 用 pnpm 装/卸。
     // 与本仓那套插件（插件目录 + client.js）并行存在——两套装的不是同一种东西。
     registerDshPluginIpc(handle, host);
+    // 免费模型两枚（2026-12-16）：开关只管拨「用免费模型 / 用别的模型」——起停在主进程。
+    registerDshFreeModelIpc(handle, host, settings);
     return host;
   } catch (error) {
     console.error(`[DSH] 装配没成：${error instanceof Error ? error.message : String(error)}`);

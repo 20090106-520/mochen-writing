@@ -9,6 +9,7 @@ import {
   detectProviderByBaseURL,
   effectiveContextWindowOf,
   firstIssueMessage,
+  isLoopbackBaseURL,
   maskApiKey,
   migrateProviderStore,
   profileDraftSchema,
@@ -277,8 +278,10 @@ export function createProviderSettings(deps: {
       console.error(`读取连接 ${connection.id} 的密钥失败`, error);
       return null;
     }
-    // 空串是「明确清空」之后的状态：拿它发请求只会换来 401，不如当作不可用去试下一条。
-    if (key === null || key === "") return null;
+    // 空串是「明确清空」之后的状态：云端端点拿它发请求只会换来 401，不如当作不可用去试下一条。
+    // 本机回环（Ollama / Our Free Model 网关）不需要密钥：放行并给空串（provider-client 空串不发头）。
+    if (isLoopbackBaseURL(connection.baseURL)) key = key ?? "";
+    else if (key === null || key === "") return null;
     // 上下文窗口（2026-11-21）：**模型级**优先，其次能力表，最后连接级那格。
     // 判据在 contracts 的 effectiveContextWindowOf 一处——占用条的分母与历史切多少
     // 都读这一格，界面与出站不许各算一遍。
@@ -353,7 +356,9 @@ export function createProviderSettings(deps: {
     },
 
     async apiKey() {
-      return (await configFor("chat"))?.apiKey ?? null;
+      // 「没有密钥」说成 null（不是空串）：本机回环端点的空密钥由 agent-service 按 baseURL 放行。
+      const key = (await configFor("chat"))?.apiKey ?? null;
+      return key === "" ? null : key;
     },
 
     async setUtilityProfile(profileId) {

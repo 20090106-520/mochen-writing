@@ -409,7 +409,7 @@ app.whenReady().then(async () => {
   registerPluginIpc((channel, fn) => ipcMain.handle(channel, fn), plugins);
   // DSH 内核（2026-12-13）：真 cordis + dsh-llm，把外部插件通道摊成本机 OpenAI 网关。
   // 不等它：起不来只是一档功能不可用（装配与理由见 dsh-host-boot.ts）。
-  const dshHost = startDshHost((channel, fn) => ipcMain.handle(channel, fn));
+  const dshHost = startDshHost((channel, fn) => ipcMain.handle(channel, fn), settings);
   // 同一个出网实现供两处用：对话轮与章末摘要是同一条上游、同一套头形态。
   const providerFetch = toProviderFetch(async (input) => {
     return fetch(input.url, {
