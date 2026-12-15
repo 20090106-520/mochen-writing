@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import {
@@ -381,12 +381,21 @@ export function createBookService(deps: BookServiceDeps): BookService {
     async trash(rootPath) {
       const directory = typeof rootPath === "string" ? rootPath.trim() : "";
       if (directory === "") return { ok: false, message: "还没说要删哪一本。" };
-      // 没通路就拒绝：装配点忘了注入 shell 时，删除必须「做不了」，而不是「换个方式硬删」。
-      if (deps.trashItem === undefined)
-        return { ok: false, message: "删除作品的回收站通路没有接上，暂时删不了。" };
       const current = snapshot;
       const closing = current !== null && current.root === directory;
       if (closing) snapshot = null;
+      // 清单里可能躺着早就被手动删掉的书（用户直接在资源管理器删了文件夹）。
+      // 盘上已经没有了，就没有东西可进回收站——直接算删掉：IPC 钩子会把它从最近清单移除。
+      // 不这么做的话，这条幽灵记录永远删不掉：回收站只会回一句「找不到」，而清单照旧留着它。
+      // 只把 ENOENT 当「已经没了」；EACCES 等其它错误仍交给回收站通路报可读的失败原因。
+      try {
+        await access(directory);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return { ok: true };
+      }
+      // 没通路就拒绝：装配点忘了注入 shell 时，删除必须「做不了」，而不是「换个方式硬删」。
+      if (deps.trashItem === undefined)
+        return { ok: false, message: "删除作品的回收站通路没有接上，暂时删不了。" };
       try {
         await deps.trashItem(directory);
       } catch (error) {

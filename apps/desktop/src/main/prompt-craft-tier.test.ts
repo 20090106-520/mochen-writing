@@ -14,6 +14,8 @@ import {
   WRITE_CRAFT_LEAD,
   WRITE_ENDING_FLOOR,
   WRITE_GATE_LINE,
+  WRITE_LOOSENING_LINE,
+  WRITE_STRUCTURE_FLOOR,
   craftSectionsFor
 } from "./prompt-craft.js";
 
@@ -67,6 +69,8 @@ describe("三档写作规矩 · 分档真身", () => {
       WRITE_CRAFT_LEAD,
       AI_FLAVOR_INSTRUCTION,
       WRITE_GATE_LINE,
+      WRITE_STRUCTURE_FLOOR,
+      WRITE_LOOSENING_LINE,
       QUALITY_INSTRUCTION,
       NARRATIVE_CRAFT_INSTRUCTION,
       HUMAN_CRAFT_INSTRUCTION,
@@ -92,6 +96,8 @@ describe("三档写作规矩 · 分档真身", () => {
     ]);
     expect(sections).not.toContain(WRITE_CRAFT_LEAD);
     expect(sections).not.toContain(WRITE_GATE_LINE);
+    expect(sections).not.toContain(WRITE_STRUCTURE_FLOOR);
+    expect(sections).not.toContain(WRITE_LOOSENING_LINE);
     expect(sections).not.toContain(WRITE_ENDING_FLOOR);
   });
 });
@@ -162,6 +168,7 @@ describe("三档写作规矩 · 真装配", () => {
     for (const section of Object.values(SEVEN)) expect(text).not.toContain(section);
     expect(text).not.toContain(WRITE_CRAFT_LEAD);
     expect(text).not.toContain(REVISION_CRAFT_LEAD);
+    expect(text).not.toContain(WRITE_LOOSENING_LINE);
     expect(text).toContain("对话回复口径");
     expect(text).toContain("write_doc");
   });
@@ -170,6 +177,8 @@ describe("三档写作规矩 · 真装配", () => {
     const text = promptFor("lead-writer");
     expect(text.split(WRITE_CRAFT_LEAD).length - 1).toBe(1);
     expect(text).toContain(WRITE_GATE_LINE);
+    expect(text).toContain(WRITE_STRUCTURE_FLOOR);
+    expect(text).toContain(WRITE_LOOSENING_LINE);
     expect(text).toContain(WRITE_ENDING_FLOOR);
     for (const section of METHOD_SECTIONS) expect(text).toContain(section);
     expect(text).not.toContain(DE_AI_FLAVOR_STRUCTURE_INSTRUCTION);
@@ -185,6 +194,8 @@ describe("三档写作规矩 · 真装配", () => {
     expect(text.split(REVISION_CRAFT_LEAD).length - 1).toBe(1);
     expect(text).not.toContain(WRITE_CRAFT_LEAD);
     expect(text).not.toContain(WRITE_GATE_LINE);
+    expect(text).not.toContain(WRITE_STRUCTURE_FLOOR);
+    expect(text).not.toContain(WRITE_LOOSENING_LINE);
     expect(text).toContain("对话回复口径");
     expect(text).toContain("write_doc");
   });
@@ -203,10 +214,37 @@ describe("三档写作规矩 · 写档例外", () => {
     expect(WRITE_GATE_LINE.length).toBeLessThan(160);
   });
 
-  it("章末三禁只回流一句：总结 / 升华 / 伏笔预告", () => {
-    for (const keyword of ["总结", "升华", "伏笔"]) expect(WRITE_ENDING_FLOOR).toContain(keyword);
+  it("章末四禁只回流一句：总结 / 升华 / 哲理 / 伏笔预告", () => {
+    for (const keyword of ["总结", "升华", "哲理", "伏笔"]) {
+      expect(WRITE_ENDING_FLOOR).toContain(keyword);
+    }
     expect(WRITE_ENDING_FLOOR).toContain("别回头解释它");
-    expect(WRITE_ENDING_FLOOR.length).toBeLessThan(60);
+    expect(WRITE_ENDING_FLOOR.length).toBeLessThan(70);
+  });
+
+  it("写档结构底线压住四样不进闸、却最像模板的句式", () => {
+    for (const keyword of ["否定排比", "抽象名词当主语", "引号", "反差", "比喻"]) {
+      expect(WRITE_STRUCTURE_FLOOR, `结构底线漏了「${keyword}」`).toContain(keyword);
+    }
+    // 只压一行：写档已经有词表与正向方法，结构清单整段仍归改稿档。
+    expect(WRITE_STRUCTURE_FLOOR).toContain("别紧跟一句解释");
+    expect(WRITE_STRUCTURE_FLOOR.length).toBeLessThan(140);
+  });
+
+  it("写档补一行留白许可：给「可以不写什么」，不与邻居重复", () => {
+    // 2026-12-05：写档此前只有禁令与方法，没有一句「可以不写什么」。
+    // 机器稿最像机器的地方是「什么都交代」——三个许可各管一处，邻居都管不着。
+    expect(WRITE_LOOSENING_LINE).toContain("留白许可");
+    // ① 场次动机要立得住，单个动作不必交代来由（人性化创作第 1 条只管场次）。
+    expect(WRITE_LOOSENING_LINE).toContain("动机要立得住");
+    expect(WRITE_LOOSENING_LINE).toContain("单个动作不必都交代来由");
+    // ② 段末别点破（章末四禁只管章尾那一拍）。
+    expect(WRITE_LOOSENING_LINE).toContain("段末别替读者收一下");
+    expect(WRITE_LOOSENING_LINE).toContain("别把这段的意味点破");
+    // ③ 换场别靠过渡词硬接（叙事手法第 4 条只管切过去要有过渡锚）。
+    expect(WRITE_LOOSENING_LINE).toContain("过渡词");
+    // 与闸线、结构底线同一把尺：一行说完，不许长成一段清单。
+    expect(WRITE_LOOSENING_LINE.length).toBeLessThan(120);
   });
 
   it("写档前言给出写完自检的三个落点：开头第一句 / 最长的一段 / 章末最后一拍", () => {
@@ -215,6 +253,27 @@ describe("三档写作规矩 · 写档例外", () => {
     expect(WRITE_CRAFT_LEAD).toContain("章末最后一拍");
     // 只扫三处，不许又变成逐段过一遍。
     expect(WRITE_CRAFT_LEAD).toContain("挑最刺眼的一两处");
+  });
+
+  it("写档前言先管怎么落笔：别给每段派功能再填字", () => {
+    // 2026-12-05：用户要「不要用 AI 的方法写作」——先派功能再填字是那套方法的根。
+    expect(WRITE_CRAFT_LEAD).toContain("别先给每段派功能再填字");
+    expect(WRITE_CRAFT_LEAD).toContain("跟着人物此刻注意到的东西");
+  });
+
+  it("写档前言给作者立场与粗糙许可：思想不靠清单，顺滑不是目标", () => {
+    // 2026-12-05：七段全是手法，没有一处说「这一章你到底想说什么」。
+    expect(WRITE_CRAFT_LEAD).toContain("真正想说的一件事");
+    expect(WRITE_CRAFT_LEAD).toContain("别在文里说出来");
+    expect(WRITE_CRAFT_LEAD).toContain("允许粗糙");
+    expect(WRITE_CRAFT_LEAD).toContain("都比通篇顺滑更像人写的");
+  });
+
+  it("改稿前言把方向钉在「更像这个人写的」，不是更整齐", () => {
+    // 2026-12-05：改顺、修匀、接平，都是改稿时最顺手、也最像机器的三件事。
+    expect(REVISION_CRAFT_LEAD).toContain("更像这个人写的，不是更整齐");
+    expect(REVISION_CRAFT_LEAD).toContain("把口语改顺");
+    expect(REVISION_CRAFT_LEAD).toContain("往机器那边改");
   });
 
   it("改稿前言给固定优先级：先硬伤、再场次、最后文采", () => {

@@ -33,6 +33,9 @@ const PROPOSAL = {
   type: "character",
   title: "阿雾",
   content: "雾里出现的摆渡人，说话像潮水。",
+  // 人物语言指纹（2026-12-05）：模型建人物时一并提，批准后每一轮装配都会念给模型听。
+  voice: "句子短，急起来会打断人",
+  taboo: "绝不会说「对不起」",
   why: "第七章要她开口，设定库里还没有她。"
 };
 
@@ -207,10 +210,19 @@ describe("agentService · 设定提案（propose_bible）", () => {
       expect(result.docRelPath).toBe(BIBLE_REL);
       expect(result.auto).toBe(false);
     }
-    const entries = JSON.parse(await bibleFile()) as { title: string; type: string }[];
+    const entries = JSON.parse(await bibleFile()) as {
+      title: string;
+      type: string;
+      voice?: string;
+      taboo?: string;
+    }[];
     expect(
       entries.some((entry) => entry.title === PROPOSAL.title && entry.type === "character")
     ).toBe(true);
+    // 语言指纹两格一并落库（2026-12-05）：批准一次，之后每一轮装配都自动带上。
+    const written = entries.find((entry) => entry.title === PROPOSAL.title);
+    expect(written?.voice).toBe(PROPOSAL.voice);
+    expect(written?.taboo).toBe(PROPOSAL.taboo);
     expect(bibleEvents()).toEqual(["bible-proposal", "bible-written"]);
     service.dispose();
   });
@@ -246,6 +258,10 @@ describe("agentService · 设定提案（propose_bible）", () => {
 
   it("设定库里已有同名同类型：不重复追加，卡片标为失效", async () => {
     const { service } = await build();
+    // 2026-12-05 起 propose_bible 会在**提案那一刻**就查库（库里已有就不再出卡），所以这道
+    // 审批口的老闸只剩「提案之后库才变成有它」这一路：两张卡同时在飞、或者用户在中间
+    // 手工加了一条。它是保险，不是主路——主路已经不让重复卡出现。
+    await service.startTurn(turn("记住这个摆渡人"));
     await mkdir(path.join(root, ".mochen", "data"), { recursive: true });
     await writeFile(
       path.join(root, ...BIBLE_REL.split("/")),
@@ -263,7 +279,6 @@ describe("agentService · 设定提案（propose_bible）", () => {
       ]),
       "utf8"
     );
-    await service.startTurn(turn("记住这个摆渡人"));
     const id = bibleProposalIds()[0] ?? "";
     const result = await service.decide({ proposalId: id, decision: "accept-once", guidance: "" });
     expect(result.ok).toBe(false);

@@ -156,15 +156,14 @@ describe("defaultPromptFor · 拼装", () => {
     // 而用户点名的四个维度里「片段内容」与「逻辑思维」**一条都没覆盖**——
     // 模型于是在这两处现原形：场次没有事件只有氛围、人物的决定没有来路、事件靠「然后」串。
     expect(text).toContain("人性化创作");
-    // ① 逻辑思维：动机要推得出来、上一场的结果要带进下一场
+    // ① 逻辑思维：动机要推得出来、上一场结果要带进下一场
     expect(text).toContain("他此刻想要什么、怕什么");
     expect(text).toContain("人物做决定时");
-    expect(text).toContain("上一场的结果");
-    // ② 片段内容：一场戏得有一件「那件事」，并禁概述式推进。
+    expect(text).toContain("上一场结果要带进下一场");
+    // ② 片段内容：一场戏得有一件事，并禁概述式推进。
     // 2026-12-04：从「每场戏都要有事发生」改成「要紧的场次」——场场都翻盘，
     // 一章读起来像赶进度；过场允许不翻盘，才是长篇的呼吸。
     expect(text).toContain("要紧的场次都要有事发生");
-    expect(text).toContain("一场戏得有一件「那件事」");
     expect(text).toContain("过场可以不翻盘");
     expect(text).toContain("概述式推进");
     expect(text).toContain("无关紧要的日子可以一句跳");
@@ -177,8 +176,10 @@ describe("defaultPromptFor · 拼装", () => {
     expect(text).toContain("毛边");
     // ⑤ 反工整（2026-12-04）：允许一句不推进事的闲笔、一场只加气味的过场——
     // 每段都完整、每个细节都有用，是「按清单写」的机器味，不是人味。
+    // 2026-12-05：过场那半句原先在文风段也有一份，现在只留人性化创作第 2 条尾句
+    // （带「段段如此，读者会跳」那处），断言跟着改成留在提示词里的那一处措辞。
     expect(text).toContain("一句不推进事的闲笔");
-    expect(text).toContain("一场只加气味的过场");
+    expect(text).toContain("一场过场可以只加气味");
   });
 
   it("对话写法常驻（2026-10-19 三段）：四稿实测把人工创作特征从 59% 拉到 100% 的那三条", () => {
@@ -206,10 +207,9 @@ describe("defaultPromptFor · 拼装", () => {
     expect(text).toContain("也不必按章摊派");
     // ③ 允许说错／说重／改口
     expect(text).toContain("改口");
-    // ④ 段落长度跟着内容走，不许每段都收在台词上；也不许每段都落一句金句
+    // ④ 段落长度跟着内容走，不许每段都收在台词或金句上（2026-12-04 起两条并成一句）
     expect(text).toContain("段落长度跟着内容走");
-    expect(text).toContain("不许每段都收在台词上");
-    expect(text).toContain("也不许每段都落一句金句");
+    expect(text).toContain("不许每段都收在台词或金句上");
     // 落点在人性化创作那段之后：排在它后面，不抢已有五段的次序。
     expect(text.indexOf("对话写法要求（正文里的对话）")).toBeGreaterThan(
       text.indexOf("人性化创作：")

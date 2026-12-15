@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { scanBook } from "@mochen/fs-store";
 import {
   type AgentProfile,
+  type BibleEntry,
   type BibleProposal,
   type DocRef,
   type EditProposal,
@@ -29,6 +30,8 @@ let collected: EditProposal[] = [];
 let baselines: string[] = [];
 /** 设定提案（2026-11-20）：独立回调，与正文提案分开收。 */
 let bibleCollected: BibleProposal[] = [];
+/** 设定库现状（2026-12-05 去重用）：默认空库，用例自己往里放条目。 */
+let library: BibleEntry[] = [];
 let mode: PermissionMode = "read-only";
 // P0-1：这一轮档案。null = 不传，走 ToolContext 的既有兜底（主笔），既有用例一字不动。
 let profile: AgentProfile | null = null;
@@ -60,6 +63,7 @@ beforeEach(async () => {
   collected = [];
   baselines = [];
   bibleCollected = [];
+  library = [];
   mode = "read-only";
   profile = null;
   webSearchResults = [];
@@ -91,7 +95,9 @@ function host(withBible = true) {
       ? {
           onBibleProposal: (proposal: BibleProposal) => {
             bibleCollected.push(proposal);
-          }
+          },
+          // 设定库现状（2026-12-05）：propose_bible 拿它查「库里是不是已经有这条」。
+          bible: async () => library
         }
       : {}),
     newId: (() => {
@@ -186,6 +192,70 @@ describe("read_doc / list_docs / search_docs", () => {
   });
 });
 
+describe("check_vitality（2026-12-05：写完自查的只读读数）", () => {
+  it("不带参数就量当前章：给活性三枚与质感三枚读数、声明只作相对比较，一个提案都不生成", async () => {
+    const out = await host().call("check_vitality", {});
+    expect(out.ok).toBe(true);
+    expect(out.text).toContain("活性自查");
+    expect(out.text).toContain(CHAPTER);
+    expect(out.text).toContain("字串熵");
+    expect(out.text).toContain("句长突发度");
+    expect(out.text).toContain("字多样性");
+    // 2026-12-05 补质感三枚：段落错落 + 具体性（只出读数，不设及格线）。
+    expect(out.text).toContain("段落长度突发度");
+    expect(out.text).toContain("模糊限定词密度");
+    expect(out.text).toContain("身体与数字锚点密度");
+    // 2026-12-05 补密度两枚：解释性起手 + 交代性连接词（只量引号外的叙述，不设及格线）。
+    expect(out.text).toContain("解释性起手密度");
+    expect(out.text).toContain("交代性连接词密度");
+    // 2026-12-05 补声音两枚：对白与叙述的句长差 + 对白里的书面连接词（只量引号内，不设及格线）。
+    expect(out.text).toContain("对白与叙述句长差");
+    expect(out.text).toContain("对白书面连接词密度");
+    expect(out.text).toContain("只作相对比较");
+    // 只读：不进提案管道、不碰盘。
+    expect(out.proposals).toEqual([]);
+    expect(collected).toEqual([]);
+    expect(bibleCollected).toEqual([]);
+  });
+
+  it("给 text 就量那段文字，给 doc 就量那份文稿", async () => {
+    const given = await host().call("check_vitality", { text: "他来了。她没抬头。灯芯爆了一下。" });
+    expect(given.ok).toBe(true);
+    expect(given.text).toContain("你给的这段文字");
+    const doc = await host().call("check_vitality", { doc: CHAPTER });
+    expect(doc.ok).toBe(true);
+    expect(doc.text).toContain(CHAPTER);
+  });
+
+  it("非法路径与读不到的文稿都当场拒绝，不编读数", async () => {
+    const bad = await host().call("check_vitality", { doc: "../outside/chapters/01-开局.md" });
+    expect(bad.ok).toBe(false);
+    expect(bad.text).toContain("非法路径");
+    const missing = await host().call("check_vitality", { doc: "chapters/99-没有.md" });
+    expect(missing.ok).toBe(false);
+    expect(missing.text).toContain("读不到");
+  });
+
+  it("只给空白的 text 视同没给：照样量当前章；空白文稿不量", async () => {
+    const out = await host().call("check_vitality", { text: "   " });
+    expect(out.ok).toBe(true);
+    expect(out.text).toContain(CHAPTER);
+    await writeFile(path.join(root, "chapters", "03-空章.md"), "  \n", "utf8");
+    const empty = await host().call("check_vitality", { doc: "chapters/03-空章.md" });
+    expect(empty.ok).toBe(false);
+    expect(empty.text).toContain("没有量");
+  });
+
+  it("量一段外来文字时，本书已完稿章节进对比区间，并说清长度偏差", async () => {
+    const out = await host().call("check_vitality", {
+      text: Array.from({ length: 30 }, (_, i) => `第${i + 1}句，长短不一的一句。`).join("\n")
+    });
+    expect(out.ok).toBe(true);
+    expect(out.text).toContain("本书已完稿正文（1 章）");
+    expect(out.text).toContain("随文本变长而偏高");
+  });
+});
+
 describe("propose_bible（2026-11-20：模型提出新设定，等用户批准）", () => {
   const args = {
     type: "character",
@@ -220,7 +290,52 @@ describe("propose_bible（2026-11-20：模型提出新设定，等用户批准�
     expect(denied.text).toContain("设定提案通道");
   });
 
-  it("类型不在三类里、标题或理由为空都当场拒绝", async () => {
+  it("作者立场（2026-12-05）走同一条通道：type=stance 能提，回执带中文类名", async () => {
+    const out = await host().call("propose_bible", {
+      type: "stance",
+      title: "对权力的看法",
+      content: "我站在被抢的人一边。",
+      why: "这本书的立场还没记下来，批准后每一轮都会自动带上。"
+    });
+    expect(out.ok).toBe(true);
+    expect(out.text).toContain("作者立场");
+    expect(bibleCollected.at(-1)).toMatchObject({ type: "stance", title: "对权力的看法" });
+  });
+
+  it("库里已有同名同类的条目 → 不重复提案（2026-12-05），要改就在面板里改", async () => {
+    library = [
+      {
+        id: "b1",
+        type: "stance",
+        title: "对权力的看法",
+        content: "我站在被抢的人一边。",
+        createdAt: 1,
+        updatedAt: 1,
+        tags: []
+      }
+    ];
+    const same = await host().call("propose_bible", {
+      type: "stance",
+      title: "对权力的看法",
+      content: "换个说法再提一遍。",
+      why: "我以为还没记。"
+    });
+    expect(same.ok).toBe(false);
+    expect(same.text).toContain("设定库里已经有");
+    expect(same.text).toContain("作者立场");
+    expect(bibleCollected).toEqual([]);
+    // 同名不同类、已归档的条目都不算撞车：只按「类型:名称」这一把键判。
+    const other = await host().call("propose_bible", {
+      type: "character",
+      title: "对权力的看法",
+      content: "一个名字恰好叫这个的人物。",
+      why: "新人物。"
+    });
+    expect(other.ok).toBe(true);
+    expect(bibleCollected).toHaveLength(1);
+  });
+
+  it("类型不在四类里、标题或理由为空都当场拒绝", async () => {
     const badType = await host().call("propose_bible", { ...args, type: "item" });
     expect(badType.ok).toBe(false);
     expect(badType.text).toContain("人物");
@@ -229,5 +344,35 @@ describe("propose_bible（2026-11-20：模型提出新设定，等用户批准�
     const noWhy = await host().call("propose_bible", { ...args, why: "" });
     expect(noWhy.ok).toBe(false);
     expect(bibleCollected).toEqual([]);
+  });
+
+  it("人物提案带上语言指纹两格（2026-12-05），别的类型带了会在回执里说明没带", async () => {
+    const out = await host().call("propose_bible", {
+      ...args,
+      voice: "  句子短，急起来会打断人  ",
+      taboo: "绝不会说「对不起」"
+    });
+    expect(out.ok).toBe(true);
+    expect(bibleCollected.at(-1)).toMatchObject({
+      type: "character",
+      // 去首尾空白后原样带走：库里那格念给模型听时，多余的空格只会让指纹更难认。
+      voice: "句子短，急起来会打断人",
+      taboo: "绝不会说「对不起」"
+    });
+    // 没写就不带这一格（不是空串）——老提案与不写指纹的人物逐字不变。
+    await host().call("propose_bible", { ...args, title: "阿雾的哥哥" });
+    expect(bibleCollected.at(-1)).not.toHaveProperty("voice");
+    expect(bibleCollected.at(-1)).not.toHaveProperty("taboo");
+    // 地点/时间线/立场带这两格没有意义：不悄悄丢，回执直说。
+    const other = await host().call("propose_bible", {
+      type: "location",
+      title: "雾港",
+      content: "海边的一座旧港。",
+      why: "第七章要写到它。",
+      voice: "不该带的一格"
+    });
+    expect(other.ok).toBe(true);
+    expect(other.text).toContain("只对人物有意义");
+    expect(bibleCollected.at(-1)).not.toHaveProperty("voice");
   });
 });

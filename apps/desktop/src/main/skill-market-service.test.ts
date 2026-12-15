@@ -288,17 +288,19 @@ describe("装配处", () => {
    *
    * 【症状】市场装来的技能在技能库里显示「落笔前先问清楚」，
    * 挂进这一轮后占用条那一行却写着 `chapter-intent` —— 同一份技能两个名字。
-   * 【成因】readSkillForTurn 把 title 取成目录名，而目录名是给机器认的。
-   * 【为什么钉在这里】读的是 main/index.ts 源码；渲染层那份接线守卫够不到 src/main
+   * 【成因】原来的 readSkillForTurn 把 title 取成目录名，而目录名是给机器认的。
+   * 【为什么钉在这里】读的是主进程源码；渲染层那份接线守卫够不到 src/main
    * （路径解不到，硬读只会得到 ENOENT——那种红是测试自己坏了）。
+   * 【2026-12-12 换了个文件读】这段读取随附属文件那件事一起搬进了 `skill-file-wiring.ts`
+   * （装配层行数预算），断言一条没改，只换了落点——换了文件就松掉断言等于把这条真机 bug 放回去。
    */
   it("挂入那条的标题取 frontmatter 的 name，不是目录名（两处显示同一个名字）", () => {
-    const SRC = readFileSync(new URL("./index.ts", import.meta.url), "utf8").replace(
+    const SRC = readFileSync(new URL("./skill-file-wiring.ts", import.meta.url), "utf8").replace(
       /\/\*[\s\S]*?\*\//g,
       ""
     );
-    const block = /const readSkillForTurn = async[\s\S]*?\n {2}\};/u.exec(SRC)?.[0] ?? "";
-    expect(block, "没找到 readSkillForTurn").not.toBe("");
+    const block = /readSkill: async \(id\) => \{[\s\S]*?\n {4}\}/u.exec(SRC)?.[0] ?? "";
+    expect(block, "没找到 readSkill 的装配块").not.toBe("");
     expect(block).toContain("const front = parseFrontmatter(content.content);");
     expect(block).toContain("const raw = front.data.name;");
     // 兜底仍要是目录名：frontmatter 没写 name 时，宁可显示机器名也不要空着。

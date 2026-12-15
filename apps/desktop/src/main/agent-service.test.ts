@@ -702,6 +702,17 @@ describe("agentService 全链", () => {
     service.dispose();
   });
 
+  it("临时档案覆盖只影响这一轮：审稿轮用 reviewer，书级档案不变", async () => {
+    const { fetchImpl, requests } = recordingFetch(proposeChunks);
+    const { service, book } = await build(fetchImpl, { activeProfile: "lead-writer" });
+    await service.startTurn({ ...turn(CHAPTER, "审一声"), profileId: "reviewer" });
+    const body = requests[0]?.body ?? "";
+    expect(body).toContain("你在修订阶段做审稿");
+    expect(body).not.toContain("你在正文阶段，负责按大纲起稿本章");
+    expect(book.current()?.meta.activeProfile).toBe("lead-writer");
+    service.dispose();
+  });
+
   it("上一轮的工具回执经历史重建回喂模型", async () => {
     const { fetchImpl, requests } = recordingFetch(proposeChunks, STOP, proposeAgain);
     const { service } = await build(fetchImpl);

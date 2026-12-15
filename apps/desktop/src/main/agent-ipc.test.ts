@@ -14,6 +14,7 @@ import { registerAgentIpc, registerProviderIpc } from "./agent-ipc.js";
 // 来源闸（P1-7）装上之后，handler 只认「我们那一帧发来的事件」；夹具只造形状，不比判据。
 import { trustedRendererEvent } from "./ipc-trust-fixture.js";
 import type { ModelLister } from "./provider-models.js";
+import type { QuotaReader } from "./provider-quota.js";
 import type { AgentService } from "./agent-service.js";
 import type { ProviderSettings } from "./provider-settings.js";
 
@@ -208,6 +209,24 @@ function stubLister(seen: unknown[]): ModelLister {
   };
 }
 
+/** 额度桩：只记「按哪条连接查」，回执给一份固定数字（真身判定住在 provider-quota）。 */
+function stubQuota(seen: unknown[]): QuotaReader {
+  return {
+    async read(connectionId: string) {
+      seen.push(["quota", connectionId]);
+      return {
+        state: "ok",
+        remaining: 12.34,
+        total: 20,
+        used: 7.66,
+        currency: "USD",
+        source: "user/balance",
+        checkedAt: "2026-12-05T00:00:00.000Z"
+      };
+    }
+  };
+}
+
 describe("registerAgentIpc", () => {
   it("注册九条 agent 通道，一条都不漏也不多余", () => {
     const { order, handle } = registry();
@@ -280,15 +299,16 @@ describe("registerAgentIpc", () => {
 });
 
 describe("registerProviderIpc", () => {
-  it("注册十条 provider 通道并按白名单转交，返回的视图里没有密钥字段", async () => {
+  it("注册十一条 provider 通道并按白名单转交，返回的视图里没有密钥字段", async () => {
     const seen: unknown[] = [];
     const reg = registry();
-    registerProviderIpc(reg.handle, stubSettings(seen), stubLister(seen));
+    registerProviderIpc(reg.handle, stubSettings(seen), stubLister(seen), stubQuota(seen));
     expect(reg.order).toEqual([
       IPC_CHANNELS.providerGet,
       IPC_CHANNELS.providerSave,
       IPC_CHANNELS.providerConnectionRemove,
       IPC_CHANNELS.providerListModels,
+      IPC_CHANNELS.providerQuota,
       IPC_CHANNELS.providerVerify,
       IPC_CHANNELS.providerProfileUpsert,
       IPC_CHANNELS.providerProfileRemove,
@@ -316,6 +336,11 @@ describe("registerProviderIpc", () => {
       ok: true,
       models: ["mochen-8B"]
     });
+    // 额度只递连接 id：地址与密钥主进程自己取，渲染层递不进任何一个字。
+    expect(await fire(reg.fns, IPC_CHANNELS.providerQuota, CONNECTION_ID)).toMatchObject({
+      state: "ok",
+      remaining: 12.34
+    });
     // 体检是软校验：走 connectionTarget + 名单那一趟，只回答「连不连得上」。
     expect(await fire(reg.fns, IPC_CHANNELS.providerVerify, CONNECTION_ID)).toMatchObject({
       state: "ok",
@@ -335,6 +360,7 @@ describe("registerProviderIpc", () => {
       draft,
       ["removeConnection", CONNECTION_ID],
       "list",
+      ["quota", CONNECTION_ID],
       ["connectionTarget", CONNECTION_ID],
       ["list", { connectionId: CONNECTION_ID }],
       profileDraft,
@@ -347,7 +373,7 @@ describe("registerProviderIpc", () => {
   it("list-models 的草稿参数原样转交：守卫在 resolveModelListTarget（存好的密钥只发往存好的地址）", async () => {
     const seen: unknown[] = [];
     const reg = registry();
-    registerProviderIpc(reg.handle, stubSettings(seen), stubLister(seen));
+    registerProviderIpc(reg.handle, stubSettings(seen), stubLister(seen), stubQuota(seen));
     await fire(reg.fns, IPC_CHANNELS.providerListModels, {
       baseURL: "https://draft.test/v1",
       apiKey: "sk-draft"

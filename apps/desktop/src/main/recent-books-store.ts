@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { IPC_CHANNELS, type RecentBookEntry, type RecentBooksSnapshot } from "@mochen/contracts";
 import { defaultAtomicFs, writeFileAtomic, type AtomicWriteFs } from "@mochen/fs-store";
@@ -82,10 +82,22 @@ export function createRecentBooksStore(deps: {
   dir: string;
   readFile?: ReadTextFile;
   fs?: AtomicWriteFs;
+  /** 探「这份 book.json 还读得到吗」；单测注入假件，真机走 fs.access。 */
+  exists?: (filePath: string) => Promise<boolean>;
 }): RecentBooksStore {
   const configFile = path.join(deps.dir, "recent-books.json");
   const readText: ReadTextFile = deps.readFile ?? ((p) => readFile(p, "utf8"));
   const writeFs: AtomicWriteFs = deps.fs ?? defaultAtomicFs;
+  const exists: (filePath: string) => Promise<boolean> =
+    deps.exists ??
+    (async (filePath) => {
+      try {
+        await access(filePath);
+        return true;
+      } catch {
+        return false;
+      }
+    });
 
   async function read(): Promise<RecentBooksSnapshot> {
     let raw: string;
@@ -110,8 +122,28 @@ export function createRecentBooksStore(deps: {
     }
   }
 
+  /**
+   * 读回那一刻顺手探一遍「这本书还在不在」（2026-12-12）。
+   *
+   * 真机症状：作品库里那条《听稿测试》的目录早被删了，行还照旧显示「1 章 · 284 字」，
+   * 点下去只换来一句「找不到这本书的目录」，用户以为「选不上」是软件的毛病。
+   * 补的就是这一格：**先说实话，再让人决定**（点 × 划掉，或按「打开作品目录」重选）。
+   *
+   * 只标「已确认不在」（探到 false），不去标「还在」——探失败（权限、盘掉线）按不确定处理，
+   * 那种情况把书标成「没了」比不标更吓人。
+   */
+  async function markMissing(books: RecentBookEntry[]): Promise<RecentBookEntry[]> {
+    return Promise.all(
+      books.map(async (book) => {
+        // 探不动（权限、盘掉线）就当「还在」：把一本好端端的书标成没了，比不标更吓人。
+        const present = await exists(path.join(book.rootPath, "book.json")).catch(() => true);
+        return present ? book : { ...book, missing: true };
+      })
+    );
+  }
+
   return {
-    list: read,
+    list: async () => ({ books: await markMissing((await read()).books) }),
 
     async touch(rootPath, title, stats) {
       if (rootPath.trim() === "") return;

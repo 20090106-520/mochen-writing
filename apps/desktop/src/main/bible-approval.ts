@@ -100,6 +100,14 @@ export async function decideBibleProposal(
     type: proposal.type,
     title: proposal.title,
     content: proposal.content,
+    // 人物语言指纹两格（2026-12-05）：批准时一并落库，之后每一轮装配都会念成「说话：…／绝不做：…」。
+    // 只在提案真带了这两格时写——空串不写，免得给条目添两个空字段。
+    ...(proposal.voice === undefined || proposal.voice.trim() === ""
+      ? {}
+      : { voice: proposal.voice }),
+    ...(proposal.taboo === undefined || proposal.taboo.trim() === ""
+      ? {}
+      : { taboo: proposal.taboo }),
     // 时间戳要能被 normalizeBibleEntries 读回（timeOf 只认有限数）。
     createdAt: Number.isFinite(stamp) ? stamp : Date.now(),
     updatedAt: Number.isFinite(stamp) ? stamp : Date.now(),

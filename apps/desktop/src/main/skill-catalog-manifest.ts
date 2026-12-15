@@ -1,17 +1,11 @@
 import type { MarketSkill } from "@mochen/contracts";
-import {
-  UPSTREAM,
-  UPSTREAM_LICENSE,
-  OWN_LICENSE,
-  fromUpstream,
-  own
-} from "./skill-catalog-origins.js";
+import { UPSTREAM, UPSTREAM_LICENSE, fromUpstream } from "./skill-catalog-origins.js";
 
 /**
  * 技能市场内置清单的**元数据**（2026-11-11 数据化：正文搬出代码，这一份只留卡片要用的字段）。
  *
  * 【正文去哪儿了】
- * 二十四条技能的 `skillMd` 原先是 TS 模板字符串，写在本目录的代码里——
+ * 二十一条技能的 `skillMd` 原先是 TS 模板字符串，写在本目录的代码里——
  * 模板串里的反引号要转义、prettier 管不到内容、编辑器里没有 markdown 的高亮与预览，
  * 而且每条几十行说明书写在代码常量里，阅读时一半的行是转义符。
  * 现在正文是真数据文件：`skill-catalog-data/bodies/<分类>/<dirName>.md`，
@@ -19,8 +13,14 @@ import {
  * **目录名按分类建**（与 `MARKET_CATEGORIES` 一致）：加一条新技能时落哪个目录没有得选，
  * 与原「按分类拆五份文件」是同一条规矩，只是切分的单位从代码文件变成了数据目录。
  *
+ * 【2026-12-13：本仓自建的 10 条已删】用户裁定「自己创建的那些技能可以删了」，要求改用
+ * 外面已经成熟好用的技能。那 10 条（拆书 / 开篇留存 / 对白 / 章尾 / 连续性 / 时间线 / 人称 /
+ * 六维评分 / 平台红线 / 查资料）删在本文件与 `bodies/` 两处，清单从 31 条降到 21 条。
+ * 留下的 21 条全部是「改编自上游仓库」的那一批；替代品由用户从 SkillHub 自行安装到本机技能目录，
+ * **不进这份清单**——清单是「可安装」的目录，用户盘上装好的东西不该在别人机器上再出现一遍。
+ *
  * 【这份清单为什么还是 TS】
- * `origin` 必须经 `skill-catalog-origins.ts` 的 `fromUpstream` / `own` 写出（唯一句式出处），
+ * `origin` 必须经 `skill-catalog-origins.ts` 的 `fromUpstream` 写出（唯一句式出处），
  * `category` 要吃 `MARKET_CATEGORIES` 的字面量类型——这两样都是**编译期**的约束，
  * JSON 给不了。正文是内容（数据），元数据是结构（代码），各归各位。
  *
@@ -151,16 +151,6 @@ export const CATALOG_ENTRIES: CatalogEntry[] = [
   },
   // ── 文风 ──
   {
-    dirName: "dialogue-voice",
-    displayName: "让人物说话不像一个人",
-    summary:
-      "给每个主要人物定一句「他绝不会这样说」的忌讳，写对白时先对一遍——人物塌房多半是因为所有人在用同一个腔调说话。",
-    category: "文风",
-    origin: own("方法参照各小说写作常识，未抄具体文本"),
-    license: OWN_LICENSE,
-    body: "文风/dialogue-voice.md"
-  },
-  {
     dirName: "deslop",
     displayName: "把 AI 腔一条条挑掉",
     summary:
@@ -202,16 +192,6 @@ export const CATALOG_ENTRIES: CatalogEntry[] = [
   },
   // ── 校对 ──
   {
-    dirName: "continuity-check",
-    displayName: "回头核一遍前后",
-    summary:
-      "写完一卷回头核对时间线、人物状态与未兑现的伏笔，把对不上的地方列成一张待办，而不是自我安慰地说「我记着」。",
-    category: "校对",
-    origin: own(),
-    license: OWN_LICENSE,
-    body: "校对/continuity-check.md"
-  },
-  {
     dirName: "promise-ledger",
     displayName: "伏笔台账：埋了哪些、该在哪一章收",
     summary:
@@ -252,16 +232,6 @@ export const CATALOG_ENTRIES: CatalogEntry[] = [
     body: "校对/takeover-audit.md"
   },
   // ── 资料 ──
-  {
-    dirName: "fact-check",
-    displayName: "查清楚再写",
-    summary:
-      "涉及真实历史、职业细节、地理与技术的段落，先查清楚再下笔，并给出来源——虚构故事里写错一件真事，读者会记住。",
-    category: "资料",
-    origin: own("工具通道复用本仓已有的联网搜索"),
-    license: OWN_LICENSE,
-    body: "资料/fact-check.md"
-  },
   {
     dirName: "research-crosscheck",
     displayName: "同一件事要两个来源",

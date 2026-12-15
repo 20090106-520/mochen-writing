@@ -102,6 +102,21 @@ describe("bookService", () => {
       await service.close();
     });
 
+    it("目录已经被手动删掉：直接算删掉，不把幽灵条目永远卡在清单里", async () => {
+      const trashed: string[] = [];
+      const service = createBookService({
+        retention: () => DEFAULT_CHANGE_RETENTION,
+        trashItem: async (target) => {
+          trashed.push(target);
+        }
+      });
+      const result = await service.trash(path.join(root, "早就被手动删掉的一本"));
+      expect(result).toEqual({ ok: true });
+      // 盘上没有东西可搬，通路不该被调用。
+      expect(trashed).toEqual([]);
+      await service.close();
+    });
+
     it("没接回收站通路（装配点忘传）⇒ 明确拒绝，绝不降级成直删", async () => {
       const service = createBookService({ retention: () => DEFAULT_CHANGE_RETENTION });
       const result = await service.trash(root);

@@ -81,7 +81,7 @@ describe("createRendererApi", () => {
     expect(listeners.size).toBe(0);
   });
 
-  it("50 条通道各调一次：通道与参数逐条钉死（期望值全是字面量，不从 IPC_CHANNELS 派生）", async () => {
+  it("其余 77 条通道各调一次：通道与参数逐条钉死（期望值全是字面量，不从 IPC_CHANNELS 派生）", async () => {
     const { api, calls } = harness();
     const meta: BookMeta = {
       id: "b1",
@@ -185,8 +185,7 @@ describe("createRendererApi", () => {
     await api.createDoc("chapters/02-新章.md", "新章");
     // 改文件名（2026-11-20）：只递旧路径与新标题；新路径与 chapterOrder/recaps 的迁移在主进程一次做完。
     await api.renameDoc("chapters/01-开局.md", "第一章 开局");
-    // 只重算一篇（2026-10-10 P1-4 后半）：这一枚递的必须**只是**那一条相对路径，
-    // 多递一个「整本清单」的参数、或把它接到 book:open 上，下面的通道名点名当场红。
+    // 只重算一篇（2026-10-10 P1-4 后半）：递的必须**只是**那一条相对路径——多递一个整本清单、或接到 book:open 上，点名当场红。
     await api.refreshDoc("chapters/01-开局.md");
     // 设定数据两枚（2026-10-09 P0-7）：**只递键**，路径由主进程按白名单拼。
     // 这里多递一个参数、或者把键换成路径，下面的实参点名当场红。
@@ -195,8 +194,7 @@ describe("createRendererApi", () => {
     await api.startTurn(startInput);
     await api.interruptTurn("t-1");
     await api.decideProposal(decideInput);
-    // 多稿两枚（P0-②）：只递**候选集句柄 + 稿序号**，一个字的候选正文都不往回递——
-    // 落盘写什么字由主进程按集里存的事件决定（多递一个正文参数，下面的实参点名当场红）。
+    // 多稿两枚（P0-②）：只递**候选集句柄 + 稿序号**（多递一个正文参数，下面的实参点名当场红）。
     await api.pickDraft({ draftSetId: "set-1", index: 0 });
     await api.discardDrafts({ draftSetId: "set-1" });
     await api.proposalDiff("p-1");
@@ -210,9 +208,11 @@ describe("createRendererApi", () => {
     await api.providerSave(draft);
     await api.providerConnectionRemove("c-1");
     await api.listModels();
+    await api.providerQuota("c-1");
     await api.providerVerify("c-1");
     await api.openProviderKeyPage("mimo");
     await api.openWebSource("https://baike.so.com/doc/5586742.html");
+    await api.openZhuqueDetector();
     await api.profileUpsert(profileDraft);
     await api.profileRemove("m-1");
     await api.profileEnable("m-1", true);
@@ -220,12 +220,16 @@ describe("createRendererApi", () => {
     await api.setUtility("m-1");
     await api.appearanceGet();
     await api.appearanceSave(appearanceSettings);
-    await api.listSkills();
-    await api.readSkill("book", "伏笔/SKILL.md");
+    // 壁纸三条（2026-12-14）：**都不带实参**——选图框、缩放、落盘全在主进程，
+    // 渲染层连一个路径都递不出去（这一列就是那道形状的证明）。
+    await api.appearancePickWallpaper();
+    await api.appearanceLoadWallpaper();
+    await api.appearanceClearWallpaper();
+    // 参考图 OCR（2026-12-15）：同样**不带实参**——选图框与识别都在主进程。
+    await api.pickImageOcr();
     await api.listChanges();
     await api.readChange(".mochen/changes/2026-10-05T12-00-00-000Z/chapters/01-开局.md.bak");
-    // 逐行对比（2026-10-13）：两枚实参一枚都不能少——备份在前、文稿在后，
-    // preload 少递一枚或调倒顺序，主进程比的就是「两个都不该配的对象」。
+    // 逐行对比（2026-10-13）：两枚实参一枚都不能少——备份在前、文稿在后，少一枚或调倒就比错了对象。
     await api.diffChange(
       ".mochen/changes/2026-10-05T12-00-00-000Z/chapters/01-开局.md.bak",
       "chapters/01-开局.md"
@@ -238,56 +242,18 @@ describe("createRendererApi", () => {
     await api.changesRetentionGet();
     await api.changesRetentionSave({ maxCount: 10, maxBytes: 5 * 1024 * 1024 });
     await api.changesPruneNow();
-    // 技能市场三枚（2026-10-07）：装/卸**只递 dirName**，不递路径也不递技能正文。
-    // 路径由主进程按清单自己拼（skill-market-service.ts），所以这里多递一个参数就该红——
-    // 渲染层拿到路径就意味着它能决定写哪儿，那道闸就没了。
-    await api.listMarket();
-    await api.installMarketSkill("chapter-intent");
-    await api.uninstallMarketSkill("chapter-intent");
-    // 在线技能源五条（2026-11-10）：三条只递**一段地址文本**，一条递草稿对象、一条递目录名。
-    // 一律不递路径——落盘位置由主进程按解析出的目录名自己拼（skill-remote-service.ts）。
-    await api.listRemoteSkills("anthropics/skills");
-    await api.previewRemoteSkill("https://github.com/anthropics/skills/tree/main/skills/docx");
-    await api.installRemoteSkill("https://github.com/anthropics/skills/tree/main/skills/docx");
-    await api.saveAuthoredSkill({
-      dirName: "scene-smell",
-      displayName: "场景里的气味",
-      description: "",
-      stages: [],
-      appliesTo: [],
-      body: "正文",
-      overwrite: false
-    });
-    await api.removeSkill("scene-smell");
-    // 网页转技能（2026-11-10）：只递**一条网页 URL**——抓什么、转成什么名、写到哪全在主进程。
-    await api.convertWebpageSkill("https://example.com/writing-guide");
-    // 插件四枚（2026-10-07 批次 5-㉚）：与技能市场同一条铁律——
-    // 渲染层只递**安装名**（dirName），不递路径。多递一个参数就该红：
-    // 它拿到路径就能决定读哪、删哪，那道闸就没了。
-    await api.listPlugins();
-    await api.togglePlugin("rhythm", false);
-    await api.uninstallPlugin("rhythm");
-    await api.readPluginSource("rhythm");
-    // 允许运行（2026-11-26）：同样只递安装名——指纹必须由主进程现算，
-    // 渲染层递哈希等于让不可信的那一层自己说「这份没被改过」。
-    await api.approvePluginConsent("rhythm");
-    // 看改动（2026-11-26）：仍然只递安装名——旧快照与逐行对比全在主进程那一侧。
-    await api.pluginConsentDiff("rhythm");
-    // 退出握手两枚（2026-10-09 P0-6）：回话只递 { ok, blocked }，路径与内容都不带——
-    // 渲染层能决定「哪一篇落不下去」，但决定不了主进程往哪儿写。
+    // 退出握手两枚（2026-10-09 P0-6）：回话只递 { ok, blocked }——渲染层能说「哪一篇落不下去」，说不出写哪儿。
     await api.quitFlushDone({
       ok: false,
       blocked: [{ relPath: "chapters/01-开局.md", message: "盘满" }]
     });
     api.onAgentEvent(() => {});
     api.onQuitFlushRequest(() => {});
-    // 整书备份三条（2026-10-10）：create 只递档位；restore 只递备份目录名——
-    // 多递一个路径参数下面的实参点名当场红（渲染层永远不决定写哪儿）。
+    // 整书备份三条（2026-10-10）：create 只递档位；restore 只递备份目录名——渲染层永远不决定写哪儿。
     await api.createBookBackup("daily");
     await api.listBookBackups();
     await api.restoreBookBackup("book-2026-10-10-19-52-30");
-    // 整本备份文件两条（2026-12-02）：导出无参（保存框在主进程）；恢复只递 merge / overwrite，
-    // 选文件框与落点都在主进程——一个盘上路径都不许出现。
+    // 整本备份文件两条（2026-12-02）：导出无参；恢复只递 merge / overwrite，选文件框与落点都在主进程。
     await api.exportBookArchive();
     await api.restoreBookArchive("overwrite");
     // TXT 导入两条（2026-10-11）：预览无参；提交递一章目清单（路径由主进程拼）。
@@ -297,17 +263,42 @@ describe("createRendererApi", () => {
     // 要动哪几篇由主进程按自己的快照决定（这一列就是那道形状的证明）。
     await api.replaceAllInBook({ query: "小明", replacement: "阿明" });
     // WebDAV 远程备份六条（2026-10-15）：config-get / verify / push / list 无参；
-    // config-save 只递配置草稿（密钥三态见 contracts），pull 只递**远程备份目录名**。
-    // **一个服务器地址、一个盘上路径、一个 bookId 都不递**——
-    // 落到哪台服务器、哪本书、哪一份、写回哪儿，全由主进程按配置与当前书根自己拼。
+    // config-save 只递配置草稿，pull 只递远程备份目录名——服务器地址与盘上路径一个都不递。
     await api.webdavConfigGet();
     await api.webdavConfigSave({ url: "https://nas.local/dav/", username: "alice" });
     await api.webdavVerify();
     await api.webdavPush();
     await api.webdavList();
     await api.webdavPull("book-2026-10-15-12-00-00");
+    // 上传到素材库两条（2026-12-13）：**都不带实参**——选文件框与选目录框在主进程弹，
+    // 渲染层连一个路径都递不出去（这一列就是那道形状的证明）。
+    await api.uploadMaterialsFiles();
+    await api.uploadMaterialsFolder();
+    // DSH 插件三条（2026-12-14）：另一套插件（应用自有 profile 里的外部 bundle）。列不带实参，
+    // 装只递一句 spec，卸只递 bundle 名——profile 目录与 pnpm 都在主进程，这一层一个路径都递不出去。
+    await api.listDshPlugins();
+    await api.installDshPlugin("dsh-feiyu-mood");
+    await api.removeDshPlugin("dsh-feiyu-mood");
+    // DSH 界面内嵌三条（2026-12-14）：打开与挪位置各递一块矩形，收起无参。
+    // 地址由主进程从内核里取（带一次性 token），渲染层连一个 URL 都递不出去。
+    await api.openDshUi({ x: 10, y: 20, width: 800, height: 600 });
+    await api.moveDshUi({ x: 12, y: 22, width: 800, height: 600 });
+    await api.closeDshUi();
+    // SkillHub 广场三条（2026-12-14）：只递分页/筛选与 owner+name；API 地址与 spec 都不在渲染层。
+    await api.listSkillHubPlugins({ page: 1, pageSize: 20, category: "", query: "" });
+    await api.listSkillHubCategories();
+    await api.skillHubInstallPlan("dsh-market", "dsh-market");
 
-    // 2026-12-02：81 条（整本备份文件导出/恢复两条进册）。
+    // 2026-12-05：82 条；2026-12-12 导入两条 + 覆盖重导 + 打开留档目录；
+    // 2026-12-13 恢复上一版 + 留档清单 + 按版本恢复 → 89；同日上传到素材库两条 → 91。
+    // 同日把技能 / 插件那 24 条切到 `renderer-api-skill.test.ts`（函数头注释写了为什么切）：
+    // 两边合起来仍是 91，任何一边少调一条都会红。
+    // 2026-12-13 朱雀检测窗 +1（app:open-zhuque-detector）：两边合起来 92，这里 68。
+    // 2026-12-14 DSH 插件三条 → 两边合起来 95，这里 71。
+    // 同日 DSH 界面内嵌三条 → 两边合起来 98，这里 74。
+    // 同日 SkillHub 广场三条 → 两边合起来 101，这里 77。
+    // 同日壁纸三条 → 两边合起来 104，这里 80。
+    // 2026-12-15 参考图 OCR 一条 → 两边合起来 105，这里 81。
     expect(calls.length).toBe(81);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
@@ -347,6 +338,7 @@ describe("createRendererApi", () => {
       "provider:save",
       "provider:connection-remove",
       "provider:list-models",
+      "provider:quota",
       "provider:verify",
       // 密钥页走的是 app:open-external：渲染层递的是 providerId，地址由主进程查预设表。
       "app:open-external",
@@ -354,14 +346,20 @@ describe("createRendererApi", () => {
       // 主进程按 http/https 白名单放行。它紧挨着上一条不是巧合——两条口径刻意相反，
       // 理由写在 main/web-source-link.ts 的文件头注释里，改之前先读那段。
       "app:open-web-source",
+      // 朱雀检测窗（2026-12-13）：不收 URL，只递「打开」——地址写死在 main/zhuque-navigation.ts。
+      "app:open-zhuque-detector",
       "provider:profile-upsert",
       "provider:profile-remove",
       "provider:profile-enable",
       "provider:set-utility",
       "appearance:get",
       "appearance:save",
-      "skills:list",
-      "skills:read",
+      // 壁纸三条（2026-12-14）：选一张 / 读回 / 移除。三者都无参，落点由主进程定。
+      "appearance:wallpaper-pick",
+      "appearance:wallpaper-load",
+      "appearance:wallpaper-clear",
+      // 参考图 OCR（2026-12-15）：无参，选图框与识别都在主进程。
+      "ocr:pick",
       "changes:list",
       "changes:read",
       // 逐行对比（2026-10-13）：与上面两条一样不许从 IPC_CHANNELS 派生。
@@ -372,27 +370,6 @@ describe("createRendererApi", () => {
       "changes:retention-get",
       "changes:retention-save",
       "changes:prune-now",
-      // 技能市场三枚（2026-10-07）。同样不许从 IPC_CHANNELS 派生，理由同上。
-      "market:list",
-      "market:install",
-      "market:uninstall",
-      // 在线技能源五条（2026-11-10）。同样不许从 IPC_CHANNELS 派生，理由同上。
-      "skills:remote-list",
-      "skills:remote-preview",
-      "skills:remote-install",
-      "skills:author-save",
-      "skills:remove",
-      // 网页转技能（2026-11-10）：同样只递一段 URL 文本，落盘位置由主进程解析。
-      "skills:webpage-convert",
-      // 插件四枚（2026-10-07 批次 5-㉚）。同样不许从 IPC_CHANNELS 派生，理由同上。
-      "plugins:list",
-      "plugins:toggle",
-      "plugins:uninstall",
-      "plugins:source",
-      // 允许运行（2026-11-26）：插件第五条，仍然只递安装名。
-      "plugins:consent",
-      // 看改动（2026-11-26）：插件第六条，仍只递安装名。
-      "plugins:consent-diff",
       // 退出握手的回程（2026-10-09 P0-6）：渲染层→主进程的一条 invoke。
       "app:flush-quit-done",
       "agent:event",
@@ -416,7 +393,22 @@ describe("createRendererApi", () => {
       "webdav:verify",
       "webdav:push",
       "webdav:list",
-      "webdav:pull"
+      "webdav:pull",
+      // 上传到素材库两条（2026-12-13）。同样不许从 IPC_CHANNELS 派生，理由同上。
+      "materials:upload-files",
+      "materials:upload-folder",
+      // DSH 插件三条（2026-12-14）。同样不许从 IPC_CHANNELS 派生，理由同上。
+      "dsh:plugins",
+      "dsh:plugins:install",
+      "dsh:plugins:remove",
+      // DSH 界面内嵌三条（2026-12-14）。同样不许从 IPC_CHANNELS 派生，理由同上。
+      "dsh:ui-open",
+      "dsh:ui-move",
+      "dsh:ui-close",
+      // SkillHub 广场三条：同样不许从 IPC_CHANNELS 派生，理由同上。
+      "skillhub:plugins",
+      "skillhub:categories",
+      "skillhub:install-plan"
     ]);
     expect(calls.map((call) => call.args)).toEqual([
       [],
@@ -459,17 +451,24 @@ describe("createRendererApi", () => {
       // listModels 的草稿实参留位：没传也是 undefined，preload 丢参这里就红。
       [undefined],
       ["c-1"],
+      ["c-1"],
       ["mimo"],
       // 来源 URL 原样递出去，一个字都不许在 preload 里改写（主进程的白名单只认原串）。
       ["https://baike.so.com/doc/5586742.html"],
+      // 朱雀检测窗无参：地址在主进程，渲染层递不进东西。
+      [],
       [profileDraft],
       ["m-1"],
       ["m-1", true],
       [{ profileId: "m-1" }],
       [],
       [appearanceSettings],
+      // 壁纸三条（2026-12-14）：三条都是空实参——路径递不出去，这一列就是那道形状的证明。
       [],
-      ["book", "伏笔/SKILL.md"],
+      [],
+      [],
+      // 参考图 OCR（2026-12-15）：空实参——图路径同样递不出去。
+      [],
       [],
       [".mochen/changes/2026-10-05T12-00-00-000Z/chapters/01-开局.md.bak"],
       [".mochen/changes/2026-10-05T12-00-00-000Z/chapters/01-开局.md.bak", "chapters/01-开局.md"],
@@ -478,38 +477,6 @@ describe("createRendererApi", () => {
       [],
       [{ maxCount: 10, maxBytes: 5 * 1024 * 1024 }],
       [],
-      // 市场三枚的实参：listMarket 不收东西；装/卸各只收一个目录名字符串。
-      [],
-      ["chapter-intent"],
-      ["chapter-intent"],
-      // 在线技能源五条的实参（2026-11-10）：三条各只收一段地址文本，存收整个草稿对象，
-      // 删收目录名。**一个落盘路径都不许出现**——位置由主进程按解析出的目录名自己拼。
-      ["anthropics/skills"],
-      ["https://github.com/anthropics/skills/tree/main/skills/docx"],
-      ["https://github.com/anthropics/skills/tree/main/skills/docx"],
-      [
-        {
-          dirName: "scene-smell",
-          displayName: "场景里的气味",
-          description: "",
-          stages: [],
-          appliesTo: [],
-          body: "正文",
-          overwrite: false
-        }
-      ],
-      ["scene-smell"],
-      // 网页转技能：只收一条 URL，**一个路径都不许出现**。
-      ["https://example.com/writing-guide"],
-      // 插件六条通道的实参：listPlugins 不收；toggle 收「目录名 + 一个布尔」；
-      // uninstall / 读源码 / 允许运行 / 看改动各只收目录名。**一个路径都不许出现**——
-      // 这一列就是那道闸的形状证明，多一个字符串（比如 "/root/plugins/x"）就说明闸漏了。
-      [],
-      ["rhythm", false],
-      ["rhythm"],
-      ["rhythm"],
-      ["rhythm"],
-      ["rhythm"],
       // 回程那一枚的实参：整个 { ok, blocked } 对象原样出网，preload 一个字都不许拆。
       [{ ok: false, blocked: [{ relPath: "chapters/01-开局.md", message: "盘满" }] }],
       ["subscribe"],
@@ -536,11 +503,36 @@ describe("createRendererApi", () => {
       [],
       [],
       [],
-      ["book-2026-10-15-12-00-00"]
+      ["book-2026-10-15-12-00-00"],
+      // 上传到素材库两条的实参：都是空数组——一个路径都不许出现（框在主进程弹）。
+      [],
+      [],
+      // DSH 插件三条的实参（2026-12-14）：列无参；装与卸都只递一个字符串，
+      // **一个 profile 路径、一个 pnpm 可执行文件路径都不许出现**（都由主进程定）。
+      [],
+      ["dsh-feiyu-mood"],
+      ["dsh-feiyu-mood"],
+      // DSH 界面内嵌三条的实参（2026-12-14）：打开与挪位置只递 x/y/宽/高四格（**地址不在这里**），
+      // 收起无参。窗口那侧会把越界的夹回内容区。
+      [{ x: 10, y: 20, width: 800, height: 600 }],
+      [{ x: 12, y: 22, width: 800, height: 600 }],
+      [],
+      // SkillHub 三条的实参：整个查询对象原样出网；分类无参；计划只递 owner 与 name 两个名字。
+      [{ page: 1, pageSize: 20, category: "", query: "" }],
+      [],
+      ["dsh-market", "dsh-market"]
     ]);
     // 渲染层只拿到这些方法：invoke/on/ipcRenderer 一个字都不许泄漏成键。
+    // 技能 / 插件那些名字仍留在这份名单里（2026-12-13 拆分时没跟着搬）：`Object.keys(api)` 是**整份**
+    // 方法面，`toEqual` 比的是一整列，截一半只剩「筛出来的子集」——反而弱化，理由见那份文件的头注释。
     expect(Object.keys(api).sort()).toEqual([
+      // 壁纸三条（2026-12-14）：进点名册与其它「往用户磁盘写 / 从磁盘读图」的通道同一规矩——
+      // 少一枚外观页那三枚按钮调不到，多一枚就是多开的口子。三条按 Object.keys().sort() 的字母序各就各位。
+      "appearanceClearWallpaper",
       "appearanceGet",
+      // 读回壁纸（2026-12-14）：无参，盘的落点由主进程定。
+      "appearanceLoadWallpaper",
+      "appearancePickWallpaper",
       "appearanceSave",
       // 允许插件运行（2026-11-26）：进点名册与其它插件通道同一规矩——少一枚面板点不到，
       // 多一枚就是多开的口子。
@@ -554,6 +546,8 @@ describe("createRendererApi", () => {
       "changesPruneNow",
       "changesRetentionGet",
       "changesRetentionSave",
+      // DSH 界面收起（2026-12-14）：只关掉主进程那块内嵌视图，进点名册钉住方法面。
+      "closeDshUi",
       "contextPreview",
       // 网页转技能（2026-11-10）：进点名册与其它技能通道同一规矩——多一枚就是多开的口子。
       "convertWebpageSkill",
@@ -577,14 +571,25 @@ describe("createRendererApi", () => {
       "forgetRecentBook",
       // 技能市场三枚（2026-10-07 批次 5-㉖）。装/卸是**往用户磁盘写**的两枚通道，
       // 和其它改稿通道一样进这份点名册：少一枚面板调不到，多一枚就是多开的口子。
+      // 导入技能包两条（2026-12-12）：都是**往用户磁盘写**的通道，与技能市场那三枚同一规矩——
+      // 少一枚面板点不到，多一枚就是多开的口子。
+      "importSkillPackFolder",
+      // 覆盖重导（2026-12-12）：无参、只能重试「刚才被同名拒掉的那一份」，但它同样写盘，
+      // 所以照样进这份点名册。
+      "importSkillPackOverwrite",
+      "importSkillPackZip",
       "importTxtCommit",
       "importTxtPreview",
+      // DSH 插件三条（2026-12-14）：装的是应用自有 profile 里的外部 bundle，但同样是
+      // **往用户磁盘写**的通道——进点名册同一规矩：少一枚面板点不到，多一枚就是多开的口子。
+      "installDshPlugin",
       "installMarketSkill",
       // 在线技能源（2026-11-10）：只递地址文本 / 草稿 / 目录名，落盘位置由主进程解析。
       "installRemoteSkill",
       "interruptTurn",
       "listBookBackups",
       "listChanges",
+      "listDshPlugins",
       "listMarket",
       "listModels",
       "listPlugins",
@@ -592,6 +597,11 @@ describe("createRendererApi", () => {
       "listRecentBooks",
       "listRemoteSkills",
       "listSessions",
+      // 留档清单（2026-12-13）：无参——`.backup` 下有什么由主进程枚举。
+      "listSkillBackups",
+      // SkillHub 广场三条同样进点名册：少一枚广场点不到，多一枚就是多开的口子。
+      "listSkillHubCategories",
+      "listSkillHubPlugins",
       "listSkills",
       // 回收站四条（2026-10-10）：删=移动进 .mochen/trash，还原=按小抄搬回，彻底删=正文带小抄一起删。
       // 进点名册的理由与别的改稿通道一致：少一枚面板调不到，多一枚就是多开的口子。
@@ -601,16 +611,26 @@ describe("createRendererApi", () => {
       // 它不是改稿通道、不写盘——进点名册是为了钉住 preload 的方法面（多一枚就是多开的口子）。
       "materialsFetch",
       "materialsSearch",
+      // DSH 界面挪位置（2026-12-14）：只递一块矩形，进点名册钉住方法面。
+      "moveDshUi",
       "notify",
       "onAgentEvent",
       // 退出握手两枚（2026-10-09 P0-6）：去的那枚只能订阅、回的那枚只能 invoke，
       // 一起进这份点名册——少一枚主进程就永远等不到回程。
       "onQuitFlushRequest",
       "openBook",
+      // DSH 界面打开（2026-12-14）：地址由主进程从内核取，渲染层只递一块矩形。
+      "openDshUi",
       "openProviderKeyPage",
+      // 留档两条（2026-12-13）：打开目录、把上一版恢复回来——都无参；少一枚那颗钮点不动。
+      "openSkillBackupDir",
       "openWebSource",
+      // 朱雀检测（2026-12-13）：开一扇不带 preload 的窗，方法面只此一枚。
+      "openZhuqueDetector",
       "pickBookDirectory",
       "pickDraft",
+      // 参考图 OCR（2026-12-15）：无参、只读用户刚选的那张图；进点名册钉住方法面。
+      "pickImageOcr",
       // 看插件改动（2026-11-26）：进点名册与其它插件通道同一规矩——少一枚面板点不到，
       // 多一枚就是多开的口子。
       "pluginConsentDiff",
@@ -620,6 +640,7 @@ describe("createRendererApi", () => {
       "profileUpsert",
       "proposalDiff",
       "providerConnectionRemove",
+      "providerQuota",
       "providerSave",
       "providerVerify",
       "providerView",
@@ -636,6 +657,7 @@ describe("createRendererApi", () => {
       // 只重算一篇（2026-10-10 P1-4 后半）：它进这份点名册的理由与别的改稿通道一样——
       // 少一枚渲染层就调不到（退回整本重扫），多一枚就是多开的口子。
       "refreshDoc",
+      "removeDshPlugin",
       "removeSkill",
       // 改文件名（2026-11-20）：改名 + 迁移 chapterOrder / recaps 两处键由主进程一次做完。
       // 进这份点名册与别的改稿通道同一规矩：少一枚 preload 调不到，多一枚就是多开的口子。
@@ -646,6 +668,9 @@ describe("createRendererApi", () => {
       "restoreBookArchive",
       "restoreBookBackup",
       "restoreChange",
+      // 留档两条（2026-12-13）：后者只递两个名字（技能名 + 留档目录名），盘上有没有由主进程重判。
+      "restoreSkillBackup",
+      "restoreSkillBackupAt",
       "restoreTrash",
       "saveAuthoredSkill",
       "saveFile",
@@ -654,15 +679,22 @@ describe("createRendererApi", () => {
       // 设置备份两条（2026-12-03）：包里的模型配置段由主进程读写，但方法面仍进点名册。
       "settingsBackupExport",
       "settingsBackupImportProvider",
+      "skillHubInstallPlan",
       "startTurn",
       "togglePlugin",
       // 删除作品（2026-11-24）：整本书目录进回收站是往用户磁盘写的一条，进点名册同一规矩。
       "trashBook",
-      // 删除那一枚与「检查更新」一枚（2026-10-10）：检查只报告不下载，更新源在主进程 env 里。
+      // 删除那一枚与「检查更新」一枚（2026-10-10）：检查只报告不下载，更新源在主进程里。
       "trashDoc",
       "uninstallMarketSkill",
       "uninstallPlugin",
       "updateCheck",
+      // 下载并安装（2026-12-12）：会把安装包拉下来并退出安装，同样进点名册——多一枚就是多开的口子。
+      "updateInstall",
+      // 上传到素材库两枚（2026-12-13）：都是**往当前书里写**的通道，与其它写盘通道同一规矩——
+      // 少一枚面板点不到，多一枚就是多开的口子。
+      "uploadMaterialsFiles",
+      "uploadMaterialsFolder",
       // WebDAV 六条（2026-10-15）：远程备份进这份点名册，与本地整书备份同一档理由——
       // 少一枚面板调不到、多一枚就是多开的口子。
       "webdavConfigGet",

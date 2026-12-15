@@ -25,11 +25,13 @@ console.error = ((...args: unknown[]) => {
     if ((err as NodeJS.ErrnoException)?.code !== "EPIPE") throw err;
   }
 }) as typeof _rawError;
-import { IPC_CHANNELS, skillPolicyOf, splitSkillId, stripSkillOrigin } from "@mochen/contracts";
+import { IPC_CHANNELS, skillPolicyOf } from "@mochen/contracts";
 import type { BookMeta, ExportableDoc, ExportOptions, FlushQuitReply } from "@mochen/contracts";
 import { readStoryBibleEntries } from "./story-bible-read.js";
 import { buildExportContent } from "@mochen/fs-store/export-service";
-import { parseFrontmatter } from "@mochen/fs-store";
+// 2026-12-12 技能文件：读附属文件 + 导入技能包两条，接线与守卫都在 skill-file-wiring.ts
+// （装配层行数预算；这一份只递来源）。
+import { wireSkillFiles } from "./skill-file-wiring.js";
 import { createAgentService } from "./agent-service.js";
 import { createChapterRecap, createRecapQueue } from "./chapter-recap.js";
 import { defaultPromptFor } from "./prompt-assembly.js";
@@ -57,6 +59,7 @@ import { createProviderSettings } from "./provider-settings.js";
 import { installSettingsBackupIpc } from "./settings-backup-ipc.js";
 import { toProviderFetch } from "./provider-fetch.js";
 import { createModelLister } from "./provider-models.js";
+import { createQuotaReader } from "./provider-quota.js";
 import { resolveTitleBarOverlayColors, resolveTitleBarPreferDark } from "./title-bar.js";
 import { createSkillService, registerSkillIpc } from "./skill-service.js";
 import { seedBuiltinSkills } from "./builtin-skills.js";
@@ -67,13 +70,17 @@ import { createSkillWebpageService, registerSkillWebpageIpc } from "./skill-webp
 import { createSkillAuthorService, registerSkillAuthorIpc } from "./skill-author-service.js";
 import { SKILL_CATALOG } from "./skill-catalog.js";
 import { createPluginService, registerPluginIpc } from "./plugin-service.js";
+import { startDshHost } from "./dsh-host-boot.js";
+import { installDshUiIpc } from "./dsh-ui-view.js";
 import { seedBuiltinPlugins } from "./builtin-plugins.js";
 import { createChangesService, registerChangesIpc } from "./changes-service.js";
 import { registerWebSourceIpc } from "./web-source-link.js";
+import { installZhuqueDetectorIpc } from "./zhuque-detector.js";
 import { migrateLegacyAppData, migrationNotice } from "./app-data-migration.js";
-// 自动更新（2026-10-10）：electron-updater 的真身只在这装配层碰，
-// 判定与文案全在 auto-update.ts（不 import electron，可单测）。
-import { createAutoUpdateService, checkOnBoot, type UpdaterLike } from "./auto-update.js";
+// 自动更新（2026-10-10；2026-12-12 补「下载并安装」）：判定与文案在 auto-update.ts（不 import electron），
+// 两条通道的注册在 update-ipc.ts；这里只把 electron-updater 的真身适配进去。
+import { checkOnBoot, DEFAULT_UPDATE_FEED_URL } from "./auto-update.js";
+import { registerUpdateIpc } from "./update-ipc.js";
 import electronUpdaterPkg from "electron-updater";
 const { autoUpdater } = electronUpdaterPkg;
 import { createTrashService, registerTrashIpc, type TrashSnapshot } from "./doc-trash.js";
@@ -82,6 +89,12 @@ import { createBookArchiveService, registerBookArchiveIpc } from "./book-archive
 import { createImportService, registerImportIpc } from "./import-service.js";
 // 素材库联网搜索（2026-10-24）：出网走 web-search.ts 那条源链，这里只注册通道。
 import { registerMaterialsWebIpc } from "./materials-web-service.js";
+// 上传文件 / 文件夹到素材库（2026-12-13）：选文件框与选目录框在主进程弹，渲染层无参可递。
+import { createMaterialUploadService, registerMaterialUploadIpc } from "./material-upload.js";
+// 壁纸（2026-12-14）：三条无参通道的装配（选图 / 读回 / 移除），判据在 wallpaper-service.ts。
+import { wireWallpaper } from "./wallpaper-wiring.js";
+import { wireOcr } from "./ocr-wiring.js"; // 参考图 OCR（2026-12-15）：无参通道，选图与识别都在主进程
+import { fileDialogFor } from "./file-dialog.js";
 import { nodeWebdavFetch } from "./webdav-client.js";
 import { createWebdavConfigStore, registerWebdavConfigIpc } from "./webdav-config-store.js";
 import { createWebdavService, registerWebdavServiceIpc } from "./webdav-service.js";
@@ -347,56 +360,24 @@ app.whenReady().then(async () => {
   });
   // 模型枚举只在这条线上出网：baseURL 与密钥都从 settings 里取，渲染层递不进任何一个字。
   const modelLister = createModelLister({ settings });
+  // 额度与模型名单同一条出网线：地址与密钥都从 settings 里取，渲染层递不进任何一个字。
+  const quotaReader = createQuotaReader({ settings });
   // 挂入技能的读取走同一条真身（skill-service 的读取守卫），装配层不自己拼路径。
   /** 本书全局停用的技能 id（P0-4）：没开书 / 老书没写策略，一律空集（与升级前行为一致）。 */
   const disabledSkillIds = (): string[] => skillPolicyOf(service.current()?.meta).disabled;
-  /** 递给 `use_skill` 的清单：停用的不出现（推荐排序在渲染层另按同一清单过滤）。 */
-  const listSkillsForTurn = async () => {
-    const disabled = new Set(disabledSkillIds());
-    return (await skillService.list()).filter((ref) => !disabled.has(ref.id));
-  };
-  const readSkillForTurn = async (id: string): Promise<{ title: string; text: string }> => {
-    const parsed = splitSkillId(id);
-    // 拆不出 id ⇒ 不猜来源、不去读盘：抛中文，让装配层把「读不到」如实说出去。
-    if (parsed === null) throw new Error(`认不出这份技能：${id}。`);
-    // 【停用是一道硬闸，不是建议】P0-4：被停用的技能**显式读取也不放行**。
-    // 理由：技能 id 会长期留在会话历史与提示词里，模型完全照着旧 id 调 use_skill；
-    // 若显式读能绕过，停用开关就只会挡住清单，挡不住真正注入上下文的正文——
-    // 用户以为关了，其实没关。要恢复只能回技能库把它启用（那是一份写进 book.json 的显式动作）。
-    if (disabledSkillIds().includes(id)) {
-      throw new Error(
-        `技能「${id}」在这本书里已停用，正文不读、也不带进这一轮上下文。要恢复就到技能库把它启用。`
-      );
-    }
-    const content = await skillService.read(parsed.source, `${parsed.dirName}/SKILL.md`);
-    // 【标题为什么不是目录名】占用条与给模型看的提示词块都用这个 title。
-    // 目录名是给机器认的（chapter-intent），用户读到的是技能自己 frontmatter 里
-    // 那个名字（落笔前先问清楚）——技能库那页显示的正是后者，
-    // 两边不一致就成了「同一份技能，列表里一个名、上下文里另一个名」。
-    // frontmatter 里没写 name 时才退回目录名：宁可显示机器名，也不要空着。
-    // 只认字符串：frontmatter 的值类型是 `string | string[]`，写成列表的 name
-    // 流进标题会变成「a,b」这种怪东西——宁可当它没写。
-    const front = parseFrontmatter(content.content);
-    const raw = front.data.name;
-    const named = typeof raw === "string" ? raw.trim() : "";
-    // 【只递正文，不递 frontmatter】2026-11-12：原先递的是**整份文件**，于是模型
-    // use_skill 读到的第一眼是 `---\nname: 文风检查\ndescription: …\nstage: 正文\n---`——
-    // 五行业务元数据摆在一份方法的开头，读起来像配置不像技能。而这三条信息模型都不需要：
-    // name 就在回执标题里（【技能：文风检查…】），description 在技能清单里，
-    // stage / appliesTo 只用于推荐打分。
-    // 这不是「装配层该做的事」漏到这里：title 那一行已经解析过 frontmatter，
-    // 取 `.body` 只是同一次解析的另一个字段，零成本。
-    // 【2026-11-12 再剥一层出处】市场技能正文末尾统一有一节 `## 出处`（「改编自 …（MIT）」）。
-    // 那是给人和许可证看的，不是方法：读到方法的末尾跟着一段版权声明，模型会把它当正文的一部分学。
-    // 技能详情页照常显示（那条走渲染层的 readSkill，与本函数无关），这里只少递那一遍。
-    const body = stripSkillOrigin(front.body.trim());
-    return {
-      title: named === "" ? parsed.dirName : named,
-      // 只剩 frontmatter、没有正文的技能是坏技能：把原文递出去，让模型看见病在哪，
-      // 别回一段空白让它以为「这技能本来就没内容」。
-      text: body === "" ? content.content : body
-    };
-  };
+  // 技能读取三条（清单 / 正文 / 附属文件）与导入两条通道（2026-12-12）都在 skill-file-wiring.ts：
+  // 装配层只递来源（都迟一步求值——skillService 在本函数后半段才建）。
+  const skillFiles = wireSkillFiles({
+    list: () => skillService.list(),
+    readBody: (source, relPath) => skillService.read(source, relPath),
+    dirOf: (source) => skillService.dirOf(source),
+    disabledIds: disabledSkillIds,
+    handle: (channel, fn) => ipcMain.handle(channel, fn),
+    pick: (options) => dialog.showOpenDialog(win, options),
+    // 打开留档目录（2026-12-12）：真正的「打开一个目录」只有 Electron 的 shell 给得出，
+    // 而它必须在装配层递进来（那份接线模块被用例直接 import，不能顶层引 electron）。
+    openPath: (target) => shell.openPath(target)
+  });
   // 插件运行时（2026-10-07 批次 5-㉘）：扫 `<appData>/plugins/`，把按 DeepSeek Harness
   // 官方文档写的插件挂进来，它们注册的工具**叠加**到智能体工具表后面。
   // 只读全局目录，绝不往书目录里塞东西（与技能市场同一条铁律）。
@@ -426,15 +407,18 @@ app.whenReady().then(async () => {
     }
   });
   registerPluginIpc((channel, fn) => ipcMain.handle(channel, fn), plugins);
+  // DSH 内核（2026-12-13）：真 cordis + dsh-llm，把外部插件通道摊成本机 OpenAI 网关。
+  // 不等它：起不来只是一档功能不可用（装配与理由见 dsh-host-boot.ts）。
+  const dshHost = startDshHost((channel, fn) => ipcMain.handle(channel, fn));
   // 同一个出网实现供两处用：对话轮与章末摘要是同一条上游、同一套头形态。
-  const providerFetch = toProviderFetch((input) =>
-    fetch(input.url, {
+  const providerFetch = toProviderFetch(async (input) => {
+    return fetch(input.url, {
       method: "POST",
       headers: input.headers,
       body: input.body,
       signal: input.signal
-    })
-  );
+    });
+  });
   // 章末摘要（阶段 C3）：写盘成功后排队，纯旁路。包装层只加这一件事，BookService 其余原样透传；
   // 挂在这里而不是 agent-service 里，是因为「写盘成功」这件事的真身就是 book.writeDoc 的返回。
   const recapQueue = createRecapQueue({
@@ -457,9 +441,12 @@ app.whenReady().then(async () => {
     newId: () => randomUUID(),
     isoNow: () => new Date().toISOString(),
     promptFor: defaultPromptFor,
-    readSkill: readSkillForTurn,
-    // 技能自选（use_skill，2026-10-23）：清单走只读的 skillService.list()，停用的先滤掉（P0-4）。
-    listSkills: listSkillsForTurn,
+    // 技能自选（use_skill，2026-10-23）：清单与正文都走只读的 skillService，停用的先滤掉（P0-4）；
+    // 附属文件（2026-12-12）同一条边界——四枚都来自上面那一次接线。
+    listSkills: skillFiles.listSkills,
+    readSkill: skillFiles.readSkill,
+    listSkillFiles: skillFiles.listSkillFiles,
+    readSkillFile: skillFiles.readSkillFile,
     skillDisabled: (id: string) => disabledSkillIds().includes(id),
     plugins
   });
@@ -472,7 +459,12 @@ app.whenReady().then(async () => {
     currentBookRoot: () => service.current()?.root ?? null,
     turnRunning: () => agent.hasRunningTurn()
   });
-  registerProviderIpc((channel, fn) => ipcMain.handle(channel, fn), settings, modelLister);
+  registerProviderIpc(
+    (channel, fn) => ipcMain.handle(channel, fn),
+    settings,
+    modelLister,
+    quotaReader
+  );
   // 技能库只读：全局那份跟着 activeDir 走；书内那份跟着当前书走。
   // 注意（F-4 的已知边界）：§12 只搬那三个已知**文件**，全局 `skills/` 目录不在其中——
   // 用户自己放进去的技能会留在旧目录里（旧目录只改名不删除，所以没丢），需要时自取。
@@ -510,6 +502,8 @@ app.whenReady().then(async () => {
   // 网上装的、自写的都不在清单里——不给这条通道就是「装得进来、删不掉」。
   const skillAuthor = createSkillAuthorService({ dirOf: skillService.dirOf });
   registerSkillAuthorIpc((channel, fn) => ipcMain.handle(channel, fn), skillAuthor);
+  // 导入技能包（2026-12-12）：通道已随 skillFiles 一并接上（两条入口都由主进程弹框，
+  // 渲染层递不进路径）；落点借只读那套的 `dirOf("global")`，四条闸在导入服务文件头。
   // 改稿历史：列、读一条、把一篇文稿回滚到某条备份。回滚要落盘，所以它跟着**当前书**走——
   // 换书之后句柄就失效了，fs-store 那边的 realpath 守卫会直接拒掉越界的那条。
   const changesService = createChangesService({
@@ -591,34 +585,52 @@ app.whenReady().then(async () => {
     }
   });
   registerImportIpc((channel, fn) => ipcMain.handle(channel, fn), importService);
+  // 上传到素材库（2026-12-13）：文件多选 / 文件夹递归都由主进程弹框，落盘仍走 createDocFile
+  // 的既有守卫（安全路径 / 已存在拒绝 / 原子写）——与导入那两条是同一扇门。
+  const materialUploadService = createMaterialUploadService({
+    book: () => {
+      const current = service.current();
+      return current === null
+        ? null
+        : { root: current.root, docRelPaths: current.docs.map((d) => d.relPath) };
+    },
+    // 弹框适配与壁纸那条共用一份（file-dialog.ts）：同一件事不抄两遍。
+    dialog: fileDialogFor(win)
+  });
+  registerMaterialUploadIpc((channel, fn) => ipcMain.handle(channel, fn), materialUploadService);
+  // 壁纸（2026-12-14）：落点 `<应用数据目录>/wallpaper/`——不在书里，所以与开哪本书无关。
+  wireWallpaper(win, activeDir);
+  wireOcr(win); // 参考图 OCR（2026-12-15）
   // 素材库联网搜索（2026-10-24）：面板里直接搜、直接把结果加成素材卡，不绕对话。
   registerMaterialsWebIpc((channel, fn) => ipcMain.handle(channel, fn));
-  // 检查更新（2026-10-10）：更新源 = 环境变量 MOCHEN_UPDATE_URL（放 latest.yml 的目录）。
-  // electron-updater 真身在这里适配成 UpdaterLike；检查只「说」不下载（autoDownload 关）。
-  const updateFeedUrl = process.env.MOCHEN_UPDATE_URL ?? null;
-  const updaterLike: UpdaterLike = {
-    setFeedURL: (options) => autoUpdater.setFeedURL(options),
-    checkForUpdates: async () => {
-      const result = await autoUpdater.checkForUpdates();
-      return result === null ? null : { updateInfo: { version: result.updateInfo?.version } };
+  // 自动更新（2026-10-10；2026-12-12 补「下载并安装」）：判定、文案与下载顺序在 auto-update.ts，
+  // 两条通道的注册在 update-ipc.ts；这里只做两件碰 Electron 的事——把 autoUpdater 适配成
+  // UpdaterLike、以及回答「下载完之后谁去退出」。
+  const updateFeedUrl = process.env.MOCHEN_UPDATE_URL ?? DEFAULT_UPDATE_FEED_URL;
+  const updateService = registerUpdateIpc({
+    handle: (channel, fn) => ipcMain.handle(channel, fn),
+    updater: {
+      setFeedURL: (options) => autoUpdater.setFeedURL(options),
+      checkForUpdates: async () => {
+        const result = await autoUpdater.checkForUpdates();
+        return result === null ? null : { updateInfo: { version: result.updateInfo?.version } };
+      },
+      downloadUpdate: () => autoUpdater.downloadUpdate(),
+      get currentVersion() {
+        return { version: autoUpdater.currentVersion.version };
+      }
     },
-    get currentVersion() {
-      return { version: autoUpdater.currentVersion.version };
-    }
-  };
-  const updateService = createAutoUpdateService({
-    updater: updaterLike,
     isPackaged: app.isPackaged,
     feedUrl: updateFeedUrl,
-    autoDownload: false,
-    log: appendCrashLine
+    log: appendCrashLine,
+    // 延 800ms：让 updateInstall 的回话先落到渲染层（画面要显示「正在退出安装」）再走。
+    requestQuit: () => setTimeout(() => app.quit(), 800)
   });
-  ipcMain.handle(
-    IPC_CHANNELS.updateCheck,
-    trustedHandler(IPC_CHANNELS.updateCheck, () => updateService.check())
-  );
   // 搜索来源的点开（批次 5-⑨）：本仓唯一递 URL 的一条，靠 http/https 白名单放行。
   registerWebSourceIpc((channel, fn) => ipcMain.handle(channel, fn), shell);
+  // 朱雀 AI 文本检测（2026-12-13）：地址写死在 zhuque-detector，渲染层只递「打开」。
+  installZhuqueDetectorIpc((channel, fn) => ipcMain.handle(channel, fn), win);
+  installDshUiIpc((channel, fn) => ipcMain.handle(channel, fn), win, dshHost);
   // 外观读写仍走 appearance-store 同一份真身；保存成功后顺手刷新窗控叠加区配色。
   registerAppearanceIpc((channel, fn) => ipcMain.handle(channel, fn), {
     read: () => appearanceStore.read(),
@@ -695,7 +707,10 @@ app.whenReady().then(async () => {
       }
     })
   );
-  win.on("closed", () => agent.dispose());
+  win.on("closed", () => {
+    agent.dispose();
+    void dshHost?.stop();
+  });
 
   /**
    * 退出前的落盘握手（2026-10-09 全仓扫描 P0-6）：拦一次，请渲染层把每格没落盘的字写回盘，
@@ -767,9 +782,9 @@ app.whenReady().then(async () => {
     });
   });
 
-  // 启动自动检查（2026-10-10）：配了更新源才查；查到新版本弹系统通知，其余只落日志。
+  // 启动自动检查（2026-10-10）：装了包才查；查到新版本弹系统通知指路「设置 → 关于」，其余只落日志。
   // 放在窗口加载之后：检查失败不该让首屏多等一毫秒。
-  if (updateFeedUrl !== null) {
+  if (updateFeedUrl.trim() !== "") {
     void checkOnBoot(updateService, {
       notify: (title, body) => {
         if (Notification.isSupported()) new Notification({ title, body }).show();

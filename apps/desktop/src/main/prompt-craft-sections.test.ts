@@ -123,16 +123,18 @@ describe("写正文七段 · 同一件事只说一处", () => {
     expect(HUMAN_CRAFT_INSTRUCTION).not.toContain("多写两拍");
     // 2026-12-04 ①：用笔处置搬到 revise 档，write 档里这句引用会指不到，改自足说法。
     expect(HUMAN_CRAFT_INSTRUCTION).not.toContain("「用笔处置」第 1 条");
-    expect(HUMAN_CRAFT_INSTRUCTION).toContain("该详该略自己拿捏");
+    // 2026-12-05：压缩「该详该略自己拿捏」这半句后，自足口径留在「该省的直接跳」里。
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("该省的直接跳");
     expect(DETAIL_AND_BEAT_INSTRUCTION).toContain("多写两拍");
   });
 
-  it("结构级去味的条数从十条落到九条（⑧⑨ 并条）", () => {
-    // 九条编号一个不多一个不少：并条时最容易漏改的是末条编号（⑩ 留在原地，前面却只剩 ⑧）。
+  it("结构级去味十条编号一个不多一个不少（⑧⑨ 并条后补回 ⑩ 后置神态）", () => {
+    // 并条/补条时最容易漏改的是末条编号（⑩ 留在原地，前面却只剩 ⑧）。
     const marks = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"];
     const used = marks.filter((m) => DE_AI_FLAVOR_STRUCTURE_INSTRUCTION.includes(m));
-    expect(used).toEqual(marks.slice(0, 9));
-    expect(DE_AI_FLAVOR_STRUCTURE_INSTRUCTION).not.toContain("⑩");
+    expect(used).toEqual(marks);
+    // ⑩ 是 2026-12-11 补的后置神态，与扫描端 `AI_FLAVOR_POSTURE_LABEL` 同一批、写明上限「一章最多一处」。
+    expect(DE_AI_FLAVOR_STRUCTURE_INSTRUCTION).toContain("一章最多一处");
   });
 
   it("「视角」只在叙事手法一段里说，且落在第 6 条", () => {
@@ -204,6 +206,161 @@ describe("写正文七段 · 2026-12-05 补的三块落点", () => {
     expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("5. 对话得带人物的处境与关系");
     expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("想从对方那里得到什么");
     expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("同一句话换个人说");
+  });
+
+  it("对话补一条：别让人物互相解释两个人都知道的事", () => {
+    // 2026-12-05：设定/前情靠人物对白集中交代（As you know, Bob），是比句式更常见的假。
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("6. 别让人物互相解释两个人都知道的事");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("争执、隐瞒或说漏嘴");
+  });
+
+  it("段落不许连续空转，但单场只加气味仍被允许", () => {
+    // 2026-12-05：场次有事发生管的是「一场」，这一段补「连续几段都没事」——
+    // 「一场只加气味」的许可只留这一处（文风段原先也有一份，同日删掉，见下一组）。
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("连续两三段只有氛围或心理");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("没有新动作或新信息");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("一场过场可以只加气味");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("段段如此，读者会跳");
+  });
+
+  it("群像同场与伏笔两头（2026-12-11 补的两条真空白）", () => {
+    // 群像：三人以上同场时模型爱让人轮流发言、每人一句完整台词，像开会议纪要——
+    // 这一段此前一整个场景调度都没提，只在「对话写法」里管单人。
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("8. 三人以上同场");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("只让一个人推进");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("各说一句完整台词");
+    // 换人推进（2026-12-11）：群戏里同一个人从头推到尾，其余人只是背景板；
+    // 「一段只一个人推进」管的是同一拍的镜头，这一句管整场——推进的人隔几拍换一个。
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("隔几拍换个人接手");
+    // 伏笔：细节功能表里原有「呼应前文」，但只管回收不管埋——
+    // 埋时点破（「这块玉以后会救他」）与回收时解释（「原来那是……」）都是把读者当外人。
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("伏笔埋的时候别点破");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("原来那是");
+  });
+
+  it("出场不念档案、动作带方位（2026-12-11）", () => {
+    // 出场：模型爱在人物第一次露面时报年龄、身世、性格标签，像简历朗读；先给动作与物件，
+    // 档案留给后文一点点露。
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("人物第一次出场，别念档案");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("年龄、身世、性格标签后面一点点露");
+    // 动作：拆了节拍却不给方位，读者只知道「有事发生」，不知道谁在哪边、朝哪、隔多远——
+    // 打斗与追逐最先塌的就是这一层，此前第 2 条只讲先后与拍数。
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("动作带方位");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("谁在哪边、朝哪、隔多远");
+    // 距离：模型写打斗爱让两人贴在一处原地互抡，远、近、贴身三个距离档一成不变，
+    // 读者感觉不到「谁在逼近、谁退了」。距离变化本身就是动作戏的节拍。
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("打斗让距离变");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("远、近、贴身");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("别原地混战");
+    // 两侧交替：两人对打时模型只写主角这一侧，对手只挨打、只当沙包，出手没有来回；
+    // 距离虽在变，镜头却一直对着一个人。
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("两边交替出手");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("别只写一方出招");
+    // 受击反应与代价：模型爱让人挨完照旧——不踉跄、不喘、伤一会儿自动好，
+    // 下一段又生龙活虎。反应是当下的，代价是往后的，两头都得写。
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("挨打要写反应与代价");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("谁挨了、伤在哪、下一拍怎么变");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("伤留到后文");
+    // 判断与失误：模型写的两方都像开了上帝视角——对手刚抬手就被看穿、脚下永远站稳、
+    // 出手永远不多不少。真人交手是猜的、会滑、会收不住。
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("打斗里人会误判");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("看错对手出招");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("脚下打滑");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("出手过了头");
+    // 对手也会算：此前对手只当沙包——不试探、不判断、打不过也硬撑到被打倒。
+    // 让他占不到便宜就退，主角的胜利才有分量。
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("对手也会算");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("打不过就退");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("不硬拼");
+  });
+
+  it("怕坏的东西、旁人不问、章尾回环（2026-12-11 二批）", () => {
+    // 怕坏的东西：「人物在乎什么」此前只有「选择要留下代价」这半句，代价写了、在乎没写。
+    // 让他先护一件怕坏的物件，护不住才算代价——比写「他很在意」实在。
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("给人物一件怕坏的东西");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("先护它");
+    // 比喻也要有来路：模型爱写「像被抽走了骨架」这类通用比喻，谁的比喻都一样。
+    // 比喻取人物见过的东西（船工拿潮水比，农人拿墒情比），人和喻一起立住。
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("比喻也从人物见过的东西里取");
+    // 旁人不问：第 9 条管当事人不答，这一条管旁观者看见痕迹也不追问；
+    // 借旁人之口解释（「您这伤是方才那伙人打的吧」）是最常见的假。
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("旁人看见痕迹可以不问");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("添炭就是回话");
+    // 章尾回环：原来只说这一拍落在已建立的东西上，没说可以回到开头那个声音/物件。
+    expect(DETAIL_AND_BEAT_INSTRUCTION).toContain("回到开头那个声音或物件");
+  });
+
+  it("声音分层：先给底噪，不拿「静得可怕」概括安静（2026-12-11）", () => {
+    // 细腻度第 1 条管看/闻/摸/疼，声音一处没提；模型写安静只剩「静得可怕」这类概括。
+    // 先给一层底噪（雨、风、远处的车），要紧的声音从里面冒出来——安静就写清哪种声音没了。
+    expect(QUALITY_INSTRUCTION).toContain("6. 声音分层");
+    expect(QUALITY_INSTRUCTION).toContain("先给底噪");
+    expect(QUALITY_INSTRUCTION).toContain("静得可怕");
+  });
+
+  it("人性化规则保留有限信息、选择代价和细节功能", () => {
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("只能根据当下看见、听见、记得的东西判断");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain("人物的选择要留下代价");
+    expect(HUMAN_CRAFT_INSTRUCTION).toContain(
+      "细节至少要暴露人物、提供信息、制造阻碍、呼应前文中的一种"
+    );
+  });
+
+  it("对白规则要求台词产生后果", () => {
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("对话要有可追踪的后果");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("完全不改变任何东西的对白");
+  });
+
+  it("沉默也是台词（2026-12-11）", () => {
+    // 此前对白段只写了改口、闲话与后果，没写「不回答」：模型遇到要害问题一律给定满的回答，
+    // 问什么答什么，像审讯笔录。真人可以不接话、岔开、去做别的事，也可以让沉默替自己说。
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("沉默也是台词");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("没接话、岔开、倒水都行");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("别让谁替他说完");
+  });
+});
+
+/**
+ * 2026-12-05（第七条）：对话补「别用叙述腔」——扫描端 `dialogue-voice.ts` 已把这一层量成两枚读数，
+ * 生成端一条都没有，两端对不齐。补一条要字：七段合计正好卡在 3800，所以先删三处「同一件事说了两遍」
+ * 的旧句。这一组钉两头：新条在、删掉的确实只留一处。
+ */
+describe("写正文七段 · 2026-12-05 对白补「别用叙述腔」并删三处冗余", () => {
+  it("对话第 7 条在，且与扫描端两枚读数同口径", () => {
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("7. 人物开口别用叙述腔");
+    // 句长差那一枚：人写的对白比叙述短、常常不完整。
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("对白的句子比叙述短");
+    // 书面连接词那一枚：叙述用的连接词别进人物嘴里。
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("这类书面连接词是叙述用的");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("别进人物嘴里");
+  });
+
+  it("书面连接词只在对话这一条里点名，别处不许再开一份清单", () => {
+    const others = Object.entries(SECTIONS)
+      .filter(([name]) => name !== "对话写法要求")
+      .map(([, text]) => text);
+    for (const text of others) expect(text).not.toContain("书面连接词");
+  });
+
+  it("认知转述怎么演只留在叙事手法，文风段只留禁令", () => {
+    // 文风段原先带着「（心理活动用动作、对话和细节演出来，别直接汇报）」，
+    // 与叙事手法第 1 条「心理靠演不靠说」是同一件事的两份措辞。
+    expect(AI_FLAVOR_INSTRUCTION).toContain("这类认知转述开头");
+    expect(AI_FLAVOR_INSTRUCTION).not.toContain("心理活动用动作");
+    expect(NARRATIVE_CRAFT_INSTRUCTION).toContain("1. 心理靠演不靠说");
+  });
+
+  it("「只加气味的过场」与空泛天气反例各只留一处", () => {
+    // 许可只留人性化创作第 2 条尾句（带「段段如此，读者会跳」那处）。
+    expect(AI_FLAVOR_INSTRUCTION).not.toContain("一场只加气味的过场");
+    // 空泛天气起手只留叙事手法第 7 条；结构级去味 ⑦ 只管「天气、环境也可起手」这个许可。
+    expect(DE_AI_FLAVOR_STRUCTURE_INSTRUCTION).toContain("天气、环境也可起手");
+    expect(DE_AI_FLAVOR_STRUCTURE_INSTRUCTION).not.toContain("雾下了三天");
+  });
+
+  it("对话标签的例句只留动作切的那一半", () => {
+    expect(HUMAN_DIALOGUE_INSTRUCTION).toContain("她把茶杯推过去");
+    expect(HUMAN_DIALOGUE_INSTRUCTION).not.toContain("她说道");
   });
 });
 

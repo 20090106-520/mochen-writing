@@ -5,6 +5,7 @@ import {
   WORK_MODE_LABELS,
   analyzeAiFlavor,
   bookProjectBrief,
+  chapterTaskBrief,
   dialogueBalance,
   dialogueVerdict,
   narrationPersonOf,
@@ -15,7 +16,8 @@ import {
   type AgentProfile,
   type BookProject,
   type DialogueBalance,
-  type DocRef
+  type DocRef,
+  type StyleSample
 } from "@mochen/contracts";
 import type { AssembledContext } from "@mochen/agent-runtime";
 // 对话回复口径（2026-11-10 拆到 prompt-dialogue.ts，理由见那边的文件头——
@@ -44,12 +46,17 @@ import { dialogueParagraphSentence } from "./prompt-dialogue-paragraph.js";
 import { dialogueRepeatSentence } from "./prompt-dialogue-repeat.js";
 // 本章腔调偏离（2026-11-17 拆到 prompt-chapter-drift.ts，理由见那边）。
 import { chapterDriftSentence } from "./prompt-chapter-drift.js";
+// 反跨章自我复读（2026-12-05 拆到 prompt-self-repeat.ts）：统计近几章的高频四到六字短语。
+import { selfRepeatSentence } from "./prompt-self-repeat.js";
+// 写后精修三处落点（2026-12-05 拆到 prompt-polish.ts）：审稿档只动开头第一句、最长一段、章末一拍。
+import { polishSpotSection } from "./prompt-polish.js";
 // 本书正面样本族（2026-12-04 拆到 prompt-samples.ts，理由见那边文件头）：
 // 装配层只留 re-export，老调用方仍从 prompt-assembly 引 BOOK_SAMPLE_CHARS / 两句级样本。
 import {
   BOOK_SAMPLE_CHARS,
   BOOK_SAMPLE_MIN_SENTENCES,
   SAMPLE_ONLY_MARKS,
+  authoredSampleSection,
   bookSampleSections,
   dialogueSampleSentence,
   finishedChaptersText,
@@ -127,6 +134,17 @@ export interface PromptContext {
    * 提示词与升级前逐字一致。文案由 contracts 的 `bookProjectBrief` 一处生成。
    */
   project?: BookProject | undefined;
+  /**
+   * 作者范文库（2026-12-05）：作者亲手挑的好段落，按对话 / 叙述两档注入。
+   * 只给写正文与改稿的档案（craftTier !== "none"）；世界观 / 总编 / 角色档案不摆范文。
+   * 可选：老夹具与空库都不传，提示词与升级前逐字一致。
+   */
+  styleSamples?: readonly StyleSample[] | undefined;
+  /**
+   * 大纲兜底（2026-12-05）：本轮上下文没有 outline 条目时，由 agent-service 从盘上补读的
+   * 卷纲 / 大纲正文。上下文已带大纲时为空数组，不会出现两份候选。
+   */
+  outlineTexts?: readonly string[] | undefined;
 }
 
 /**
@@ -555,10 +573,15 @@ export function defaultPromptFor(context: PromptContext): string {
     context.context,
     finishedText
   );
+  // 作者范文库（2026-12-05）：只给写正文/改稿的档案，不污染世界观、总编、角色档案。
+  const authoredSamples =
+    context.profile.craftTier === "none" ? "" : authoredSampleSection(context.styleSamples ?? []);
   // 对白段落形态（2026-11-16）：台词单独成段还是带动作节拍——照这本书自己的排法写。
   const dialogueParagraph = dialogueParagraphSentence(finishedText);
   // 对白复读（2026-11-16）：同一句台词被反复当反应——点出来，有意的保持间隔、无意的换一句。
   const dialogueRepeat = dialogueRepeatSentence(finishedText);
+  // 反跨章自我复读（2026-12-05）：近几章反复用的四到六字说法——不是禁词，只提醒换一个。
+  const selfRepeat = selfRepeatSentence(context.context);
   // 句首趋同自查（九段，2026-10-21）：这本书句子开头用滥了哪几个——补 openingsSentence 只数章首、
   // bookFlavorSentence 只数词的那一层（节律层）。没有重复项就不加。
   const openingRepeat = sentenceOpeningSentence(context.context, finishedText);
@@ -570,6 +593,20 @@ export function defaultPromptFor(context: PromptContext): string {
   const bookScale = bookScaleSentence(context.bookCounts);
   // 开书立项（W-07）：把「写给谁、发在哪、什么不能写」摆在最前面，替代开书后一轮轮口头交代。
   const projectBrief = bookProjectBrief(context.project);
+  // 章级任务单（2026-12-05）：只给写正文/改稿的档案；匹配不上当前章就不加，绝不拿错章的纲。
+  // 上下文里的 outline 优先；没有时用 agent-service 从盘上补读的兜底（context.outlineTexts）。
+  const outlineTexts = [
+    ...context.context.items.filter((item) => item.kind === "outline").map((item) => item.text),
+    ...(context.outlineTexts ?? [])
+  ];
+  const chapterBrief =
+    context.profile.craftTier === "none"
+      ? ""
+      : chapterTaskBrief(outlineTexts, context.chapter?.title ?? null);
+  // 写后精修（2026-12-05）：审稿档拿到整章后只动三处，走既有 propose_patch 等用户批。
+  // 只给 revise 档；当前章太短或只有一段时 polishSpotSection 自己返回空串，不注入空段。
+  const polishSpots =
+    context.profile.craftTier === "revise" ? polishSpotSection(activeDraftText) : "";
   return [
     "你是墨宸 AI 的写作智能体，在用户本地的一本书上工作，能直接操控这本书的资料库。",
     // 档案先说：人设与写入范围上限都出自它（spec §5.1）。
@@ -580,6 +617,8 @@ export function defaultPromptFor(context: PromptContext): string {
     ...(bookScale === "" ? [] : [bookScale]),
     // 立项紧跟规模：先知道这本书写到哪，再知道它写给谁、什么不能写。
     ...(projectBrief === "" ? [] : [projectBrief]),
+    // 章级任务单紧跟立项：具体到这一章要发生什么，比通用规矩更能压住模板感。
+    ...(chapterBrief === "" ? [] : [chapterBrief]),
     `权限档：${context.permissionLabel}。提案只有在用户批准后才写入磁盘。`,
     // 工作模式：只在「先计划」时多这一段。动手模式不摆它——摆一句「你可以直接写」
     // 反而像在鼓励它动手，而那本来就是默认行为，不需要叮嘱。
@@ -596,6 +635,8 @@ export function defaultPromptFor(context: PromptContext): string {
     // 世界 / 总编 / 角色一段不给。分档真身在 prompt-craft.ts 的 craftSectionsFor，
     // 这里只按档案的 craftTier 接进来——不加 `profile.id === "..."` 这类判断。
     ...craftSectionsFor(context.profile.craftTier),
+    // 写后精修（2026-12-05）：紧跟在改稿七段之后，把这一轮要动的三处原样摆出来。
+    ...(polishSpots === "" ? [] : [polishSpots]),
     // 本书套话回流（三段）：这一轮上下文里已用滥的写法点名避开。没命中就不加这段。
     ...(bookFlavor === "" ? [] : [bookFlavor]),
     // 各章开头防套路（四段）：已有起手式点名摆出，新内容换进法。少于两章不加。
@@ -613,6 +654,8 @@ export function defaultPromptFor(context: PromptContext): string {
     // 样本推过 700 字展示额度。两段函数保留导出只是兼容老调用方，不进这一轮提示词。
     ...(paragraphSample === "" ? [] : [paragraphSample]),
     ...(dialogueWindow === "" ? [] : [dialogueWindow]),
+    // 作者亲手挑的范文（2026-12-05）：与自动样本并列，但优先级更高——作者认过的才算标杆。
+    ...(authoredSamples === "" ? [] : [authoredSamples]),
     // 叙述人称（2026-11-15）：这本书引号外用的是第几人称，新内容别悄悄换。样本不足不加。
     ...(narrationPerson === "" ? [] : [narrationPerson]),
     // 本章腔调偏离（2026-11-17）：这一章写到这儿已经偏了哪几条——紧跟在本书常态之后。
@@ -621,6 +664,8 @@ export function defaultPromptFor(context: PromptContext): string {
     ...(dialogueParagraph === "" ? [] : [dialogueParagraph]),
     // 对白复读（2026-11-16）：把书里已经反复出现的台词原话摆出来——别再当万能反应。
     ...(dialogueRepeat === "" ? [] : [dialogueRepeat]),
+    // 反跨章自我复读（2026-12-05）：近几章的高频说法摆在对白复读旁边，同一层「别再自我复制」。
+    ...(selfRepeat === "" ? [] : [selfRepeat]),
     // 句首趋同自查（九段，2026-10-21）：点这本书用滥的句子开头，叮嘱换起法。没有重复项不加。
     ...(openingRepeat === "" ? [] : [openingRepeat]),
     // 感官通道读数（十段，2026-10-21）：五枚密度全列，叮嘱「别只给画面、一处就够」。空正文不加。

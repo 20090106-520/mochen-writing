@@ -86,7 +86,15 @@ function writeBook(name: string, files: Record<string, string>) {
 
 describe("内置插件种到盘上", () => {
   it("第一次启动把内置插件都种下去", () => {
-    expect(seedBuiltinPlugins(pluginsDir).sort()).toEqual(["outline", "rhythm", "roster"]);
+    expect(seedBuiltinPlugins(pluginsDir).sort()).toEqual([
+      "chapterend",
+      "outline",
+      "pov",
+      "rhythm",
+      "roster",
+      "timeline"
+    ]);
+
     for (const plugin of BUILTIN_PLUGINS) {
       expect(readFileSync(join(pluginsDir, plugin.dir, "client.js"), "utf8")).toBe(plugin.source);
     }
@@ -188,7 +196,14 @@ describe("内置插件走同一条装盘路径", () => {
         .extraSpecs()
         .map((s) => s.name)
         .sort()
-    ).toEqual(["book_cast", "book_outline", "rhythm_check"]);
+    ).toEqual([
+      "book_cast",
+      "book_endings",
+      "book_outline",
+      "book_pov",
+      "book_timeline",
+      "rhythm_check"
+    ]);
   });
 });
 
@@ -433,6 +448,186 @@ describe("出场表（book_cast）", () => {
   });
 
   it("没开书 ⇒ 如实说列不了", async () => {
+    const out = await callOn(null);
+    expect(out.text).toContain("还没打开作品");
+  });
+});
+
+/**
+ * 时间线体检（book_timeline）· 2026-12-12。
+ *
+ * 补的是「这一章是故事的第几天」——书稿体检里没有这一栏，而模型只看得到当前这一章。
+ * 断言用**算得清的天数**去对：第 03 章「三天后」之后必须正好是第 4 天，
+ * 第 04 章「三天前」要把它拽回第 1 天。照着输出改断言等于没有断言（见 rhythm 那组）。
+ */
+describe("时间线体检（book_timeline）", () => {
+  function timeBook() {
+    return writeBook("潮生", {
+      "chapters/01.md": "次日清晨，他出门了。",
+      "chapters/02.md": "当晚，灯灭了。",
+      "chapters/03.md": "三天后，他回来了。",
+      "chapters/04.md": "他想起三天前的事。",
+      "chapters/05.md": "天亮了。"
+    });
+  }
+
+  async function callOn(book: unknown) {
+    seedBuiltinPlugins(pluginsDir);
+    const service = createPluginService({ pluginsDir, book: () => book as never });
+    await service.mountAll();
+    return await service.call("book_timeline", {});
+  }
+
+  it("按章累加：次日 +1、当晚 +0、三天后 +3 —— 第 03 章落在故事第 4 天", async () => {
+    const out = await callOn(timeBook());
+    expect(out.ok).toBe(true);
+    expect(out.text).toContain("chapters/01.md：+1 天 → 故事第 1 天");
+    expect(out.text).toContain("chapters/02.md：+0 天 → 故事第 1 天");
+    expect(out.text).toContain("chapters/03.md：+3 天 → 故事第 4 天");
+  });
+
+  it("「三天前」是减号：时间往回退要点名，而不是默默算成推进", async () => {
+    const out = await callOn(timeBook());
+    expect(out.text).toContain("chapters/04.md：-3 天 → 故事第 1 天");
+    expect(out.text).toContain("时间往回退");
+    expect(out.text).toContain("chapters/04.md（往回退 3 天）");
+  });
+
+  it("整章没有时间词要说出来，且交代它沿用第几天（跳过却不说 = 假装全书都有时间词）", async () => {
+    const out = await callOn(timeBook());
+    expect(out.text).toContain("整章没有时间词：chapters/05.md");
+    expect(out.text).toContain("沿用上一章的第 1 天");
+    expect(out.text).toContain("累计到最后一章：故事第 1 天。");
+  });
+
+  it("一个时间词都扫不到 ⇒ 说清这本书可能用绝对日期，而不是报一串 0", async () => {
+    const out = await callOn(writeBook("潮生", { "chapters/01.md": "潮汛压过来。" }));
+    expect(out.text).toContain("没有扫到相对时间词");
+    expect(out.text).toContain("绝对日期");
+    expect(out.text).not.toContain("故事第 0 天");
+  });
+
+  it("没开书 ⇒ 如实说排不了", async () => {
+    const out = await callOn(null);
+    expect(out.text).toContain("还没打开作品");
+  });
+});
+
+/**
+ * 章尾体检（book_endings）· 2026-12-12。
+ *
+ * 四章四种收法，断言的是「分类真的按段末那个符号走」：
+ * 句号=平收、引号=对白、问号=问句、省略号=省略。
+ */
+describe("章尾体检（book_endings）", () => {
+  function endingBook() {
+    return writeBook("潮生", {
+      "chapters/01.md": "潮汛压过来。\n\n他退了半步。",
+      "chapters/02.md": "他站住了。\n\n“你来了。”",
+      "chapters/03.md": "他回过头。\n\n他走了吗？",
+      "chapters/04.md": "灯晃了一下。\n\n灯灭了……"
+    });
+  }
+
+  async function callOn(book: unknown) {
+    seedBuiltinPlugins(pluginsDir);
+    const service = createPluginService({ pluginsDir, book: () => book as never });
+    await service.mountAll();
+    return await service.call("book_endings", {});
+  }
+
+  it("摘的是每一章的**最后一句**，不是最后一段的全部", async () => {
+    const out = await callOn(endingBook());
+    expect(out.ok).toBe(true);
+    expect(out.text).toContain("chapters/01.md · 平收：「他退了半步。」");
+    // 反向：同一章的前一句不该被当成章尾。
+    expect(out.text).not.toContain("潮汛压过来。");
+  });
+
+  it("四种收法各归各的档：平收 / 对白 / 问句 / 省略", async () => {
+    const out = await callOn(endingBook());
+    expect(out.text).toContain("chapters/02.md · 对白：「“你来了。”");
+    expect(out.text).toContain("chapters/03.md · 问句：「他走了吗？」");
+    expect(out.text).toContain("chapters/04.md · 省略：「灯灭了……」");
+    expect(out.text).toContain("平收 1 章、对白 1 章、问句 1 章、省略 1 章");
+  });
+
+  it("「可能是平收」只列平收那几章：把对白收尾也列进去，这一栏就没用了", async () => {
+    const out = await callOn(endingBook());
+    const line = out.text.split("\n").find((one) => one.includes("可能是平收")) ?? "";
+    expect(line).toContain("chapters/01.md");
+    expect(line, "对白收尾的章被列进了平收").not.toContain("chapters/02.md");
+    expect(line).not.toContain("chapters/03.md");
+  });
+
+  it("空章单独一档，不冒充「平收」", async () => {
+    const out = await callOn(writeBook("潮生", { "chapters/01.md": "   \n\n  " }));
+    expect(out.text).toContain("空章");
+    expect(out.text).not.toContain("可能是平收");
+  });
+
+  it("没开书 ⇒ 如实说看不了", async () => {
+    const out = await callOn(null);
+    expect(out.text).toContain("还没打开作品");
+  });
+});
+
+/**
+ * 人称体检（book_pov）· 2026-12-12。
+ *
+ * 一本人称本来就在两种之间来回的书不该被点名（多视角、书信体是正常写法），
+ * 所以夹具刻意做成「五章第三人称 + 一章第一人称」这种主调明确的书。
+ */
+describe("人称体检（book_pov）", () => {
+  /** 五章第三人称（每章 他 2 次、她 1 次），第六章整章第一人称（我 5 次、他 1 次）。 */
+  function povBook() {
+    const third = "他把灯挪近些。她站在门口没动。他们谁也没说话。";
+    const files: Record<string, string> = {};
+    for (let i = 1; i <= 5; i += 1) files[`chapters/0${i}.md`] = third;
+    files["chapters/06.md"] = "我们走进去。我看着他。我也没说话。我想了想。我知道他在等。";
+    return writeBook("潮生", files);
+  }
+
+  async function callOn(book: unknown) {
+    seedBuiltinPlugins(pluginsDir);
+    const service = createPluginService({ pluginsDir, book: () => book as never });
+    await service.mountAll();
+    return await service.call("book_pov", {});
+  }
+
+  it("全书主调是第三人称，忽然整章第一人称的那一章被点出来", async () => {
+    const out = await callOn(povBook());
+    expect(out.ok).toBe(true);
+    expect(out.text).toContain("第三人称为主");
+    expect(out.text).toContain("疑似换了人称");
+    expect(out.text).toContain("chapters/06.md");
+    // 反向：前五章没有被点名。
+    const line = out.text.split("\n").find((one) => one.includes("疑似换了人称")) ?? "";
+    expect(line).not.toContain("chapters/01.md");
+  });
+
+  it("对白里的「我」不算：摘掉引号之后那一章的我是 0 次", async () => {
+    const out = await callOn(
+      writeBook("潮生", {
+        "chapters/01.md": "他站着。她坐着。他们谁也没动。",
+        "chapters/02.md": "“我会回来的。”他说。“我等你。”他说。"
+      })
+    );
+    expect(out.text).toContain("chapters/02.md：我 0 次 / 他 2 次");
+  });
+
+  it("人称本来就在两种之间来回 ⇒ 只报数字，不点名", async () => {
+    const out = await callOn(
+      writeBook("潮生", {
+        "chapters/01.md": "我推开门。我看着他。我坐下。我想了想。",
+        "chapters/02.md": "他推开门。他看着门。他坐下。他没说话。"
+      })
+    );
+    expect(out.text).toContain("只报数字，不点名");
+    expect(out.text).not.toContain("疑似换了人称");
+  });
+
+  it("没开书 ⇒ 如实说数不了", async () => {
     const out = await callOn(null);
     expect(out.text).toContain("还没打开作品");
   });

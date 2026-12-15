@@ -19,6 +19,7 @@ import {
   type ForeshadowHint
 } from "@mochen/agent-runtime";
 import {
+  findProfile,
   parseForeshadowMeta,
   resolveProfile,
   skillBriefLine,
@@ -103,7 +104,7 @@ export interface TurnContext {
     bible: () => Promise<readonly BibleEntry[]>;
     recaps: () => Readonly<Record<string, string>>;
   };
-  profileOf(book: BookSnapshot, stageId: string): AgentProfile;
+  profileOf(book: BookSnapshot, stageId: string, profileId?: string | null): AgentProfile;
 }
 
 export function createTurnContext(deps: TurnContextDeps): TurnContext {
@@ -370,7 +371,12 @@ export function createTurnContext(deps: TurnContextDeps): TurnContext {
   }
 
   /** 这一轮用哪枚档案：书级 activeProfile 优先，其余由 contracts 的四级解析兜。 */
-  function profileOf(book: BookSnapshot, stageId: string): AgentProfile {
+  function profileOf(book: BookSnapshot, stageId: string, profileId?: string | null): AgentProfile {
+    // 本轮临时覆盖（2026-12-11 AI 审稿）：只换这一轮的提示词、工具与上下文预算，
+    // 不写回 book.json——审完用户仍站在自己选的主笔档案上。契约层已保证 id 在花名册内；
+    // 这里再 findProfile 一次是为了「查不到就落回原解析」而不是把未知 id 当默认档案用。
+    const forced = findProfile(profileId ?? null);
+    if (forced !== null) return forced;
     return resolveProfile({
       activeProfile: book.meta.activeProfile ?? null,
       stages: book.meta.stages,

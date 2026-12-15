@@ -6,12 +6,12 @@ import { CATALOG_ENTRIES } from "./skill-catalog-manifest.js";
  *
  * 【数据在哪儿】
  * 元数据在 `skill-catalog-manifest.ts`（类型化清单，出处句式走 `skill-catalog-origins.ts`），
- * 正文是 24 份真 md 文件：`skill-catalog-data/bodies/<分类>/<dirName>.md`。
+ * 正文是 31 份真 md 文件：`skill-catalog-data/bodies/<分类>/<dirName>.md`。
  * 加一条新技能 = 往对应分类目录放一份 md + 在清单里加一条——两处缺一，
  * 下面的装配会当场抛错（缺正文）或守卫会红（正文没人引用），不会静默少一条。
  *
  * 【为什么用 `import.meta.glob` 而不是逐份 import】
- * 逐份 import 要在装配处写 24 行 `import ... from "...?raw"`——加技能的第三个改动点，
+ * 逐份 import 要在装配处写 31 行 `import ... from "...?raw"`——加技能的第三个改动点，
  * 正是「清单加了、import 忘了」这种事的发生地。glob 按目录形状收集，
  * 文件放对位置就必然被读到，缺文件的那条由 `bodyOf` 抛错兜住。
  *

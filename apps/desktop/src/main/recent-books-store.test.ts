@@ -78,6 +78,52 @@ describe("recentBooksStore", () => {
     await expect(stat(bookDir)).resolves.toBeTruthy();
   });
 
+  it("目录已经不在的那条标 missing，还在的不标；这一格只活在读回里，不落盘（2026-12-12）", async () => {
+    const alive = path.join(dir, "alive");
+    const gone = path.join(dir, "gone");
+    await writeFile(
+      path.join(dir, "recent-books.json"),
+      JSON.stringify({
+        books: [
+          { rootPath: alive, title: "还在", lastOpenedAt: "2026-12-12T00:00:02.000Z" },
+          { rootPath: gone, title: "听稿测试", lastOpenedAt: "2026-12-12T00:00:01.000Z" }
+        ]
+      }),
+      "utf8"
+    );
+
+    const store = createRecentBooksStore({ dir, exists: async (p) => p.startsWith(alive) });
+    const snapshot = await store.list();
+    expect(snapshot.books[0]).not.toHaveProperty("missing");
+    expect(snapshot.books[1]).toEqual(
+      expect.objectContaining({ title: "听稿测试", missing: true })
+    );
+
+    // 落盘那一份不许长出新字段：目录挪回去之后，下一次读就该看不见这一格。
+    const raw = JSON.parse(await readFile(path.join(dir, "recent-books.json"), "utf8"));
+    expect(raw.books.some((book: object) => "missing" in book)).toBe(false);
+  });
+
+  it("探目录失败按「不确定」处理，不把书标成没了", async () => {
+    const store = createRecentBooksStore({
+      dir,
+      exists: async () => {
+        throw new Error("EACCES");
+      }
+    });
+    await writeFile(
+      path.join(dir, "recent-books.json"),
+      JSON.stringify({
+        books: [{ rootPath: "/books/a", title: "甲", lastOpenedAt: "2026-12-12T00:00:00.000Z" }]
+      }),
+      "utf8"
+    );
+    // 抛出来的探测错误不该冒到 list：清单读不回来比「有没有标 missing」严重得多。
+    await expect(store.list()).resolves.toEqual({
+      books: [expect.objectContaining({ title: "甲" })]
+    });
+  });
+
   it("盘上 JSON 损坏时退空清单，不挡开书", async () => {
     await writeFile(path.join(dir, "recent-books.json"), "{ 不是 JSON", "utf8");
     await expect(createRecentBooksStore({ dir }).list()).resolves.toEqual({ books: [] });

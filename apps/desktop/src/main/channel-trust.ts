@@ -125,7 +125,21 @@ export const IPC_TRUST_LEVELS: Record<string, "public" | "self" | "sensitive"> =
   [IPC_CHANNELS.bookArchiveRestore]: "sensitive",
   // —— 整书级批量改写（sensitive 档：要有书，且没有一轮 agent 正在跑） ——
   [IPC_CHANNELS.bookReplaceAll]: "sensitive",
-  [IPC_CHANNELS.importCommit]: "sensitive"
+  [IPC_CHANNELS.importCommit]: "sensitive",
+  // 上传到素材库两条（2026-12-13）：落点是当前书的 `materials/`，是 self 档；
+  // 不按 sensitive 收：它只新建素材文稿（不重写已有正文、不动 chapterOrder），
+  // 与 agent 待落盘的提案不冲突——挡在轮次之外是误伤（用户边等模型边传资料是常态）。
+  [IPC_CHANNELS.materialsUploadFiles]: "self",
+  [IPC_CHANNELS.materialsUploadFolder]: "self",
+  // 壁纸三条（2026-12-14）：都不需要"有书"，也不与 agent 那一轮待落盘的改动冲突
+  // （它只动应用数据目录下的一张图），所以是 self 档。挡在轮次之外会让用户
+  // 「边等模型边换壁纸」变成一次静默失败——那是误伤。
+  [IPC_CHANNELS.appearancePickWallpaper]: "self",
+  [IPC_CHANNELS.appearanceLoadWallpaper]: "self",
+  [IPC_CHANNELS.appearanceClearWallpaper]: "self",
+  // 参考图 OCR（2026-12-15）：认字本身与书无关，但产物要进当前书的设定库 / 素材库，
+  // 且读的是一张用户刚选出来的图——与壁纸同挂 self 档：有书才让用。
+  [IPC_CHANNELS.imageOcrPick]: "self"
 };
 
 /**

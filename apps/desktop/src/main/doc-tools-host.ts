@@ -4,7 +4,6 @@ import type {
   AgentToolName,
   BibleEntry,
   BibleProposal,
-  BibleProposalType,
   BookKind,
   DocRef,
   EditProposal,
@@ -14,22 +13,24 @@ import type {
   WriteScope
 } from "@mochen/contracts";
 import {
-  BIBLE_PROPOSAL_TYPE_LABELS,
-  BIBLE_PROPOSAL_TYPES,
   defaultProfile,
   writeScopeAllows,
   aiFlavorGate,
+  analyzeAiFlavor,
   AI_FLAVOR_STRUCTURE_MIN_COUNT,
-  skillBriefLine,
-  matchSkillRef,
   styleProfileOf,
   styleDriftOf,
   textSimilarity,
   type StyleProfile
 } from "@mochen/contracts";
-import { disabledSkillText, skillReadMissText } from "./skill-receipt.js";
+// 两枚技能工具的真身（2026-12-12 迁出，为 800 行预算）：宿主只转交来源与参数。
+import { runReadSkillFile, runUseSkill } from "./doc-tools-skill.js";
 // 检索真身迁到独立模块（2026-11-20）：宿主贴着 800 行预算，补设定库 / 前情来源必须外移。
 import { runSearchDocs } from "./doc-tools-search.js";
+// 活性自查真身（2026-12-05）：同样只读、同样外移，宿主只转交来源与参数。
+import { runCheckVitality } from "./doc-tools-vitality.js";
+// 设定提案真身（2026-12-05）：补人物语言指纹两格时顶出预算，按同一种拆法外移。
+import { runProposeBible } from "./doc-tools-bible.js";
 import {
   applyPatch,
   checkWritePermission,
@@ -43,9 +44,6 @@ import { WebReadError, webReadReceipt, type WebReadOutcome } from "./web-read.js
 
 /** read_doc 的回执上限：超过就截断，防整本长文灌进模型上下文。边界是 >，恰好 6000 不截。 */
 export const READ_TRUNCATE_AT = 6000;
-
-/** 设定条目的正文上限：不是拒收，是截断——模型偶尔会把整段小传塞进来。 */
-export const BIBLE_PROPOSAL_CONTENT_MAX = 2000;
 
 /**
  * 结构上限那枚「一章最多 N 处」的数字：起报线 −1（起报线 = 生成端写明的上限＋1，见
@@ -178,6 +176,14 @@ export interface DocToolHostDeps {
    * 只挡清单不挡正文，停用开关就等于没关。缺省 ⇒ 不停用任何技能。
    */
   skillDisabled?: ((id: string) => boolean) | undefined;
+  /**
+   * 技能的附属文件（2026-12-12）：`references/*.md` 这类。只读，缺省 ⇒ `use_skill` 回执
+   * 不附那一行、`read_skill_file` 回「没接上」——不假装知道有哪些文件。
+   */
+  listSkillFiles?: ((id: string) => Promise<string[]>) | undefined;
+  /** 按「技能 id + 目录内路径」读一份附属文件；形状与越界判定住在 fs-store 的 readSkillFile。 */
+  readSkillFile?:
+    ((id: string, relPath: string) => Promise<{ text: string; truncated: boolean }>) | undefined;
   /**
    * 检索要用的另外两份事实（2026-11-20）：故事圣经条目与章末摘要。
    * 都是只读；缺省 ⇒ 该来源当空表（老测试不必重搭夹具）。
@@ -371,6 +377,19 @@ export function createDocToolHost(deps: DocToolHostDeps): ToolHost {
         ? ""
         : ` 句长节奏：平均句长 ${verdict.flatRhythm.mean} 字，几乎句句一样长——长短句要错开：该停顿的地方用短句，该铺开的地方用长句，让长短替你打节拍。`;
     const again = cosmetic ? " 注意：这一版和上一版几乎一样——要**换写法**，不是换几个词。" : "";
+    // 命中原句（2026-12-05）：退稿信原先只给词名与条数，模型得自己回头找在哪一句——
+    // 于是常改掉干净的那几处、把真正超标的留在原处。`analyzeAiFlavor` 与闸同一份词表与起报线，
+    // 它带首次出现的那一句；取前三处给位置，其余用「等 N 处」带过（信是改法，不是数据倾倒）。
+    const spotted = analyzeAiFlavor([text]).entries.slice(0, 3);
+    const where =
+      spotted.length === 0
+        ? ""
+        : ` 命中原句：${spotted
+            .map(
+              (entry) =>
+                `${entry.term}——「${entry.first.text.replace(/\s+/g, " ").trim().slice(0, 30)}」`
+            )
+            .join("；")}。`;
     // 腔调条（2026-11-10）：词干净也可能「写得挺好，但不是这本书」。已经在退稿了，
     // 就把这本书自己的常态一并摆出来——这时候模型要的是往哪儿改，不是省字。
     const drift = await driftNote(driftText, "block");
@@ -393,6 +412,7 @@ export function createDocToolHost(deps: DocToolHostDeps): ToolHost {
             repeat +
             rhythm +
             flatLine +
+            where +
             drift +
             again +
             escalation +
@@ -484,48 +504,11 @@ export function createDocToolHost(deps: DocToolHostDeps): ToolHost {
         };
       }
 
-      // use_skill（2026-10-23，spec §11 放宽）：无参列技能库，带 skill（id）载入那一份正文。
-      // 只读——不写盘、不进文稿树；载入的正文当一条工具回执给模型，模型据此照做。
-      if (name === "use_skill") {
-        const wanted = str(args, "skill").trim();
-        if (wanted === "") {
-          if (deps.listSkills === undefined) return deny("技能库这一轮没接上，列不出来。");
-          // 停用的连清单都不出现（P0-4）：模型看不见它，就不会去挂/去读。
-          const refs = (await deps.listSkills()).filter(
-            (ref) => deps.skillDisabled?.(ref.id) !== true
-          );
-          if (refs.length === 0) return { ok: true, text: "（技能库里还没有技能）", proposals: [] };
-          // 行形与系统提示里的清单同源（`skillBriefLine`）：模型在两条通路上看到的是同一种格式，
-          // 不必为「索引里长这样、工具回执里长那样」再学一遍；description 也过同一把 48 字的尺，
-          // 一份写了几千字说明的技能不会把整条回执撑满。
-          return {
-            ok: true,
-            text: refs.map((ref) => `- ${skillBriefLine(ref)}`).join("\n"),
-            proposals: []
-          };
-        }
-        if (deps.readSkill === undefined) return deny("技能库这一轮没接上，读不到技能正文。");
-        if (deps.skillDisabled?.(wanted) === true) return deny(disabledSkillText(wanted));
-        const one = await deps.readSkill(wanted).catch(() => null);
-        if (one === null) {
-          // 读不到时先认一认「它写的是哪一份」（2026-11-12）：模型常只给目录名或显示名，
-          // 认得出就点名要它，省一轮「列出全部技能」。口径与措辞在 skill-receipt.ts。
-          const hit =
-            deps.listSkills === undefined
-              ? null
-              : matchSkillRef(wanted, await deps.listSkills().catch(() => []));
-          return deny(
-            skillReadMissText(wanted, hit, hit !== null && deps.skillDisabled?.(hit.id) === true)
-          );
-        }
-        // 回执里点明「正文已载入」：模型读到一份方法后，下一轮常会忘了它已经在手上又去读一遍
-        // （历史被切片后尤其如此），白烧一整轮工具往返。这句把它按在「已经读到了」。
-        return {
-          ok: true,
-          text: `【技能：${one.title}（正文已载入，这一轮不必再读）】\n${one.text}`,
-          proposals: []
-        };
-      }
+      // use_skill / read_skill_file（2026-10-23 / 2026-12-12）：两枚技能工具的真身在
+      // doc-tools-skill.ts（为 800 行预算迁出）。宿主只转交来源与参数，不重算任何一路判据：
+      // 清单行形、id 认错时的措辞、附属文件那一行、路径形状与越界全在那边与 fs-store。
+      if (name === "use_skill") return await runUseSkill(deps, args);
+      if (name === "read_skill_file") return await runReadSkillFile(deps, args);
 
       if (name === "search_docs") {
         // 检索真身迁到 doc-tools-search.ts（2026-11-20）：这里只转交来源与参数，
@@ -605,36 +588,32 @@ export function createDocToolHost(deps: DocToolHostDeps): ToolHost {
         };
       }
 
+      if (name === "check_vitality") {
+        // 只读读数（2026-12-05）：不过写入范围闸、不过退稿闸——它一个字节都不落盘。
+        // 腔调档案走宿主已缓存的那一份：整本书的完稿正文每轮只读一遍。
+        return await runCheckVitality(
+          {
+            root: deps.root,
+            docs: deps.docs,
+            context: deps.context,
+            bookProfile: bookProfileOf
+          },
+          args
+        );
+      }
+
       if (name === "propose_bible") {
-        // 通道没接上就说没接上：假装记下了会让模型以为设定已经进库，下一轮继续引用一条不存在的设定。
-        if (deps.onBibleProposal === undefined)
-          return deny("这一轮没接上设定提案通道，设定没有记。");
-        const type = str(args, "type").trim() as BibleProposalType;
-        if (!(BIBLE_PROPOSAL_TYPES as readonly string[]).includes(type))
-          return deny("设定类型只能是 character（人物）、location（地点）或 timeline（时间线）。");
-        const title = str(args, "title").trim();
-        if (title === "") return deny("设定条目必须有名字，设定没有记。");
-        const why = str(args, "why").trim();
-        if (why === "") return deny("必须给出中文理由 why，用户要在审批卡片上看这条。");
-        // 正文截断而不是拒收：模型偶尔会把整段人物小传塞进来，截一半比整条丢掉更可用。
-        const content = str(args, "content").slice(0, BIBLE_PROPOSAL_CONTENT_MAX);
-        const proposal: BibleProposal = {
-          id: deps.newId(),
-          // turnId 由装配层覆写成这一轮的真实 id（host 不知道本轮编号）。
-          turnId: "",
-          threadKey: deps.context().docRelPath ?? "unbound",
-          type,
-          title,
-          content,
-          why,
-          createdAt: deps.now()
-        };
-        deps.onBibleProposal(proposal);
-        return {
-          ok: true,
-          text: `设定提案 ${proposal.id}（${BIBLE_PROPOSAL_TYPE_LABELS[type]}「${title}」）已生成，等待用户批准；未批准前设定库没有改动。`,
-          proposals: []
-        };
+        // 真身在 doc-tools-bible.ts（2026-12-05 外移）：宿主只转交来源与参数。
+        return await runProposeBible(
+          {
+            context: deps.context,
+            newId: deps.newId,
+            now: deps.now,
+            ...(deps.bible === undefined ? {} : { bible: deps.bible }),
+            ...(deps.onBibleProposal === undefined ? {} : { onBibleProposal: deps.onBibleProposal })
+          },
+          args
+        );
       }
 
       if (name === "propose_patch" || name === "write_doc") {

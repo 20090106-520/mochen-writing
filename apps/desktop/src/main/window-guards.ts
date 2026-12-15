@@ -95,3 +95,70 @@ export function installWindowGuards(deps: WindowGuardDeps, trust?: RendererTrust
     return { action: "deny" };
   });
 }
+
+/**
+ * 远程页窗口的两道闸（2026-12-13，朱雀检测窗）。
+ *
+ * 【为什么要第二份】`installWindowGuards` 的判据是「是不是我们自己的页面」（`isSameRendererOrigin`），
+ * 只服务主窗口；朱雀那一页整扇都是远程内容，按那条判据会被全部拦掉。两扇窗的**动作**一样
+ * （`will-navigate` 拦 + `setWindowOpenHandler` deny），**判据**不同，所以判据由调用方递进来。
+ *
+ * 【为什么不写在 zhuque-detector.ts 里】导航闸只许有一处（`ipc-guard-coverage.test.ts` 钉着）：
+ * 两份 `preventDefault` 各写各的，迟早一份改了另一份没改。这里收口，那个文件只递「哪些地址算自己人」。
+ *
+ * 【站外地址怎么处理】只在 http/https 时交给系统浏览器（复用 `web-source-link.ts` 那一份白名单），
+ * 其余协议直接丢——与主窗口同一口径。
+ */
+export interface RemoteWindowGuardDeps {
+  onWillNavigate(handler: (details: { url: string; preventDefault(): void }) => void): void;
+  setWindowOpenHandler(handler: (details: { url: string }) => { action: "deny" }): void;
+  openExternal(url: string): void;
+  /** 同域的新窗口请求：不在窗里再开一扇，直接在当前这扇窗加载。 */
+  loadInWindow(url: string): void;
+}
+
+export function installRemoteWindowGuards(
+  deps: RemoteWindowGuardDeps,
+  isAllowed: (url: string) => boolean
+): void {
+  deps.onWillNavigate((details) => {
+    const url = typeof details?.url === "string" ? details.url : "";
+    if (isAllowed(url)) return;
+    try {
+      details.preventDefault();
+    } catch {
+      // 事件已经结束：拦不动就只留痕（与主窗口同一处理）。
+    }
+    if (url !== "" && isOpenableWebSource(url)) {
+      try {
+        deps.openExternal(url);
+      } catch (error) {
+        console.warn(
+          `[远程页导航闸] 交给系统浏览器失败：${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+  });
+
+  deps.setWindowOpenHandler((details) => {
+    const url = typeof details?.url === "string" ? details.url : "";
+    if (url !== "") {
+      if (isAllowed(url)) {
+        try {
+          deps.loadInWindow(url);
+        } catch {
+          // 载不进来就停在原页，不影响「不在新窗口打开」这条结论。
+        }
+      } else if (isOpenableWebSource(url)) {
+        try {
+          deps.openExternal(url);
+        } catch (error) {
+          console.warn(
+            `[远程页新窗口闸] 交给系统浏览器失败：${error instanceof Error ? error.message : String(error)}`
+          );
+        }
+      }
+    }
+    return { action: "deny" };
+  });
+}

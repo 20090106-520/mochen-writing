@@ -250,7 +250,9 @@ describe("数据布局：bodies/ 下的 md 与清单一一对应", () => {
   const BODIES_DIR = path.join(HERE, "skill-catalog-data", "bodies");
 
   it("条目数钉住：加/删技能是有意为之的事，改这个数字之前先过一遍守卫", () => {
-    expect(SKILL_CATALOG.length).toBe(24);
+    // 2026-12-13：用户裁定删掉本仓自建的 10 条，清单从 31 降到 21。
+    // 这个数字是「谁在没打招呼的情况下多加/少收了一条」的唯一告警器，别为了方便随手改。
+    expect(SKILL_CATALOG.length).toBe(21);
   });
 
   it("每条的正文路径都是「<分类>/<dirName>.md」：md 落哪个目录没有得选", () => {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { StyleSample } from "@mochen/contracts";
 import {
+  AUTHOR_SAMPLE_TOTAL_CHARS,
+  authoredSampleSection,
   bookSampleSections,
   dialogueExchangeSampleSentence,
   paragraphSampleSentence
@@ -181,5 +184,38 @@ describe("prompt-samples · 展示额度", () => {
     const { paragraph: whole, dialogue: exchange } = bookSampleSections(context);
     expect(whole.length + exchange.length).toBeLessThanOrEqual(700);
     expect(exchange).not.toContain("4。」");
+  });
+});
+
+describe("prompt-samples · 作者范文库", () => {
+  const sample = (
+    id: string,
+    kind: StyleSample["kind"],
+    text: string,
+    createdAt: string
+  ): StyleSample => ({ id, kind, text, sourceRelPath: "chapters/01.md", createdAt });
+
+  it("空库不加段", () => {
+    expect(authoredSampleSection([])).toBe("");
+  });
+
+  it("对话与叙述各取最新一段，再按时间补满三段", () => {
+    const text = authoredSampleSection([
+      sample("a", "dialogue", "「旧的。」", "2026-12-01"),
+      sample("b", "narration", "旧叙述。", "2026-12-02"),
+      sample("c", "dialogue", "「新的。」", "2026-12-04"),
+      sample("d", "narration", "新叙述。", "2026-12-03")
+    ]);
+    expect(text).toContain("作者亲手挑的范文");
+    expect(text).toContain("「新的。」");
+    expect(text).toContain("新叙述。");
+    expect(text.split("\n").filter((line) => /^\d+\. /.test(line))).toHaveLength(3);
+  });
+
+  it("合计不超展示额度；超长段按句号截断并明说省略", () => {
+    const long = `${"雨".repeat(200)}。${"风".repeat(400)}。`;
+    const text = authoredSampleSection([sample("a", "narration", long, "2026-12-05")]);
+    expect(text.length).toBeLessThanOrEqual(AUTHOR_SAMPLE_TOTAL_CHARS);
+    expect(text).toContain("…");
   });
 });

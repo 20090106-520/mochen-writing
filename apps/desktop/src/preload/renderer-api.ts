@@ -80,11 +80,15 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     // 第二实参永远留位（没传草稿是 undefined）：preload 偷偷丢参，census 一测就红。
     listModels: (query?: ModelListQuery) => invoke(IPC_CHANNELS.providerListModels, query),
     providerVerify: (connectionId: string) => invoke(IPC_CHANNELS.providerVerify, connectionId),
+    // 剩余额度：只递连接 id，地址与密钥主进程自己取。
+    providerQuota: (connectionId: string) => invoke(IPC_CHANNELS.providerQuota, connectionId),
     // 只递 providerId，密钥页地址由主进程从预设表查——渲染层递不了任意 URL 出去。
     openProviderKeyPage: (providerId: string) => invoke(IPC_CHANNELS.appOpenExternal, providerId),
     // 唯一递 URL 的一条：主进程按 http/https 白名单放行，别的 scheme 一律拒
     // （策略与理由见 main/web-source-link.ts）。
     openWebSource: (url: string) => invoke(IPC_CHANNELS.appOpenWebSource, url),
+    // 朱雀检测（2026-12-13）：不收 URL，地址写死在主进程，渲染层只递「打开」。
+    openZhuqueDetector: () => invoke(IPC_CHANNELS.appOpenZhuqueDetector),
     profileUpsert: (draft: ProfileDraft) => invoke(IPC_CHANNELS.providerProfileUpsert, draft),
     profileRemove: (id: string) => invoke(IPC_CHANNELS.providerProfileRemove, id),
     profileEnable: (id: string, enabled: boolean) =>
@@ -108,6 +112,23 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     // 自己写 / 删：草稿与目录名由主进程校验，preload 只转手。
     saveAuthoredSkill: (draft) => invoke(IPC_CHANNELS.skillsAuthorSave, draft),
     removeSkill: (dirName) => invoke(IPC_CHANNELS.skillsRemove, dirName),
+    // 导入技能包两条（2026-12-12）：**没有参数**。选文件框与选目录框都由主进程弹，
+    // 渲染层连一个路径都递不进来——「往任意目录写」这条路在 preload 这层就不存在。
+    importSkillPackZip: () => invoke(IPC_CHANNELS.skillsImportPack),
+    importSkillPackFolder: () => invoke(IPC_CHANNELS.skillsImportFolder),
+    // 覆盖重导（2026-12-12）：同样无参。要覆盖哪一份不在参数里，而是主进程记着
+    // 「刚才因为同名被拒的那一次」——渲染层连「覆盖谁」都说不出来，只能请求重试。
+    importSkillPackOverwrite: () => invoke(IPC_CHANNELS.skillsImportOverwrite),
+    // 打开留档目录（2026-12-12）：同样无参——`<全局技能根>/.backup` 由主进程拼，
+    // 渲染层连「打开哪个目录」都说不出来（否则这颗钮就是一条打开任意目录的旁路）。
+    openSkillBackupDir: () => invoke(IPC_CHANNELS.skillsOpenBackup),
+    // 恢复上一版（2026-12-13）：同样无参——恢复谁、从哪份留档恢复，只有主进程的会话记忆知道。
+    restoreSkillBackup: () => invoke(IPC_CHANNELS.skillsRestoreBackup),
+    // 留档清单 / 按版本恢复（2026-12-13）：前者无参；后者只透传两个名字——
+    // 盘上有没有这一份、能不能动、动哪儿，全由主进程重新枚举后自己判。
+    listSkillBackups: () => invoke(IPC_CHANNELS.skillsListBackups),
+    restoreSkillBackupAt: (target) =>
+      invoke(IPC_CHANNELS.skillsRestoreBackupAt, target.dirName, target.backupName),
     // 技能市场三条（2026-10-07）。装/卸只传清单里的 dirName 字符串，
     // 路径一律由主进程按清单自己拼——渲染层碰不到绝对路径（见 skill-market-service.ts）。
     listMarket: () => invoke(IPC_CHANNELS.marketList),
@@ -121,6 +142,17 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     readPluginSource: (dirName) => invoke(IPC_CHANNELS.pluginsSource, dirName),
     approvePluginConsent: (dirName) => invoke(IPC_CHANNELS.pluginsConsent, dirName),
     pluginConsentDiff: (dirName) => invoke(IPC_CHANNELS.pluginsConsentDiff, dirName),
+    // DSH 插件三条（2026-12-14）：另一套插件——装在应用自有的 DSH profile 里，由 DSH 的
+    // pluginManager 用 pnpm 装。列无参；装只递一句 spec；卸只递 bundle 名。
+    // 落到哪个 profile、用哪份 pnpm、失败怎么回滚，全在主进程，这里一字不判。
+    listDshPlugins: () => invoke(IPC_CHANNELS.dshPluginsList),
+    installDshPlugin: (spec) => invoke(IPC_CHANNELS.dshPluginsInstall, spec),
+    removeDshPlugin: (name) => invoke(IPC_CHANNELS.dshPluginsRemove, name),
+    // DSH 界面内嵌（2026-12-14）：打开/挪位置各收一块矩形（页面里那块区域的 x/y/宽/高），
+    // 收起无参。地址由主进程从内核里取（带一次性 token），渲染层递不进 URL。
+    openDshUi: (rect) => invoke(IPC_CHANNELS.dshUiOpen, rect),
+    moveDshUi: (rect) => invoke(IPC_CHANNELS.dshUiMove, rect),
+    closeDshUi: () => invoke(IPC_CHANNELS.dshUiClose),
     // 改稿历史六枚。回滚那条的第二实参是**盘上此刻**的指纹（与 docWrite 同一口径），
     // 少传一个不封 new Error：主进程边界自己会拒，渲染层不该在这里造第二套规则。
     listChanges: () => invoke(IPC_CHANNELS.changesList),
@@ -169,8 +201,10 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
      */
     onQuitFlushRequest: (listener) => on(IPC_CHANNELS.appFlushQuitRequest, () => listener()),
     quitFlushDone: (reply) => invoke(IPC_CHANNELS.appFlushQuitDone, reply),
-    // 更新检查（2026-10-10）：更新源由主进程读 env，渲染层递不了 URL——这里只转发。
+    // 更新两条（检查 2026-10-10 / 下载并安装 2026-12-12）：更新源由主进程定，渲染层递不了 URL——
+    // 这里只转发。地址与装法都进不了渲染层的手，也就不存在「换个源下个别的包」这条路。
     updateCheck: () => invoke(IPC_CHANNELS.updateCheck),
+    updateInstall: () => invoke(IPC_CHANNELS.updateInstall),
     // 回收站四条（2026-10-10；彻底删除 2026-12-01）：只递 relPath / trashName，盘上路径由主进程按当前书拼。
     // 「删了能不能找回」的判定全在主进程 doc-trash.ts，preload 不加第二份。
     trashDoc: (relPath) => invoke(IPC_CHANNELS.docTrash, relPath),
@@ -194,6 +228,17 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     materialsSearch: (query: string) => invoke(IPC_CHANNELS.materialsSearch, query),
     /** 取一条网页的正文（2026-10-24）：搜索只给摘要，落卡前要抓全文（抓取在主进程）。 */
     materialsFetch: (url: string) => invoke(IPC_CHANNELS.materialsFetch, url),
+    // 上传到素材库两条（2026-12-13）：**都没有参数**——选文件框与选目录框都由主进程弹。
+    // 这里连一个路径都不递：渲染层递不了路径，就写不到书外面的任何地方。
+    uploadMaterialsFiles: () => invoke(IPC_CHANNELS.materialsUploadFiles),
+    uploadMaterialsFolder: () => invoke(IPC_CHANNELS.materialsUploadFolder),
+    // 壁纸三条（2026-12-14）：同样**都没有参数**——选图框在主进程弹，缩放/编码/落盘也在那边。
+    // 这一层一个路径都不递：渲染层递不了路径，就画不出「磁盘上任意一张图」。
+    appearancePickWallpaper: () => invoke(IPC_CHANNELS.appearancePickWallpaper),
+    appearanceLoadWallpaper: () => invoke(IPC_CHANNELS.appearanceLoadWallpaper),
+    appearanceClearWallpaper: () => invoke(IPC_CHANNELS.appearanceClearWallpaper),
+    // 参考图 OCR（2026-12-15）：**没有参数**——选图框、读图与识别也在主进程，渲染层只收原文。
+    pickImageOcr: () => invoke(IPC_CHANNELS.imageOcrPick),
     // 全书替换（2026-10-15）：只递「找什么 + 换成什么」。要动哪几篇、怎么逐篇过指纹闸与备份，
     // 全在主进程 book-replace.ts 一处；这里连 relPath 都递不出去，也就没有「渲染层点哪篇」这条路。
     replaceAllInBook: (input) => invoke(IPC_CHANNELS.bookReplaceAll, input),
@@ -207,6 +252,12 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     webdavVerify: () => invoke(IPC_CHANNELS.webdavVerify),
     webdavPush: () => invoke(IPC_CHANNELS.webdavPush),
     webdavList: () => invoke(IPC_CHANNELS.webdavList),
-    webdavPull: (name) => invoke(IPC_CHANNELS.webdavPull, name)
+    webdavPull: (name) => invoke(IPC_CHANNELS.webdavPull, name),
+    // SkillHub 原生插件广场（2026-12-14）：三条只读——目录 / 分类 / 安装计划。
+    // 只递分页、筛选与 owner+name 两个名字；API 地址、spec 与 profile 全在主进程。
+    // 真正的装卸仍走上面那两条 DSH 插件通道，这里不开第二条写盘路径。
+    listSkillHubPlugins: (query) => invoke(IPC_CHANNELS.skillHubPlugins, query),
+    listSkillHubCategories: () => invoke(IPC_CHANNELS.skillHubCategories),
+    skillHubInstallPlan: (owner, name) => invoke(IPC_CHANNELS.skillHubInstallPlan, owner, name)
   };
 }

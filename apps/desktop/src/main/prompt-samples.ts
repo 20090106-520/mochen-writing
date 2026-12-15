@@ -1,4 +1,9 @@
-import { dialogueBalance, sentencesOf } from "@mochen/contracts";
+import {
+  dialogueBalance,
+  sentencesOf,
+  STYLE_SAMPLE_KIND_LABELS,
+  type StyleSample
+} from "@mochen/contracts";
 import type { AssembledContext } from "@mochen/agent-runtime";
 
 /**
@@ -234,4 +239,65 @@ export function bookSampleSections(
   }
   if (rounds < 3) dialogue = "";
   return { paragraph, dialogue };
+}
+
+/* ────────────────── 作者范文库（2026-12-05） ────────────────── */
+
+/** 作者指定范文的展示额度：比自动样本略高，因为它比「中位常态」更值得占字数。 */
+export const AUTHOR_SAMPLE_TOTAL_CHARS = 1000;
+/** 最多摆几段：三段的呼吸样本足够，多了会把后面的规矩挤薄。 */
+export const AUTHOR_SAMPLE_MAX = 3;
+/** 单段最多展示多少字：超过按句子边界截，不切半句。 */
+export const AUTHOR_SAMPLE_ONE_MAX_CHARS = 450;
+
+/**
+ * 作者亲手挑的范文（2026-12-05）。
+ *
+ * 与自动样本的分工：自动样本是「这本书平均长什么样」，这一族是「作者认定写成什么样算好」。
+ * 先各取最新一段对话 / 叙述，保证两种呼吸都在场，再用最新其余段补满；合计不超展示额度。
+ * 截断按句末标点走，避免摆出半句让人误以为那就是完整节奏。
+ */
+export function authoredSampleSection(
+  samples: readonly StyleSample[],
+  budget: number = AUTHOR_SAMPLE_TOTAL_CHARS
+): string {
+  if (samples.length === 0) return "";
+  const newest = [...samples].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const picked: StyleSample[] = [];
+  for (const kind of ["dialogue", "narration"] as const) {
+    const sample = newest.find((item) => item.kind === kind && !picked.includes(item));
+    if (sample !== undefined) picked.push(sample);
+  }
+  for (const sample of newest) {
+    if (picked.length >= AUTHOR_SAMPLE_MAX) break;
+    if (!picked.includes(sample)) picked.push(sample);
+  }
+  const header =
+    "作者亲手挑的范文（作者明确认可的好段落，比任何规则更优先照它的呼吸与细节；" +
+    "**不许复用**其中情节、人名、物件，也不许整句照搬——改几个字、换两个词都算抄）：\n";
+  const lines: string[] = [];
+  let used = header.length;
+  for (const [index, sample] of picked.entries()) {
+    const room = Math.min(AUTHOR_SAMPLE_ONE_MAX_CHARS, budget - used);
+    if (room < 80) break;
+    const text = clipAtSentence(sample.text, room);
+    const line = `${index + 1}. 【${STYLE_SAMPLE_KIND_LABELS[sample.kind]}】${text}`;
+    lines.push(line);
+    used += line.length + 1;
+  }
+  if (lines.length === 0) return "";
+  return `${header}${lines.join("\n")}`;
+}
+
+/** 按句末标点截断；找不到合适边界才硬截。末尾统一补省略号，明说不是完整段落。 */
+function clipAtSentence(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const window = text.slice(0, max);
+  const boundary = Math.max(
+    window.lastIndexOf("。"),
+    window.lastIndexOf("！"),
+    window.lastIndexOf("？"),
+    window.lastIndexOf("」")
+  );
+  return boundary >= max * 0.6 ? `${window.slice(0, boundary + 1)}…` : `${window}…`;
 }

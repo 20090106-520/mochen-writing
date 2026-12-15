@@ -68,6 +68,10 @@ import { withPlugins, type PluginTools } from "./plugin-host.js";
 // 提示词装配（含「档案写入范围」那句人话）住在 prompt-assembly.ts：那里只把「一轮的现场」排成一段话，不共享状态。
 import { bookCountsOf, writeScopeSentence, type PromptContext } from "./prompt-assembly.js";
 import { buildContextPack, SKILL_HINT, SKILL_HINT_WITH_PRELOAD } from "./system-pack.js";
+// 作者范文库（2026-12-05）：与 threadFor 并行读，不把一次小 JSON 的读盘摊进首字延迟。
+import { loadStyleSamples } from "./style-samples.js";
+// 大纲兜底（2026-12-05）：上下文没带大纲时，从盘上读回卷纲给章级任务单用。
+import { loadOutlineTexts } from "./outline-fallback.js";
 
 // UNBOUND 取自 contracts（与渲染层 utils/agent-thread.ts 那份同值只是巧合）——这里不再另立一份。
 // 四轮改六轮（2026-11-26）：`read_doc` 一次只递 6000 字，两万字的长章光读就要四轮，
@@ -102,6 +106,13 @@ export interface AgentServiceDeps {
    * 不给 ⇒ use_skill 只能回「技能库这一轮没接上」。与 readSkill 同一条只读边界。
    */
   listSkills?: (() => Promise<SkillRef[]>) | undefined;
+  /**
+   * 技能的附属文件（2026-12-12）：`references/*.md` 之类。只读，落点与形状闸住在 fs-store。
+   * 不给 ⇒ use_skill 回执不附那一行、read_skill_file 回「没接上」。
+   */
+  listSkillFiles?: ((id: string) => Promise<string[]>) | undefined;
+  readSkillFile?:
+    ((id: string, relPath: string) => Promise<{ text: string; truncated: boolean }>) | undefined;
   /** 本书是否停用这条技能（P0-4）：装配层只递判定，不给 ⇒ 不停用任何技能。 */
   skillDisabled?: ((id: string) => boolean) | undefined;
   /** 插件运行时（2026-10-07 批次 5-㉘）。不给 ⇒ 没有插件工具，行为与插件之前逐字一致。 */
@@ -374,7 +385,10 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
       // 检索的另外两份事实（2026-11-20）：设定库与章末摘要，取值判据住在装配层。
       ...turnContext.searchSources(),
       readSkill: deps.readSkill,
-      skillDisabled: deps.skillDisabled
+      skillDisabled: deps.skillDisabled,
+      // 附属文件（2026-12-12）：与上面两枚同一条只读边界，来源仍是装配层那一份 skillService。
+      listSkillFiles: deps.listSkillFiles,
+      readSkillFile: deps.readSkillFile
     });
     // 插件工具**叠加**（2026-10-07 批次 5-㉘）；那层住 plugin-host.ts。
     return withPlugins(base, deps.plugins);
@@ -460,7 +474,11 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
           return { turnId };
         }
         const current = snapshot();
-        const rel = await threadFor(input, threadKey, config.model);
+        // 范文库与线程解析互不依赖：一起等，别让一次小 JSON 的读盘单独占一段首字延迟。
+        const [rel, styleSamples] = await Promise.all([
+          threadFor(input, threadKey, config.model),
+          loadStyleSamples(current.root)
+        ]);
         // 坏线程如实失败：把「读不回历史」当成「没有历史」会让模型失忆而用户毫不知情。
         const stored = await readSession(current.root, rel);
         // 历史只到上一次为止：本轮的 user 文本由 runTurn 自己追加，重复塞会看到两行一样的 user
@@ -473,7 +491,7 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
         if (folded.notice !== "") emitOnly(threadKey, turnId, folded.notice);
         const fullHistory: ChatMessage[] = folded.kept;
         // 档案与上下文包（spec §5 / §5.1）：换档案只换提示词与上下文构造器，不换这条线程。
-        const profile = turnContext.profileOf(current, input.stageId);
+        const profile = turnContext.profileOf(current, input.stageId, input.profileId);
         // 技能清单、库里未挂入的索引、自动预读的正文一次取齐（三者都只读技能目录）。
         const { skills, missing, skillIndex, preload } = await turnContext.readSkillPack(
           input.skillPaths,
@@ -486,6 +504,11 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
         // W-01 补完：书 / 章 / 档案 / 空挂入固定住，调用位只留技能与「不带」两张表。
         const assemble = turnContext.assembleFor.bind(null, current, docRelPath, profile, []);
         const assembled = await assemble(skills, input.excludedBible);
+        // 大纲兜底（2026-12-05）：本轮上下文没带大纲时，盘上有卷纲就补读，任务单才不会静默消失。
+        // 上下文已经带了大纲就不读，避免同一份卷纲出现两次候选。
+        const outlineTexts = assembled.items.some((item) => item.kind === "outline")
+          ? []
+          : await loadOutlineTexts(current.root, current.docs);
         // 老书没有工作模式这一格 ⇒ 直接动手。解析只走 workModeOf 一处（铁律 6）。
         const workMode = workModeOf(current.meta);
         const context: PromptContext = {
@@ -497,6 +520,8 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
           workModeLabel: WORK_MODE_LABELS[workMode],
           profile,
           context: assembled,
+          styleSamples,
+          outlineTexts,
           webSearchEnabled: input.webSearchEnabled,
           bookCounts: bookCountsOf(current.docs), // 判据与理由见 bookCountsOf / PromptContext
           project: current.meta.project // W-07：提示词文案由 prompt-assembly 一处生成

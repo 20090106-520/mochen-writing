@@ -1,14 +1,22 @@
 /**
- * 内置写作插件（2026-10-07 批次 5-㉙；5-㊱ 加了第三个：roster）。
+ * 内置写作插件（2026-10-07 批次 5-㉙；5-㊱ 加了第三个：roster；2026-12-12 加到六个）。
  *
  * 【为什么 5-㊱ 要再加一个，而用户说的是「插件太少，去网上找」】
  * 网上能找到的是别人写的**技能**（SKILL.md），没有哪一个开源仓库会写本仓的插件格式
  * （一个目录 + 一份 client.js + 走 Cordis 兼容内核）。所以「从网上收插件」这条路眼下**不成立**，
- * 能收的只有技能——那一半在 skill-catalog-manifest.ts 与 skill-catalog-data/ 里，如今 24 条。
+ * 能收的只有技能——那一半在 skill-catalog-manifest.ts 与 skill-catalog-data/ 里，如今 21 条。
  * 插件这一半能做的，是把用户确实缺的那几件事补成内置插件。
  * 补的判据是**模型自己做不到、而插件能把全书过一遍**的那类活：
  * rhythm 量节奏、outline 列骨架、roster 数出场。
  * roster 补的是 5-㊱ 那一批技能反复提到、而模型又看不见的那件事：谁很久没出场了。
+ *
+ * 【2026-12-12 又补了三个：timeline / chapterend / pov】
+ * 用户说「插件里的东西太少了」。补之前先把已有的摊开看：书稿体检（renderer 的 doc-checkup）
+ * 已经把术语 / 标点 / 重复句 / 出场 / AI 味 / 对白占比 / 腔调 / 口头禅 / 逐章读数数过一遍，
+ * 所以在插件里再数一遍词频，只会多出**第二份判据**（铁律 6）。
+ * 于是补的是书稿体检没有的那几样横向体检：时间线走到第几天、章尾是不是都平收、
+ * 叙述忽然换了人称。三样都要求横着看几十章，而模型手里的上下文只有眼前那几千字。
+ * 这三份源码住在 `builtin-plugin-sources.ts`（800 行预算），清单与种盘仍在本文件。
  *
  * 【这些不是「写死在主进程里的功能」】
  * 它们是**真正的插件源码**：按 DeepSeek Harness 官方文档的写法写成 JS 字符串，
@@ -34,6 +42,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { CHAPTEREND_SOURCE, POV_SOURCE, TIMELINE_SOURCE } from "./builtin-plugin-sources.js";
 
 export interface BuiltinPlugin {
   /** 落盘目录名（也是 `mountAll` 看到的安装名）。 */
@@ -430,6 +439,24 @@ export function apply(ctx) {
   );
 }
 `
+  },
+  {
+    dir: "timeline",
+    // v1：初版。把全书的相对时间词折算成天数按章累加，标出往回退与跨度偏大的章。
+    version: 1,
+    source: TIMELINE_SOURCE
+  },
+  {
+    dir: "chapterend",
+    // v1：初版。摘出每章最后一句并分类，把「平收」的那几章单独列出来。
+    version: 1,
+    source: CHAPTEREND_SOURCE
+  },
+  {
+    dir: "pov",
+    // v1：初版。数叙述部分的人称（对白先摘掉），点出与全书主调相反的章。
+    version: 1,
+    source: POV_SOURCE
   }
 ];
 

@@ -16,6 +16,7 @@ import {
 } from "@mochen/contracts";
 import type { ProviderSettings } from "./provider-settings.js";
 import type { ModelLister } from "./provider-models.js";
+import type { QuotaReader } from "./provider-quota.js";
 import type { AgentService } from "./agent-service.js";
 // 来源闸与形状闸（2026-10-10 全仓扫描 P1-7）：这十六道原先都是 `(_event, …)` 直接放行，
 // 其中 `agent:start-turn` 能让模型读书、写盘，`app:open-external` 能把地址交给系统浏览器——
@@ -65,7 +66,8 @@ export function registerAgentIpc(handle: Handler, service: AgentService): void {
 export function registerProviderIpc(
   handle: Handler,
   settings: ProviderSettings,
-  models: ModelLister
+  models: ModelLister,
+  quota: QuotaReader
 ): void {
   handleTrusted(handle, IPC_CHANNELS.providerGet, () => settings.view());
   handleTrusted(handle, IPC_CHANNELS.providerSave, (_event, draft) =>
@@ -77,6 +79,11 @@ export function registerProviderIpc(
   );
   handleTrusted(handle, IPC_CHANNELS.providerListModels, (_event, query) =>
     models.list(query as ModelListQuery | undefined)
+  );
+  // 剩余额度（只读）：只收 connectionId，地址与密钥都由主进程按这条连接自己存的那一对取。
+  // 失败一律收成 `{state, reason}`，这条通道不该变成渲染层的 unhandled rejection。
+  handleTrusted(handle, IPC_CHANNELS.providerQuota, (_event, connectionId) =>
+    quota.read(connectionId as string)
   );
   // 软校验：回答「现在连不连得上」，**不**决定能不能存（硬校验会把「服务没起」变成死路）。
   handleTrusted(handle, IPC_CHANNELS.providerVerify, async (_event, connectionId) => {

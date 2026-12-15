@@ -2,19 +2,32 @@ import { describe, expect, it } from "vitest";
 import { createAutoUpdateService, type UpdaterLike } from "./auto-update.js";
 
 /**
- * 自动更新检查的用例（2026-10-10）。五档结果全部在假件上走到——
- * electron-updater 真身在装配层，这里只验判定与文案。
+ * 自动更新检查的用例（2026-10-10；下载并安装那一档 2026-12-12）。每一档结果都在假件上走到——
+ * electron-updater 真身在装配层，这里只验判定、文案与「有没有真去拉包」。
  */
 
-function fakeUpdater(version: string, result: { version?: string } | null | Error): UpdaterLike {
-  return {
+type FakeUpdater = UpdaterLike & { downloads: number };
+
+function fakeUpdater(
+  version: string,
+  result: { version?: string } | null | Error,
+  download: "ok" | Error = "ok"
+): FakeUpdater {
+  const fake: FakeUpdater = {
+    downloads: 0,
     setFeedURL: () => {},
     checkForUpdates: async () => {
       if (result instanceof Error) throw result;
       return result === null ? null : { updateInfo: result };
     },
+    downloadUpdate: async () => {
+      fake.downloads += 1;
+      if (download instanceof Error) throw download;
+      return ["MoChenAI-Setup-0.2.0.exe"];
+    },
     currentVersion: { version }
   };
+  return fake;
 }
 
 describe("createAutoUpdateService", () => {
@@ -83,6 +96,7 @@ describe("createAutoUpdateService", () => {
     const updater: UpdaterLike = {
       setFeedURL: () => {},
       checkForUpdates: async () => null,
+      downloadUpdate: async () => [],
       currentVersion: { version: "0.1.0" }
     };
     (updater as { autoDownload?: boolean }).autoDownload = true;
@@ -106,6 +120,7 @@ describe("createAutoUpdateService", () => {
     const updater: UpdaterLike = {
       setFeedURL: (options) => calls.push(options),
       checkForUpdates: async () => null,
+      downloadUpdate: async () => [],
       currentVersion: { version: "0.1.0" }
     };
     const service = createAutoUpdateService({
@@ -115,6 +130,88 @@ describe("createAutoUpdateService", () => {
     });
     await service.check();
     expect(calls).toEqual([{ provider: "generic", url: "https://example.com/releases" }]);
+  });
+});
+
+describe("install", () => {
+  it("查到新版本才拉包：downloaded，且只下一次", async () => {
+    const updater = fakeUpdater("0.1.0", { version: "0.2.0" });
+    const service = createAutoUpdateService({
+      updater,
+      isPackaged: true,
+      feedUrl: "https://example.com/downloads"
+    });
+    const result = await service.install();
+    expect(result.status).toBe("downloaded");
+    expect(result.latestVersion).toBe("0.2.0");
+    expect(result.note).toContain("已下载");
+    expect(updater.downloads).toBe(1);
+  });
+
+  it("不值得出网的三档一个字节都不下：dev / disabled / up-to-date", async () => {
+    const dev = fakeUpdater("0.1.0", { version: "0.2.0" });
+    expect(
+      (
+        await createAutoUpdateService({
+          updater: dev,
+          isPackaged: false,
+          feedUrl: "https://example.com/downloads"
+        }).install()
+      ).status
+    ).toBe("dev");
+    expect(dev.downloads).toBe(0);
+
+    const disabled = fakeUpdater("0.1.0", { version: "0.2.0" });
+    expect(
+      (
+        await createAutoUpdateService({
+          updater: disabled,
+          isPackaged: true,
+          feedUrl: null
+        }).install()
+      ).status
+    ).toBe("disabled");
+    expect(disabled.downloads).toBe(0);
+
+    const same = fakeUpdater("0.1.0", { version: "0.1.0" });
+    expect(
+      (
+        await createAutoUpdateService({
+          updater: same,
+          isPackaged: true,
+          feedUrl: "https://example.com/downloads"
+        }).install()
+      ).status
+    ).toBe("up-to-date");
+    expect(same.downloads).toBe(0);
+  });
+
+  it("检查就失败时不下包，原样把原因带回来", async () => {
+    const updater = fakeUpdater("0.1.0", new Error("getaddrinfo ENOTFOUND"));
+    const service = createAutoUpdateService({
+      updater,
+      isPackaged: true,
+      feedUrl: "https://example.com/downloads"
+    });
+    const result = await service.install();
+    expect(result.status).toBe("error");
+    expect(result.note).toContain("ENOTFOUND");
+    expect(updater.downloads).toBe(0);
+  });
+
+  it("下到一半断了也回 error（附官网兜底那句），不假装成功", async () => {
+    const updater = fakeUpdater("0.1.0", { version: "0.2.0" }, new Error("socket hang up"));
+    const service = createAutoUpdateService({
+      updater,
+      isPackaged: true,
+      feedUrl: "https://example.com/downloads"
+    });
+    const result = await service.install();
+    expect(result.status).toBe("error");
+    expect(result.latestVersion).toBe("0.2.0");
+    expect(result.note).toContain("socket hang up");
+    expect(result.note).toContain("官网");
+    expect(updater.downloads).toBe(1);
   });
 });
 

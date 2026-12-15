@@ -39,6 +39,20 @@ import { realpath } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { IPC_CHANNELS } from "@mochen/contracts";
+// 参数形状的**规则件**（上限常量 / `textRule` 那一族 / 通道 → 形状的表）2026-12-13 搬到
+// `./ipc-arg-rules.ts`：那半边是「每加一条通道写一行」的数据，只增不减；判据留在这里。
+// 原先从这里拿这些符号的调用点（`ipc-guard.test.ts` 等）不改，故一并转出。
+import { argRulesFor, type ArgRule } from "./ipc-arg-rules.js";
+export {
+  IPC_ARG_SHAPES,
+  MAX_ABS_PATH_CHARS,
+  MAX_BODY_CHARS,
+  MAX_ID_CHARS,
+  MAX_MATERIALS_FETCH_URL_CHARS,
+  MAX_MATERIALS_SEARCH_CHARS,
+  MAX_REL_PATH_CHARS,
+  argRulesFor
+} from "./ipc-arg-rules.js";
 
 /* ----------------------------------------------------------------------------------------------- */
 /* 一、来源判定                                                                                      */
@@ -79,6 +93,7 @@ export function installedRendererTrust(): RendererTrust | null {
 // 通道级授权（台账第六十九节）：判据真身在 channel-trust.ts，这里只 import（铁律 6）。
 import { channelTrustVerdict } from "./channel-trust.js";
 import { TRASH_DENY_REPLIES } from "./trash-deny.js";
+import { UPDATE_DENY_REPLIES } from "./update-deny.js";
 
 function parseUrl(raw: unknown): URL | null {
   if (typeof raw !== "string" || raw === "") return null;
@@ -221,125 +236,20 @@ export function resolveRendererLoad(input: RendererLoadInput): RendererLoad {
 /* 二、参数形状闸                                                                                     */
 /* ----------------------------------------------------------------------------------------------- */
 
-/**
- * 上限是「正常渲染层递得出来的东西」的量级，不是「攻击载荷」的量级：
- * 超了就说明确实不是这个 app 的界面递来的，直接拒。
+/*
+ * 形状本身（上限常量、`textRule` 那一族构造器、通道 → 形状的表）住在 `./ipc-arg-rules.ts`
+ * （2026-12-13 拆分），这里只留「怎么用它判」。
+ *
+ * `IPC_NO_ARG_CHANNELS` **没有跟着搬**：它与那张形状表是同一个判据的两半——并集必须覆盖
+ * 全部「主进程收」的通道（`ipc-guard.test.ts` 与 `channel-trust.test.ts` 都按这两边合起来核）。
+ * 拆到两个文件里，往后只改一边的人就看不见另一边，「这算不算登记过」会被判成两种样子。
  */
-export const MAX_ABS_PATH_CHARS = 4096;
-export const MAX_REL_PATH_CHARS = 1024;
-export const MAX_ID_CHARS = 256;
-/** 单篇正文上限：4M 字（约 12 MB utf-8）——比任何一本真实书都宽，窄到 1M 会把长文拦成「保存失败」。 */
-export const MAX_BODY_CHARS = 4_000_000;
-/** 素材库联网搜索的搜索词上限（2026-10-24）：够放一整句问句，又短到不会被拿来塞别的东西。 */
-export const MAX_MATERIALS_SEARCH_CHARS = 120;
-/**
- * 取全文那条通道的链接长度上限（2026-10-24）：搜索站给的跳转链实测能到 450 字符，
- * 2000 够装下最长的那种，又短到不会被拿来塞别的东西。
- */
-export const MAX_MATERIALS_FETCH_URL_CHARS = 2000;
 
 /** 被挡下的四种原因：来源不对 / 通道档位没满足 / 参数形状不对 / 追加检查没过。`guard` 档的判定住在 channel-trust.ts。 */
 export type GuardDenyKind = "untrusted" | "arg" | "check" | "guard";
 export interface DenyInfo {
   message: string;
   kind: GuardDenyKind;
-}
-
-/** 返回 null＝这一位参数认了；返回中文字符串＝挡下的理由。 */
-export type ArgRule = (value: unknown, index: number) => string | null;
-
-export interface TextRuleOptions {
-  maxLength?: number;
-  /** 「空串也算合法」只给正文这种**允许清空**的字段；路径与 id 一律不许空。 */
-  allowEmpty?: boolean;
-  label?: string;
-}
-
-export function textRule(options: TextRuleOptions = {}): ArgRule {
-  const maxLength = options.maxLength ?? MAX_ID_CHARS;
-  const label = options.label ?? "这条指令";
-  return (value, index) => {
-    if (typeof value !== "string") {
-      return `${label}的第 ${index + 1} 个参数不是一段文本（收到 ${typeName(value)}），主进程不接。`;
-    }
-    // NUL 单独提出来：系统调用在 `\0` 处截断路径，于是「校验的串」与「真去打开的串」不是同一串。
-    if (value.includes("\0")) {
-      return `${label}的参数里含 \\0：路径会在它那儿被截断，这种串不是界面递出来的。`;
-    }
-    if (value.length > maxLength) {
-      return `${label}的参数有 ${value.length} 个字符，超过上限 ${maxLength}。`;
-    }
-    if (!options.allowEmpty && value.trim() === "") {
-      return `${label}的参数是空的。`;
-    }
-    return null;
-  };
-}
-
-/** 可选文本（`string | undefined`）：不给＝不判，给了就按 textRule 判。 */
-export function optionalTextRule(options: TextRuleOptions = {}): ArgRule {
-  const inner = textRule(options);
-  return (value, index) => (value === undefined ? null : inner(value, index));
-}
-
-export function objectRule(label = "这条指令"): ArgRule {
-  return (value, index) => {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) {
-      return `${label}的第 ${index + 1} 个参数不是一个对象（收到 ${typeName(value)}）。`;
-    }
-    return null;
-  };
-}
-
-/** `object | null`：导出那条桥上「这本书还没建」是真的合法状态。 */
-export function objectOrNullRule(label = "这条指令"): ArgRule {
-  return (value, index) => (value === null ? null : objectRule(label)(value, index));
-}
-
-export function arrayRule(label = "这条指令"): ArgRule {
-  return (value, index) =>
-    Array.isArray(value)
-      ? null
-      : `${label}的第 ${index + 1} 个参数不是一个列表（收到 ${typeName(value)}）。`;
-}
-
-export function booleanRule(label = "这条指令"): ArgRule {
-  return (value, index) =>
-    typeof value === "boolean" ? null : `${label}的第 ${index + 1} 个参数不是真/假。`;
-}
-
-/** 文本或字节串（导出那条桥两样都收）。 */
-export function textOrBytesRule(label = "这条指令"): ArgRule {
-  return (value, index) => {
-    if (typeof value === "string") {
-      return value.includes("\0") || value.length > MAX_BODY_CHARS
-        ? `${label}的第 ${index + 1} 个参数不是能写盘的那段内容。`
-        : null;
-    }
-    if (value instanceof Uint8Array) {
-      return value.byteLength > MAX_BODY_CHARS ? `${label}的字节数超过上限。` : null;
-    }
-    return `${label}的第 ${index + 1} 个参数既不是文本也不是字节（收到 ${typeName(value)}）。`;
-  };
-}
-
-/**
- * 「这一位不在这里判」的显式记号。
- *
- * 为什么要占一格而不是省略：形状表是**每条通道都有**的清单，空着写等于没登记过；
- * 而白名单类的判定（`book-data` 的键、provider 的草稿）住在各自的真身里，这里再判一遍就是第二份判据。
- */
-export function uncheckedRule(reason: string): ArgRule {
-  // 这句检查不参与跨进程判定，只是逼着登记的人在表里写清「那件事的判据住在哪儿」。
-  if (reason === "") throw new Error("uncheckedRule 必须写明判定住在哪一处，否则等于偷偷放行");
-  return () => null;
-}
-
-function typeName(value: unknown): string {
-  if (value === null) return "null";
-  if (value === undefined) return "undefined";
-  if (Array.isArray(value)) return "数组";
-  return typeof value;
 }
 
 /** 按位置校验的规则；`args[i]` 只有 `rules[i]` 存在时才判。 */
@@ -352,178 +262,8 @@ export interface GuardOptions {
   args?: ArgRule[];
 }
 
-const relPath = (label: string): ArgRule => textRule({ maxLength: MAX_REL_PATH_CHARS, label });
-const id = (label: string): ArgRule => textRule({ maxLength: MAX_ID_CHARS, label });
-/** 书根/绝对路径那一档（2026-11-24 收拢：9 处同形各抄一遍会把 800 行闸顶爆）。 */
-const pathRule = (label: string): ArgRule => textRule({ maxLength: MAX_ABS_PATH_CHARS, label });
-
-/**
- * 通道 → 参数形状（**一份表**，新增通道先在这里点名）。
- *
- * 只验形状不验语义：`book:open` 是不是真目录、`book-data` 的键在不在白名单里，
- * 那些判定各自住在 fs-store / service 里，这里再抄一遍就是两份判据。
- */
-export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
-  [IPC_CHANNELS.bookOpen]: [pathRule("打开作品目录")],
-  // 作品库（2026-10-21）：移除一条只递书根的绝对路径；「是不是真在清单里」由 store 自己判。
-  [IPC_CHANNELS.bookForget]: [pathRule("要从作品库移除的作品目录")],
-  // 删除作品（2026-11-24）：同样只递书根的绝对路径；「是哪一本」由主进程按书根删。
-  [IPC_CHANNELS.bookTrash]: [pathRule("删除作品")],
-  // 读另一本书的设定条目（2026-11-24）：同样只递书根；只读通道，合并与写盘在当前书那侧。
-  [IPC_CHANNELS.biblePeek]: [pathRule("要读取设定的作品")],
-  [IPC_CHANNELS.bookCreate]: [objectRule("新建作品")],
-  [IPC_CHANNELS.bookSaveMeta]: [objectRule("保存作品设置")],
-  [IPC_CHANNELS.bookDataRead]: [
-    uncheckedRule("键的白名单判定住在 book-service 与 fs-store，抄第二份就是两份判据")
-  ],
-  [IPC_CHANNELS.bookDataWrite]: [
-    uncheckedRule("键的白名单判定住在 book-service"),
-    textRule({ maxLength: MAX_BODY_CHARS, allowEmpty: true, label: "要写的设定 JSON" })
-  ],
-  [IPC_CHANNELS.docRead]: [relPath("读文稿")],
-  [IPC_CHANNELS.docWrite]: [
-    relPath("存文稿"),
-    // 正文允许空串：用户真的会把一篇稿子清空，那条路不能因为加固变成「存不下去」。
-    textRule({ maxLength: MAX_BODY_CHARS, allowEmpty: true, label: "正文" }),
-    id("期望指纹")
-  ],
-  [IPC_CHANNELS.docCreate]: [
-    relPath("新建文稿"),
-    textRule({ maxLength: MAX_REL_PATH_CHARS, label: "文稿标题" })
-  ],
-  // 改文件名（2026-11-20）：与新建同形——旧 relPath + 新标题；新路径由主进程用同一份 `planDocRelPath` 规划。
-  [IPC_CHANNELS.docRename]: [
-    relPath("要改名的文稿"),
-    textRule({ maxLength: MAX_REL_PATH_CHARS, label: "新标题" })
-  ],
-  // 只重算一篇（P1-4 后半，2026-10-10）：入参与 `doc:read` 同形，但它是这一批新开的通道，
-  // 所以按最严的那条走——realpath 的「书内」判定也一并挂上（注册点那条 `check`），
-  // 不继承 `doc:read` 当时的历史遗漏。`doc:read` 要不要补同一道，记在扫描总单 P1-7 的后续里。
-  [IPC_CHANNELS.docRefresh]: [relPath("重算文稿")],
-  // 回收站（2026-10-10）：删只递一篇的 relPath（realpath 闸在注册点那条 check，与 doc:* 同款）；
-  // 还原只递条目名，盘上路径由主进程按当前书拼（与 market:install 同一条铁律）。
-  [IPC_CHANNELS.docTrash]: [relPath("要移入回收站的文稿")],
-  [IPC_CHANNELS.trashRestore]: [id("回收站条目名")],
-  [IPC_CHANNELS.trashPurge]: [id("回收站条目名")],
-  // 整书备份（2026-10-10）：create 递触发方式（非 "daily" 一律按 manual 处理，回退在 service）；
-  // restore 只递备份目录名，盘上路径由主进程按当前书拼（与 trash:restore 同一条铁律）。
-  [IPC_CHANNELS.bookBackupCreate]: [id("备份触发方式")],
-  [IPC_CHANNELS.bookBackupRestore]: [id("备份条目名")],
-  // 整本备份文件（2026-12-02）：恢复只递 merge / overwrite 两个词，路径由选文件框定。
-  [IPC_CHANNELS.bookArchiveRestore]: [id("恢复方式")],
-  [IPC_CHANNELS.agentStartTurn]: [objectRule("这一轮对话")],
-  [IPC_CHANNELS.agentInterrupt]: [id("打断的轮次")],
-  [IPC_CHANNELS.agentDecide]: [objectRule("这条审批")],
-  [IPC_CHANNELS.agentDiff]: [id("提案")],
-  [IPC_CHANNELS.agentLoadSession]: [
-    relPath("线程"),
-    optionalTextRule({ maxLength: MAX_ID_CHARS, label: "会话 id" })
-  ],
-  [IPC_CHANNELS.agentContextPreview]: [objectRule("上下文预览的询问")],
-  // 多稿择优（P0-②）：两条都收对象入参（集句柄 + 稿序号 / 只集句柄）。
-  // 集在不在、稿序号指得到谁，判定住在 multi-sample 的取集那一步，这里再抄一遍就是第二份判据。
-  [IPC_CHANNELS.agentPickDraft]: [objectRule("要选的那一稿")],
-  [IPC_CHANNELS.agentDiscardDrafts]: [objectRule("要丢弃的那一集")],
-
-  [IPC_CHANNELS.providerSave]: [objectRule("这条连接草稿")],
-  [IPC_CHANNELS.providerConnectionRemove]: [id("要删的连接")],
-  [IPC_CHANNELS.providerListModels]: [uncheckedRule("草稿可选，判定住在 provider-models")],
-  [IPC_CHANNELS.providerVerify]: [id("要体检的连接")],
-  [IPC_CHANNELS.providerProfileUpsert]: [objectRule("这份档案草稿")],
-  [IPC_CHANNELS.providerProfileRemove]: [id("要删的档案")],
-  [IPC_CHANNELS.providerProfileEnable]: [id("要启停的档案"), booleanRule("档案的启停")],
-  // 后台杂活模型（2026-11-20）：`{ profileId: string | null }`。字段语义与外键判定
-  // 住在 contracts 的 setUtilityProfileInputSchema 与 provider-settings，这里只看形状。
-  [IPC_CHANNELS.providerSetUtility]: [objectRule("后台杂活模型的选择")],
-  [IPC_CHANNELS.appOpenExternal]: [id("这家服务商")],
-  [IPC_CHANNELS.appOpenWebSource]: [pathRule("要打开的链接")],
-
-  [IPC_CHANNELS.skillsRead]: [id("技能来源"), relPath("技能文件")],
-  // 兑换码是一整段文本：这里只管形状（是文本、无 NUL、别长到离谱）；
-  // 「长度 ≤ SKILL_REDEEM_MAX_CHARS / 字段合法」那层语义判定住在 contracts 的解码端。
-  [IPC_CHANNELS.skillsRedeem]: [textRule({ maxLength: MAX_BODY_CHARS, label: "兑换码" })],
-  // 在线技能源（2026-11-10）：三条都只收一段地址文本。
-  // 形状闸只管「是文本、无 NUL、别长到离谱」；「是不是 https、是不是 GitHub 的哪种形态」
-  // 住在 contracts 的 parseSkillUrl（主进程与渲染层共用同一份判据）。
-  // 上限按绝对路径那一档给：仓库地址带分支与多层目录，256 那档会把正常地址误杀。
-  [IPC_CHANNELS.skillsRemoteList]: [pathRule("技能源地址")],
-  [IPC_CHANNELS.skillsRemotePreview]: [pathRule("技能地址")],
-  [IPC_CHANNELS.skillsRemoteInstall]: [pathRule("技能地址")],
-  // 网页转技能：同样只收一条 URL 文本（长度上限与技能地址同档）。
-  [IPC_CHANNELS.skillsWebpageConvert]: [pathRule("网页地址")],
-  // 自写技能的草稿是对象：字段级校验在 contracts 的 skillAuthorDraftSchema（返回中文 issue）。
-  [IPC_CHANNELS.skillsAuthorSave]: [objectRule("技能草稿")],
-  [IPC_CHANNELS.skillsRemove]: [id("要删的技能目录")],
-  [IPC_CHANNELS.marketInstall]: [id("要装的技能")],
-  [IPC_CHANNELS.marketUninstall]: [id("要卸的技能")],
-  [IPC_CHANNELS.pluginsToggle]: [id("插件目录名"), booleanRule("启用还是停用")],
-  [IPC_CHANNELS.pluginsUninstall]: [id("要卸载的插件")],
-  [IPC_CHANNELS.pluginsSource]: [id("要看源码的插件")],
-  [IPC_CHANNELS.pluginsConsent]: [id("要允许运行的插件")],
-  [IPC_CHANNELS.pluginsConsentDiff]: [id("要看改动的插件")],
-  [IPC_CHANNELS.changesRead]: [relPath("那条备份")],
-  [IPC_CHANNELS.changesDiff]: [relPath("那条备份"), relPath("要比的那一篇")],
-  [IPC_CHANNELS.changesDiffPair]: [
-    relPath("第一条备份"),
-    relPath("第二条备份"),
-    relPath("要比的那一篇")
-  ],
-  [IPC_CHANNELS.changesRestore]: [relPath("那条备份"), id("期望指纹")],
-  [IPC_CHANNELS.changesRetentionSave]: [objectRule("保留上限")],
-  [IPC_CHANNELS.appearanceSave]: [objectRule("外观设置")],
-  [IPC_CHANNELS.buildExport]: [
-    arrayRule("要导出的文稿列表"),
-    objectOrNullRule("这本书的元信息"),
-    objectRule("导出选项")
-  ],
-  [IPC_CHANNELS.saveFileExport]: [
-    textOrBytesRule("要导出的内容"),
-    textRule({ maxLength: MAX_REL_PATH_CHARS, label: "导出文件名" }),
-    optionalTextRule({ maxLength: MAX_REL_PATH_CHARS, label: "保存对话框的标题" })
-  ],
-  // 设置备份（2026-12-03）：两条都只收 JSON 文本，反序列化与形状判定在主进程服务里。
-  // 上限取单篇正文那档：设置包再大也远小于一本书。
-  [IPC_CHANNELS.settingsBackupExport]: [
-    textRule({ maxLength: MAX_BODY_CHARS, label: "设置包内容" }),
-    textRule({ maxLength: MAX_REL_PATH_CHARS, label: "设置包文件名" })
-  ],
-  [IPC_CHANNELS.settingsBackupImportProvider]: [
-    textRule({ maxLength: MAX_BODY_CHARS, label: "模型配置段" })
-  ],
-  [IPC_CHANNELS.appNotify]: [
-    textRule({ maxLength: MAX_ID_CHARS, label: "通知标题" }),
-    textRule({ maxLength: MAX_REL_PATH_CHARS, allowEmpty: true, label: "通知正文" })
-  ],
-  [IPC_CHANNELS.appFlushQuitDone]: [objectRule("落盘的回话")],
-  // TXT 导入（2026-10-11）：预览无参；提交递一章目清单（对象），清单内部每章的标题/正文
-  // 形状与总量判定住在 import-service 的 commit——这里再逐章判就是第二份判据。
-  [IPC_CHANNELS.importCommit]: [objectRule("这一批导入的章节")],
-  // 全书替换（2026-10-15）：递的是一个对象（要找的文本 + 换成什么）。
-  // 那两段文本的语义（空查询一律拒）判定住在 `book-replace.ts`，这里再判一遍就是第二份判据；
-  // 这条通道也没有 relPath 参数，所以注册点**不挂** insideCurrentBook（挂上会把空路径判成书外）。
-  [IPC_CHANNELS.bookReplaceAll]: [objectRule("全书替换的输入")],
-  // WebDAV 远程备份（2026-10-15）：config-save 递配置草稿（密钥三态见契约，语义判定住在
-  // webdav-config-store.ts）；pull 只递一个远程备份目录名——盘上落点由主进程按当前书根拼。
-  [IPC_CHANNELS.webdavConfigSave]: [objectRule("WebDAV 配置草稿")],
-  [IPC_CHANNELS.webdavPull]: [id("远程备份条目名")],
-  // 素材库联网搜索（2026-10-24）：只收一个搜索词，长度有上限。
-  [IPC_CHANNELS.materialsSearch]: [
-    textRule({ maxLength: MAX_MATERIALS_SEARCH_CHARS, label: "搜索词" })
-  ],
-  // 取全文（2026-10-24）：只收一条链接。协议白名单不在这里判——它住在 web-read.ts 那条链上
-  // （与「点开来源」同源），这里只管形状与长度。
-  [IPC_CHANNELS.materialsFetch]: [
-    textRule({ maxLength: MAX_MATERIALS_FETCH_URL_CHARS, label: "网页链接" })
-  ]
-};
-
-export function argRulesFor(channel: string): ArgRule[] {
-  return IPC_ARG_SHAPES[channel] ?? [];
-}
-
 /**
  * 本来就没有参数的通道：渲染层递不进任何东西，所以形状表里没有它们的位置。
- *
  * 与 `IPC_ARG_SHAPES` 并起来必须覆盖全部「主进程收」的通道（`ipc-guard.test.ts` 钉着这条并集）。
  * 新增一条带参数的通道如果两边都不落，那位参数就等于从没验过——这正是 P1-7 的原病。
  */
@@ -534,8 +274,18 @@ export const IPC_NO_ARG_CHANNELS: readonly string[] = [
   IPC_CHANNELS.agentListSessions,
   IPC_CHANNELS.providerGet,
   IPC_CHANNELS.skillsList,
+  IPC_CHANNELS.skillsImportPack, // 2026-12-12：选文件框在主进程，渲染层无参
+  IPC_CHANNELS.skillsImportFolder,
+  IPC_CHANNELS.skillsImportOverwrite, // 覆盖重导（2026-12-12）：覆盖谁由主进程的会话记忆定
+  IPC_CHANNELS.skillsOpenBackup, // 打开留档目录（2026-12-12）：目录由主进程拼，不递路径
+  IPC_CHANNELS.skillsRestoreBackup, // 恢复上一版（2026-12-13）：恢复谁、从哪份恢复全在主进程记忆里
+  IPC_CHANNELS.skillsListBackups, // 留档清单（2026-12-13）：枚举哪一个目录也由主进程定
   IPC_CHANNELS.marketList,
   IPC_CHANNELS.pluginsList,
+  // DSH 插件清单（2026-12-14）：profile 目录与应用自己的那份 dsh 安装全由主进程定，渲染层无参。
+  IPC_CHANNELS.dshPluginsList,
+  // DSH 界面收起（2026-12-14）：只管关掉主进程那块内嵌视图，没有参数。
+  IPC_CHANNELS.dshUiClose,
   IPC_CHANNELS.changesList,
   IPC_CHANNELS.changesRetentionGet,
   IPC_CHANNELS.changesPruneNow,
@@ -545,9 +295,24 @@ export const IPC_NO_ARG_CHANNELS: readonly string[] = [
   // 导出整本备份文件（2026-12-02）：落点由主进程弹保存框定，渲染层不递参数。
   IPC_CHANNELS.bookArchiveExport,
   IPC_CHANNELS.importPreview,
+  // 上传到素材库两条（2026-12-13）：选文件框与选目录框全在主进程弹，渲染层连路径都递不进来。
+  IPC_CHANNELS.materialsUploadFiles,
+  IPC_CHANNELS.materialsUploadFolder,
+  // 壁纸三条（2026-12-14）：同一条规矩——选图框在主进程弹，落点与文件名也由主进程定。
+  // 渲染层递不了路径，也就没有「把磁盘任意位置的一张图挂上屏」这条路。
+  IPC_CHANNELS.appearancePickWallpaper,
+  IPC_CHANNELS.appearanceLoadWallpaper,
+  IPC_CHANNELS.appearanceClearWallpaper,
+  // 参考图 OCR（2026-12-15）：同一条规矩——选图框在主进程弹，图路径递不进渲染层。
+  IPC_CHANNELS.imageOcrPick,
+  // SkillHub 分类（2026-12-14 补登记）：只读全表，没有参数。
+  IPC_CHANNELS.skillHubCategories,
   IPC_CHANNELS.updateCheck,
-  // WebDAV 远程备份（2026-10-15）：config-get / verify / push / list 全部无参——
-  // 要落到哪台服务器哪本书哪一份，全由主进程按配置与当前书根自己拼。
+  // 下载并安装（2026-12-12）：与检查同一条规矩——没有参数，更新源与装法全由主进程定。
+  IPC_CHANNELS.updateInstall,
+  // 朱雀检测窗（2026-12-13）：不收参数，地址写死在 zhuque-navigation。
+  IPC_CHANNELS.appOpenZhuqueDetector,
+  // WebDAV 四条（2026-10-15）：全部无参——落到哪台服务器、哪本书、哪一份全由主进程自己拼。
   IPC_CHANNELS.webdavConfigGet,
   IPC_CHANNELS.webdavVerify,
   IPC_CHANNELS.webdavPush,
@@ -599,14 +364,8 @@ const IPC_DENY_REPLIES: Record<string, (info: DenyInfo) => unknown> = {
   // 回收站四条（2026-10-10；彻底删除 2026-12-01）被挡时的契约回话住在 trash-deny.ts（行数预算）。
   [IPC_CHANNELS.docTrash]: docDeny,
   ...TRASH_DENY_REPLIES,
-  // 检查更新被挡（只有形状闸一种：它没有参数）——按 UpdateCheckResult 的 error 档回，
-  // 别让「关于」页那颗按钮在闸拦下时悬死在 await 上。
-  [IPC_CHANNELS.updateCheck]: (info) => ({
-    status: "error",
-    version: "",
-    latestVersion: null,
-    note: info.message
-  }),
+  // 更新两条（2026-10-10 / 2026-12-12）被挡时的回话住在 update-deny.ts（行数预算），理由与回收站那组相同。
+  ...UPDATE_DENY_REPLIES,
   // TXT 导入两条（2026-10-11）被挡时照各自契约的失败档回话：对话框两条链都按 result.ok 分支，
   // 抛错会让「选文件」那颗按钮悬死在 await 上。
   [IPC_CHANNELS.importPreview]: (info) => ({
@@ -640,8 +399,7 @@ const IPC_DENY_REPLIES: Record<string, (info: DenyInfo) => unknown> = {
   [IPC_CHANNELS.webdavList]: webdavDenyIo,
   [IPC_CHANNELS.webdavPull]: webdavDenyIo,
   // 多稿择优（P0-②）被挡时照 DraftSetResult 的失败档回话：调用点 await 后按 result.ok 分支，
-  // 抛错会让「用这一稿 / 丢掉这几稿」那颗按钮悬死在 await 上。`message` 已如实报出被挡的原因，
-  // `reason` 取 gone（＝这几稿作废，重发一轮）是最贴近的失败档。
+  // 抛错会让「用这一稿」那颗钮悬死；`reason` 取 gone（＝这几稿作废，重发一轮）最贴近。
   [IPC_CHANNELS.agentPickDraft]: (info) => ({ ok: false, reason: "gone", message: info.message }),
   [IPC_CHANNELS.agentDiscardDrafts]: (info) => ({
     ok: false,
@@ -652,7 +410,41 @@ const IPC_DENY_REPLIES: Record<string, (info: DenyInfo) => unknown> = {
   // 分支的，抛错会让它悬死在 await 上。
   [IPC_CHANNELS.materialsSearch]: (info) => ({ ok: false, message: info.message }),
   // 取全文那条同理（2026-10-24）：面板那枚「加入素材库」也是 await 后按 result.ok 分支的。
-  [IPC_CHANNELS.materialsFetch]: (info) => ({ ok: false, message: info.message })
+  [IPC_CHANNELS.materialsFetch]: (info) => ({ ok: false, message: info.message }),
+  // 上传到素材库两条（2026-12-13）：面板那两个上传按钮同样 await 后按 result.ok 分支，
+  // 抛错会让它们悬死在 await 上。被挡是来源/档位问题，归到 read-error 是诚实的。
+  [IPC_CHANNELS.materialsUploadFiles]: (info) => ({
+    ok: false,
+    reason: "read-error",
+    message: info.message
+  }),
+  [IPC_CHANNELS.materialsUploadFolder]: (info) => ({
+    ok: false,
+    reason: "read-error",
+    message: info.message
+  }),
+  // 壁纸三条（2026-12-14）：外观页那三枚按钮同样 await 后按 `status` 分支，抛错会让它们悬在
+  // await 上。回话必须是**形状合法**的那一档：
+  //   · 选图被挡 → `rejected/read-failed`（外观页会把这句原样显示出来）；
+  //   · 读回被挡 → `none`（没壁纸是诚实状态，不该弹错）；
+  //   · 移除被挡 → `failed`（界面据此保留当前壁纸，不假装已撤下）。
+  [IPC_CHANNELS.appearancePickWallpaper]: (info) => ({
+    status: "rejected",
+    reason: "read-failed",
+    message: info.message
+  }),
+  [IPC_CHANNELS.appearanceLoadWallpaper]: () => ({ status: "none" }),
+  [IPC_CHANNELS.appearanceClearWallpaper]: (info) => ({
+    status: "failed",
+    message: info.message
+  }),
+  // 参考图 OCR（2026-12-15）：被挡时回 `rejected/failed`，面板据此把那句话说给用户听；
+  // 抛错会让调用点悬在 await 上（与壁纸选图同一条理由）。
+  [IPC_CHANNELS.imageOcrPick]: (info) => ({
+    status: "rejected",
+    reason: "failed",
+    message: info.message
+  })
 };
 
 /**

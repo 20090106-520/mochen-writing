@@ -575,6 +575,16 @@ describe("AI 味自动退稿闸（2026-10-10 二段）", () => {
     expect(again.text).toContain("自动退稿");
   });
 
+  it("退稿信带上命中原句（2026-12-05）：只给词名时模型常改错地方", async () => {
+    mode = "full-access";
+    const out = await host().call("write_doc", { doc: CHAPTER, content: HEAVY, why: "重写开局" });
+    expect(out.ok).toBe(false);
+    // 位置来自 analyzeAiFlavor（与闸同一份词表），给的是首次出现的那一句，不是又一个数。
+    expect(out.text).toContain("命中原句");
+    expect(out.text).toContain("嘴角勾起");
+    expect(collected).toEqual([]);
+  });
+
   it("设定文档（outline/）不闸：AI 腔的设定资料照样出提案", async () => {
     mode = "full-access";
     // P0-1：写入范围生效后，outline 是「世界」档案的地盘；主笔只碰当前章。

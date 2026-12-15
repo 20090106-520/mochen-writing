@@ -52,6 +52,7 @@ interface ExtraHit {
 const EXTRA_HIT_MAX_CHARS = 160;
 
 const BIBLE_TYPE_LABEL: Record<BibleEntry["type"], string> = {
+  stance: "作者立场",
   character: "人物",
   location: "地点",
   item: "物品",

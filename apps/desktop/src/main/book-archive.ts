@@ -102,8 +102,13 @@ async function collectTree(root: string, dir: string, out: ArchiveEntry[]): Prom
   }
 }
 
-/** 归档内路径 → 安全的书内相对路径；越界/绝对路径一律抛。 */
-function safeEntryName(name: string): string {
+/**
+ * 归档内路径 → 安全的相对路径；越界/绝对路径一律抛。
+ *
+ * 2026-12-12 起也导出给 `skill-pack-import-service.ts` 用：同样是「从 zip 里读出来的名字」，
+ * 同样是穿越那条判据——两边各写一份，迟早一边拦住另一边放过（铁律 6）。
+ */
+export function safeEntryName(name: string): string {
   if (name === "" || name.includes("\0")) throw new Error("归档里有一条空路径");
   const posix = name.replaceAll("\\", "/");
   if (posix.startsWith("/") || /^[A-Za-z]:/.test(posix)) {
