@@ -137,7 +137,9 @@ export const TOOL_LABELS: Record<AgentToolName, string> = {
   // 2026-11-20 设定提案：不写正文，生成一张待批准的设定卡。
   propose_bible: "提设定",
   // 2026-12-05 写完自查的只读读数（不写盘、不出网）。
-  check_vitality: "量活性"
+  check_vitality: "量活性",
+  // 2026-12-15 黄金三章诊断（只读规则层，移植自 dsh-novel-writer）。
+  diagnose_golden3: "诊黄金三章"
 };
 
 /**

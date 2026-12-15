@@ -375,6 +375,32 @@ export const TOOL_SPECS: ChatToolSpec[] = [
       text: { type: "string", description: "可选：要量的文字（不给就量 doc 或当前章）" },
       doc: { type: "string", description: "可选：要量的文稿路径，如 chapters/03-章名.md" }
     })
+  },
+  {
+    // 2026-12-15 黄金三章诊断（只读）：移植自 akira399/dsh-novel-writer 的规则层（MIT）。
+    // 顺序照 AGENT_TOOL_NAMES：排在花名册末尾。
+    // 【为什么只读、不进闸】六维里五维靠词表/阈值启发式命中（见 contracts/golden-three.ts），
+    // 主角亮相规则层不判；分数只用于快速定位，不是终判、不进退稿闸。
+    name: "diagnose_golden3",
+    description:
+      "对开篇前三章做黄金三章结构诊断（规则层，只读、不写盘、不出网）：按六维给 0–100 分——" +
+      "开场钩子（第一章前 150 字有没有进入事件）、主角亮相（规则层不判、固定 100，要你读完正文自己看）、" +
+      "冲突引入（每章冲突信号词密度）、爽点密度（字数是否达标、对话占比是否过少）、" +
+      "章末悬念（结尾 80 字有没有钩子）、设定灌输（连续三段以上无对话长段）。" +
+      "同时列出问题（必改 / 提醒），每条带原文证据与可执行建议。" +
+      "用户问开篇、前三章抓不抓人、要不要重修开头，或你写完开篇想自查时调用；" +
+      "分数只用于快速定位，词表命中有边，具体判断仍要读正文。",
+    parameters: object({
+      docs: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "可选：要诊断的章节路径数组（按顺序，最多 count 章），如 chapters/01-开局.md；不给就取本书前三章"
+      },
+      count: { type: "number", description: "可选：诊断前几章，默认 3，最多 10" },
+      min_chars: { type: "number", description: "可选：每章字数下限，默认 2000" },
+      max_chars: { type: "number", description: "可选：每章字数上限，默认 4000" }
+    })
   }
 ];
 

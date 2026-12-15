@@ -29,6 +29,7 @@ export * from "./ai-flavor.js";
 export * from "./flavor-calibration.js";
 export * from "./draft-rank.js";
 export * from "./text-vitality.js";
+export * from "./golden-three.js";
 export * from "./text-degeneration.js";
 export * from "./text-texture.js";
 export * from "./text-density.js";

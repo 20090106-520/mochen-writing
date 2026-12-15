@@ -91,6 +91,12 @@ const PHRASE: Record<string, (a: Record<string, unknown>) => string | null> = {
     if (text !== "") return `量一段文字的活性读数（${text.length} 字）。`;
     // 两个都不给就是量当前章：那一路走上面「不带参数」那句，不在这里再编一句。
     return null;
+  },
+  diagnose_golden3: (a) => {
+    const docs = Array.isArray(a["docs"]) ? a["docs"].filter((d) => typeof d === "string") : [];
+    if (docs.length === 0) return "诊断本书前三章的规则层读数。";
+    const names = docs.map((doc) => `《${docTitle(doc as string)}》`).join("、");
+    return `诊断${names}的规则层读数。`;
   }
 };
 

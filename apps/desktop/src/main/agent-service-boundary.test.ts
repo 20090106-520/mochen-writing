@@ -442,9 +442,9 @@ describe("agentService 边界拒绝与线程归一", () => {
     // 出站每一条都必须是完整 function 条目。2026-10-08 的裸 `{type:"web_search"}` 会让
     // 严格校验的端点回 400/422（tools[9].function: missing field `parameters`），整笔请求报废。
     expect(tools.every((tool) => tool.type === "function")).toBe(true);
-    // 十一枚本仓工具一枚不许被联网条目挤掉（TOOL_SPECS 是唯一真身；propose_bible、check_vitality
-    // 加入后 +2，2026-12-12 read_skill_file 再 +1）。
-    expect(tools.filter((tool) => tool.type === "function").length).toBe(11);
+    // 十二枚本仓工具一枚不许被联网条目挤掉（TOOL_SPECS 是唯一真身；propose_bible、check_vitality
+    // 加入后 +2，2026-12-12 read_skill_file 再 +1，2026-12-15 diagnose_golden3 再 +1）。
+    expect(tools.filter((tool) => tool.type === "function").length).toBe(12);
     service.dispose();
   });
 
@@ -469,8 +469,9 @@ describe("agentService 边界拒绝与线程归一", () => {
     // NETWORK_TOOL_NAMES 这一整类），不是「发个 false 字段」。
     expect(names).not.toContain(WEB_SEARCH_TOOL_NAME);
     expect(names).not.toContain("web_read");
-    // 摘掉联网不牵连别的：九枚书稿/技能/设定提案/活性自查工具一枚不少（2026-12-12 起含 read_skill_file）。
-    expect(names.length).toBe(9);
+    // 摘掉联网不牵连别的：十枚书稿/技能/设定提案/自查工具一枚不少（2026-12-12 起含 read_skill_file，
+    // 2026-12-15 起含 diagnose_golden3）。
+    expect(names.length).toBe(10);
     service.dispose();
   });
 });

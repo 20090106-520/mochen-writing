@@ -119,7 +119,10 @@ const READ_TOOLS = [
   "web_read",
   // 2026-12-05：写完自查的只读读数。审稿要拿它挑哪几处最像机器，主笔要拿它看自己这稿
   // 与本书已完稿差多少——六档案都该能调，所以进公共只读集。
-  "check_vitality"
+  "check_vitality",
+  // 2026-12-15：黄金三章诊断（规则层，只读）。世界/策划审开篇、主笔自查开篇、审稿挑开篇
+  // 硬伤都用得上，同属只读，六档案都能调。
+  "diagnose_golden3"
 ] as const satisfies readonly AgentToolName[];
 const WRITE_TOOLS_ALLOWED = [
   ...READ_TOOLS,

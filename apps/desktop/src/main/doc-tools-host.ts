@@ -29,6 +29,8 @@ import { runReadSkillFile, runUseSkill } from "./doc-tools-skill.js";
 import { runSearchDocs } from "./doc-tools-search.js";
 // 活性自查真身（2026-12-05）：同样只读、同样外移，宿主只转交来源与参数。
 import { runCheckVitality } from "./doc-tools-vitality.js";
+// 黄金三章诊断真身（2026-12-15，移植自 dsh-novel-writer）：只读、外移，理由同上。
+import { runDiagnoseGolden3 } from "./doc-tools-golden3.js";
 // 设定提案真身（2026-12-05）：补人物语言指纹两格时顶出预算，按同一种拆法外移。
 import { runProposeBible } from "./doc-tools-bible.js";
 import {
@@ -600,6 +602,12 @@ export function createDocToolHost(deps: DocToolHostDeps): ToolHost {
           },
           args
         );
+      }
+
+      if (name === "diagnose_golden3") {
+        // 黄金三章诊断（2026-12-15）：同样只读——不落盘、不过写入范围闸、不进任何闸。
+        // 真身在 doc-tools-golden3.ts，判据与评分在 contracts 的 goldenThreeOf。
+        return await runDiagnoseGolden3({ root: deps.root, docs: deps.docs }, args);
       }
 
       if (name === "propose_bible") {

@@ -21,7 +21,11 @@ export const AGENT_TOOL_NAMES = [
   // 2026-12-05 追加 check_vitality：写完自查用的只读读数（活性三枚 + 与本书已完稿的对比 +
   // 最像机器的三处）。只读、不出网、不落盘，所以归公共只读集，六档案都调得到。
   // 纪律见 text-vitality.ts：三枚读数只作相对比较，不作绝对判据、不聚合、不进任何闸。
-  "check_vitality"
+  "check_vitality",
+  // 2026-12-15 追加 diagnose_golden3：黄金三章诊断的规则层（移植自 dsh-novel-writer，MIT）。
+  // 只读、不出网、不落盘；判据见 golden-three.ts（字数/对话占比/章末钩子/开场钩子/设定灌输/
+  // 冲突词密度六条），分数只用于快速定位，不是终判、不进任何闸。
+  "diagnose_golden3"
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 
