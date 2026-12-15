@@ -220,11 +220,16 @@ export interface SkillSourcePreset {
   repo: string;
   ref: string;
   path: string;
+  /** 非 GitHub 的源：目前只有 SkillHub（列表走它的公开接口，正文按技能页地址取）。 */
+  source?: "skillhub";
   /** 上游许可。**核实到哪一步就写到哪一步**，不写「免费」这种含糊说法。 */
   license: string;
   /** 这个源适合拿来做什么 / 不适合做什么，一句话。 */
   fit: string;
 }
+
+/** SkillHub 小说技能榜预设的固定 id：主进程凭它调 SkillHub 公开列表，不拼 GitHub 地址。 */
+export const SKILLHUB_PRESET_ID = "skillhub-novel";
 
 export const SKILL_SOURCE_PRESETS: readonly SkillSourcePreset[] = [
   {
@@ -248,11 +253,24 @@ export const SKILL_SOURCE_PRESETS: readonly SkillSourcePreset[] = [
     path: "skills",
     license: "MIT",
     fit: "写小说用得上的是「头脑风暴」那几枚；其余是编程流程，按需装。"
+  },
+  {
+    id: SKILLHUB_PRESET_ID,
+    title: "SkillHub 小说技能榜",
+    summary: "SkillHub 上按热度排的小说与网文相关技能：去 AI 味、拆书、扫榜、写作流程、审校。",
+    owner: "",
+    repo: "",
+    ref: "",
+    path: "",
+    source: "skillhub",
+    license: "社区技能，授权与转载要求以 SkillHub 技能页为准",
+    fit: "带脚本的技能在墨宸里跑不了脚本，提示词与参考文档照常可用；装前点开看一眼正文。"
   }
 ];
 
 /** 源 → 可解析的地址（UI 与主进程共用，免得两处各拼一次 URL）。 */
 export function presetUrl(preset: SkillSourcePreset): string {
+  if (preset.source === "skillhub") return "https://skillhub.cn/skills";
   const base = `https://github.com/${preset.owner}/${preset.repo}`;
   return preset.path === "" ? base : `${base}/tree/${preset.ref}/${preset.path}`;
 }
@@ -376,7 +394,9 @@ export function hasFrontmatter(text: string): boolean {
 /** YAML 标量里不能出现换行；引号只在与内容冲突时才加，保持上游/用户写法原样。 */
 function yamlScalar(value: string): string {
   const one = value.replace(/\r?\n/g, " ").trim();
-  return /^[A-Za-z0-9\u4e00-\u9fa5（）、，。：·—\s/._-]*$/.test(one)
+  return /^[A-Za-z0-9\u4e00-\u9fa5（）【】《》〈〉、，。：；！？“”‘’…—～·\s/._\-,;:!?()[\]"']*$/.test(
+    one
+  )
     ? one
     : `"${one.replace(/"/g, '\\"')}"`;
 }
@@ -402,4 +422,91 @@ export function composeSkillMd(draft: {
     lines.push(`appliesTo: ${yamlScalar(draft.appliesTo.join("、"))}`);
   lines.push("---", "", body);
   return `${lines.join("\n")}\n`;
+}
+
+/* ───────────────────────────── SkillHub 技能地址（2026-12-15） ───────────────────────────── */
+
+/** 一个 SkillHub 技能的坐标。`handle` 空串表示地址里没带作者（按 slug 查）。 */
+export interface SkillHubTarget {
+  handle: string;
+  slug: string;
+  /** 规范化后的技能页地址：列出来、装的时候都用这一句回显。 */
+  pageUrl: string;
+}
+
+export type SkillHubUrlParse = { ok: true; target: SkillHubTarget } | { ok: false; notice: string };
+
+const SKILLHUB_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}$/;
+
+/**
+ * 认 SkillHub 的技能页地址与简写；**不是 SkillHub 的输入回 null**，交给 `parseSkillUrl` 走 GitHub 那条。
+ *
+ * 收这几种：
+ * - `https://skillhub.cn/skills/<作者>/<技能名>`（网页真实路由，作者是 handle，不带 @）
+ * - `https://skillhub.cn/skills/<技能名>`
+ * - `skillhub:<作者>/<技能名>`、`skillhub:<技能名>`（省掉域名的简写）
+ *
+ * 只认 https；作者名与技能名过同一套字符白名单（拼 API 地址前唯一的守卫）。
+ */
+export function parseSkillHubUrl(input: string): SkillHubUrlParse | null {
+  const raw = input.trim();
+  if (raw === "") return null;
+  const shorthand = /^skillhub:(.*)$/i.exec(raw);
+  if (shorthand !== null) {
+    const rest = (shorthand[1] ?? "").trim().replace(/^\/+|\/+$/g, "");
+    const parts = rest.split("/").map((one) => one.replace(/^@/, ""));
+    if (parts.length === 1) return hubTarget("", parts[0] ?? "");
+    if (parts.length === 2 && parts[0] !== "" && parts[1] !== "")
+      return hubTarget(parts[0] ?? "", parts[1] ?? "");
+    return {
+      ok: false,
+      notice:
+        "SkillHub 简写要写成 skillhub:作者/技能名 或 skillhub:技能名，也可以直接粘技能页链接。"
+    };
+  }
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  if (host !== "skillhub.cn" && host !== "www.skillhub.cn") return null;
+  if (url.protocol !== "https:") return { ok: false, notice: "只支持 https 的 SkillHub 链接。" };
+  const segments = url.pathname
+    .split("/")
+    .filter((one) => one !== "")
+    .map((one) => decodeSegment(one).replace(/^@/, ""));
+  if (segments[0] !== "skills") {
+    return {
+      ok: false,
+      notice:
+        "SkillHub 只认技能页地址（https://skillhub.cn/skills/作者/技能名 或 /skills/技能名）；插件请到插件页装。"
+    };
+  }
+  const rest = segments.slice(1);
+  if (rest.length === 1) return hubTarget("", rest[0] ?? "");
+  if (rest.length === 2 && rest[0] !== "" && rest[1] !== "")
+    return hubTarget(rest[0] ?? "", rest[1] ?? "");
+  return {
+    ok: false,
+    notice: "SkillHub 技能页地址段数不对：应该是 /skills/作者/技能名（或 /skills/技能名）。"
+  };
+}
+
+function hubTarget(handle: string, slug: string): SkillHubUrlParse {
+  if (handle !== "" && !SKILLHUB_NAME_RE.test(handle)) {
+    return { ok: false, notice: "SkillHub 地址里的作者名不合法。" };
+  }
+  if (!SKILLHUB_NAME_RE.test(slug)) {
+    return {
+      ok: false,
+      notice: "SkillHub 地址里的技能名不合法（只能字母数字、点、下划线、短横线）。"
+    };
+  }
+  const pageUrl =
+    handle === ""
+      ? `https://skillhub.cn/skills/${slug}`
+      : `https://skillhub.cn/skills/${handle}/${slug}`;
+  return { ok: true, target: { handle, slug, pageUrl } };
 }

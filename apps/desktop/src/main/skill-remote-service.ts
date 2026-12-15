@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   IPC_CHANNELS,
+  SKILLHUB_PRESET_ID,
   SKILL_CONTENT_MAX_BYTES,
   SKILL_FETCH_MAX_BYTES,
   SKILL_FETCH_TIMEOUT_MS,
@@ -11,6 +12,7 @@ import {
   hasFrontmatter,
   lastSegmentOf,
   marketTargetDir,
+  parseSkillHubUrl,
   parseSkillUrl,
   skillDirNameOf,
   sourceUrlOf,
@@ -18,9 +20,13 @@ import {
   type RemoteListResult,
   type RemoteSkillEntry,
   type RemoteSkillPreview,
+  type SkillHubTarget,
+  type SkillHubUrlParse,
   type SkillUrlTarget
 } from "@mochen/contracts";
-import { parseFrontmatter, scanSkills } from "@mochen/fs-store";
+import { isSkillTextFile, parseFrontmatter, scanSkills } from "@mochen/fs-store";
+import { safeEntryName } from "./book-archive.js";
+import { hubQuery, normalizeSkillHubMd, recordOf, strOf, type HubExtras } from "./skillhub-md.js";
 import { handleTrusted } from "./ipc-guard.js";
 
 /** electron 的 ipcMain.handle 的窄形状（与本目录其它服务同款）：装配处传真 ipcMain，测试处传注册表。 */
@@ -70,6 +76,17 @@ const RAW_MIRROR = "https://ghproxy.net/";
 
 const API_HEADERS = { accept: "application/vnd.github+json", "user-agent": "mochen" };
 
+/* ── SkillHub 技能源（2026-12-15） ──
+ * 只调它的公开只读接口：榜单 / 技能详情 / 文件清单 / 单个文本文件。
+ * 与 GitHub 那条一样，渲染层只递一个地址字符串；这里不执行包里的任何脚本。 */
+const SKILLHUB_API = "https://api.skillhub.cn";
+const SKILLHUB_LIST_KEYWORD = "小说";
+const SKILLHUB_LIST_LIMIT = 30;
+const SKILLHUB_EXTRA_MAX_FILES = 40;
+const SKILLHUB_EXTRA_MAX_BYTES = 256 * 1024;
+const SKILLHUB_PACK_MAX_BYTES = 5 * 1024 * 1024;
+const SKILLHUB_MAX_DEPTH = 4;
+
 export function createSkillRemoteService(deps: {
   /** 借只读那套的 `dirOf`：`<appData>/skills` 只在一处拼。 */
   dirOf: (source: "global" | "book") => string | null;
@@ -109,6 +126,13 @@ export function createSkillRemoteService(deps: {
 
   async function getJson(url: string): Promise<unknown> {
     return JSON.parse(await getText(url, API_HEADERS)) as unknown;
+  }
+
+  /** SkillHub 的只读 JSON（只带 UA / accept，不需要密钥）。 */
+  async function getHubJson(url: string): Promise<unknown> {
+    return JSON.parse(
+      await getText(url, { accept: "application/json", "user-agent": "mochen" })
+    ) as unknown;
   }
 
   /** 仓库内某条路径的 contents API 地址。ref 为空时交给 GitHub 用默认分支。 */
@@ -190,6 +214,29 @@ export function createSkillRemoteService(deps: {
   }
 
   async function list(idOrUrl: string): Promise<RemoteListResult> {
+    const requested = idOrUrl.trim();
+    if (requested === SKILLHUB_PRESET_ID) return listSkillHub();
+    const hub = parseSkillHubUrl(requested);
+    if (hub !== null) {
+      if (!hub.ok) return { entries: [], listed: false, notice: hub.notice, source: requested };
+      const names = await installedNames();
+      const { handle, slug, pageUrl } = hub.target;
+      const dirName = skillDirNameOf(slug);
+      return {
+        entries: [
+          {
+            url: pageUrl,
+            path: handle === "" ? slug : `${handle}/${slug}`,
+            dirName,
+            label: slug,
+            installed: names.has(dirName)
+          }
+        ],
+        listed: true,
+        notice: "",
+        source: pageUrl
+      };
+    }
     const source = sourceUrlOf(idOrUrl);
     const parsed = parseSkillUrl(source);
     if (!parsed.ok) return { entries: [], listed: false, notice: parsed.notice, source };
@@ -278,6 +325,13 @@ export function createSkillRemoteService(deps: {
     const cached = previewCache.get(key);
     if (cached !== undefined) return cached;
 
+    const hub = parseSkillHubUrl(key);
+    if (hub !== null) {
+      const hubResult = await previewSkillHub(hub);
+      previewCache.set(key, hubResult);
+      return hubResult;
+    }
+
     const parsed = parseSkillUrl(key);
     if (!parsed.ok) return emptyPreview(parsed.notice);
     const target = parsed.target;
@@ -338,32 +392,15 @@ export function createSkillRemoteService(deps: {
   }
 
   async function install(urlInput: string): Promise<RemoteInstallResult> {
+    const hub = parseSkillHubUrl(urlInput);
+    if (hub !== null) return installSkillHub(hub);
     const previewed = await preview(urlInput);
     if (!previewed.ok) return { ok: false, notice: previewed.notice, dirName: "", displayName: "" };
-    const root = deps.dirOf("global");
-    if (root === null)
-      return { ok: false, notice: "装不上：全局技能目录还没配好。", dirName: "", displayName: "" };
-    const dir = marketTargetDir(root, previewed.dirName);
-    if (dir === null) {
-      return {
-        ok: false,
-        notice: `装不上《${previewed.displayName}》：它的目录名不合法。`,
-        dirName: "",
-        displayName: previewed.displayName
-      };
-    }
-    const names = await installedNames();
-    if (names.has(previewed.dirName)) {
-      return {
-        ok: false,
-        notice: `《${previewed.displayName}》已经装过了（同名目录 ${previewed.dirName}），没有覆盖你已有的那份。想换版本先删掉它。`,
-        dirName: previewed.dirName,
-        displayName: previewed.displayName
-      };
-    }
+    const prepared = await prepareInstall(previewed);
+    if (!prepared.ok) return prepared.result;
     try {
-      await mkdir(dir, { recursive: true });
-      await writeFile(path.join(dir, SKILL_FILE_NAME), previewed.skillMd, "utf8");
+      await mkdir(prepared.dir, { recursive: true });
+      await writeFile(path.join(prepared.dir, SKILL_FILE_NAME), previewed.skillMd, "utf8");
     } catch (err) {
       return {
         ok: false,
@@ -375,6 +412,234 @@ export function createSkillRemoteService(deps: {
     return {
       ok: true,
       notice: `装好了《${previewed.displayName}》（${previewed.dirName}）。列表里点「挂入」才进这一轮上下文；打开自动技能的话，它会自己按需挂上。`,
+      dirName: previewed.dirName,
+      displayName: previewed.displayName
+    };
+  }
+
+  /** GitHub 与 SkillHub 共用的落盘前检查：全局目录配好没有 / 目录名合法没有 / 同名拒装。 */
+  async function prepareInstall(
+    previewed: RemoteSkillPreview
+  ): Promise<{ ok: true; dir: string } | { ok: false; result: RemoteInstallResult }> {
+    const root = deps.dirOf("global");
+    if (root === null) {
+      return {
+        ok: false,
+        result: {
+          ok: false,
+          notice: "装不上：全局技能目录还没配好。",
+          dirName: "",
+          displayName: ""
+        }
+      };
+    }
+    const dir = marketTargetDir(root, previewed.dirName);
+    if (dir === null) {
+      return {
+        ok: false,
+        result: {
+          ok: false,
+          notice: `装不上《${previewed.displayName}》：它的目录名不合法。`,
+          dirName: "",
+          displayName: previewed.displayName
+        }
+      };
+    }
+    const names = await installedNames();
+    if (names.has(previewed.dirName)) {
+      return {
+        ok: false,
+        result: {
+          ok: false,
+          notice: `《${previewed.displayName}》已经装过了（同名目录 ${previewed.dirName}），没有覆盖你已有的那份。想换版本先删掉它。`,
+          dirName: previewed.dirName,
+          displayName: previewed.displayName
+        }
+      };
+    }
+    return { ok: true, dir };
+  }
+
+  /** SkillHub 小说技能榜：按热度列前 30 条，条目地址是技能页链接。 */
+  async function listSkillHub(): Promise<RemoteListResult> {
+    const source = "SkillHub 小说技能榜（按热度）";
+    const apiUrl =
+      `${SKILLHUB_API}/api/skills?keyword=${encodeURIComponent(SKILLHUB_LIST_KEYWORD)}` +
+      `&page=1&pageSize=${SKILLHUB_LIST_LIMIT}&sortBy=score&order=desc`;
+    try {
+      const body = recordOf(await getHubJson(apiUrl));
+      const data = recordOf(body.data);
+      const list = Array.isArray(data.skills) ? data.skills : [];
+      const names = await installedNames();
+      const seen = new Set<string>();
+      const entries: RemoteSkillEntry[] = [];
+      for (const raw of list) {
+        const one = recordOf(raw);
+        const handle = strOf(recordOf(one.namespace).handle) || strOf(one.ownerName);
+        const slug = strOf(one.slug);
+        const parsed = parseSkillHubUrl(
+          handle === "" ? `skillhub:${slug}` : `skillhub:${handle}/${slug}`
+        );
+        if (parsed === null || !parsed.ok) continue;
+        const dirName = skillDirNameOf(parsed.target.slug);
+        if (seen.has(dirName)) continue;
+        seen.add(dirName);
+        entries.push({
+          url: parsed.target.pageUrl,
+          path: handle === "" ? slug : `${handle}/${slug}`,
+          dirName,
+          label: strOf(one.name) || slug,
+          installed: names.has(dirName)
+        });
+      }
+      return {
+        entries,
+        listed: true,
+        notice: entries.length === 0 ? "SkillHub 榜单这次没返回技能——稍后再试。" : "",
+        source
+      };
+    } catch (err) {
+      return { entries: [], listed: false, notice: `没列出来：${reasonOf(err)}`, source };
+    }
+  }
+
+  async function previewSkillHub(parsed: SkillHubUrlParse): Promise<RemoteSkillPreview> {
+    if (!parsed.ok) return emptyPreview(parsed.notice);
+    const target = parsed.target;
+    const query = hubQuery(target);
+    const base = `${SKILLHUB_API}/api/v1/skills/${encodeURIComponent(target.slug)}`;
+    try {
+      const detail = recordOf(await getHubJson(`${base}${query}`));
+      const skill = recordOf(detail.skill);
+      const mdUrl = `${base}/file?path=SKILL.md${query === "" ? "" : `&${query.slice(1)}`}`;
+      const text = await getText(mdUrl, { "user-agent": "mochen" });
+      const normalized = normalizeSkillHubMd(text, {
+        slug: target.slug,
+        detailName: strOf(skill.displayName),
+        detailSummary: strOf(skill.summary_zh) || strOf(skill.summary)
+      });
+      const bytes = Buffer.byteLength(normalized.skillMd, "utf8");
+      if (bytes > SKILL_CONTENT_MAX_BYTES) {
+        return emptyPreview(
+          `这份正文 ${Math.round(bytes / 1024)} KB，超过技能读取上限 ${Math.round(SKILL_CONTENT_MAX_BYTES / 1024)} KB。装进来也读不全，先别装。`
+        );
+      }
+      return {
+        ok: true,
+        notice: normalized.notice,
+        dirName: skillDirNameOf(target.slug),
+        displayName: normalized.displayName,
+        description: normalized.description,
+        stages: normalized.stages,
+        appliesTo: normalized.appliesTo,
+        skillMd: normalized.skillMd,
+        synthesized: normalized.synthesized,
+        bytes,
+        fetchedFrom: mdUrl
+      };
+    } catch (err) {
+      return emptyPreview(`取不到这份技能：${reasonOf(err)}`);
+    }
+  }
+
+  /** 取 SkillHub 技能里除 SKILL.md 之外的文本附件（参考文档等）；脚本与非文本一律不收。 */
+  async function fetchSkillHubExtras(target: SkillHubTarget): Promise<HubExtras> {
+    const query = hubQuery(target);
+    const base = `${SKILLHUB_API}/api/v1/skills/${encodeURIComponent(target.slug)}`;
+    const listing = recordOf(await getHubJson(`${base}/files${query}`));
+    const rows = Array.isArray(listing.files) ? listing.files : [];
+    const picked: { relPath: string; size: number }[] = [];
+    let skipped = 0;
+    for (const raw of rows) {
+      const one = recordOf(raw);
+      const relPath = strOf(one.path);
+      const size = typeof one.size === "number" && Number.isFinite(one.size) ? one.size : 0;
+      if (relPath === "" || relPath.toLowerCase() === SKILL_FILE_NAME.toLowerCase()) continue;
+      let safe: string;
+      try {
+        safe = safeEntryName(relPath);
+      } catch {
+        skipped++;
+        continue;
+      }
+      const parts = safe.split("/");
+      if (parts.length > SKILLHUB_MAX_DEPTH || parts.some((part) => part.startsWith("."))) {
+        skipped++;
+        continue;
+      }
+      if (!isSkillTextFile(safe) || size > SKILLHUB_EXTRA_MAX_BYTES) {
+        skipped++;
+        continue;
+      }
+      picked.push({ relPath: safe, size });
+    }
+    picked.sort((a, b) => a.relPath.localeCompare(b.relPath, "zh-CN"));
+    const files: { relPath: string; text: string }[] = [];
+    let total = 0;
+    for (const item of picked) {
+      if (files.length >= SKILLHUB_EXTRA_MAX_FILES || total + item.size > SKILLHUB_PACK_MAX_BYTES) {
+        skipped++;
+        continue;
+      }
+      const fileUrl =
+        `${base}/file?path=${encodePath(item.relPath)}` +
+        `${query === "" ? "" : `&${query.slice(1)}`}`;
+      const text = await getText(fileUrl, { "user-agent": "mochen" });
+      const bytes = Buffer.byteLength(text, "utf8");
+      if (bytes > SKILLHUB_EXTRA_MAX_BYTES || total + bytes > SKILLHUB_PACK_MAX_BYTES) {
+        skipped++;
+        continue;
+      }
+      files.push({ relPath: item.relPath, text });
+      total += bytes;
+    }
+    return { files, skipped };
+  }
+
+  async function installSkillHub(parsed: SkillHubUrlParse): Promise<RemoteInstallResult> {
+    if (!parsed.ok) return { ok: false, notice: parsed.notice, dirName: "", displayName: "" };
+    const previewed = await previewSkillHub(parsed);
+    if (!previewed.ok) {
+      return { ok: false, notice: previewed.notice, dirName: "", displayName: "" };
+    }
+    const prepared = await prepareInstall(previewed);
+    if (!prepared.ok) return prepared.result;
+    let extras: HubExtras;
+    try {
+      extras = await fetchSkillHubExtras(parsed.target);
+    } catch (err) {
+      return {
+        ok: false,
+        notice: `装不上《${previewed.displayName}》：取参考文档时出错（${reasonOf(err)}），没有写入任何文件。`,
+        dirName: previewed.dirName,
+        displayName: previewed.displayName
+      };
+    }
+    try {
+      await mkdir(prepared.dir, { recursive: true });
+      await writeFile(path.join(prepared.dir, SKILL_FILE_NAME), previewed.skillMd, "utf8");
+      for (const file of extras.files) {
+        const dest = path.join(prepared.dir, ...file.relPath.split("/"));
+        await mkdir(path.dirname(dest), { recursive: true });
+        await writeFile(dest, file.text, "utf8");
+      }
+    } catch (err) {
+      return {
+        ok: false,
+        notice: `装不上《${previewed.displayName}》：${reasonOf(err)}`,
+        dirName: previewed.dirName,
+        displayName: previewed.displayName
+      };
+    }
+    const countNote =
+      extras.files.length > 0 ? `，连 SKILL.md 共 ${extras.files.length + 1} 个文件` : "";
+    const skipNote =
+      extras.skipped > 0
+        ? `另有 ${extras.skipped} 个非文本或超限文件未收（脚本不会落进这台机器）。`
+        : "";
+    return {
+      ok: true,
+      notice: `装好了《${previewed.displayName}》（${previewed.dirName}${countNote}）。${skipNote}列表里点「挂入」才进这一轮上下文；打开自动技能的话，它会自己按需挂上。`,
       dirName: previewed.dirName,
       displayName: previewed.displayName
     };

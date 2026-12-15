@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  SKILLHUB_PRESET_ID,
   SKILL_SOURCE_PRESETS,
   composeSkillMd,
   githubDirUrl,
@@ -8,7 +9,7 @@ import {
   skillDirNameOf,
   sourceUrlOf
 } from "../src/skill-source.js";
-import { parseSkillUrl } from "../src/skill-source.js";
+import { parseSkillHubUrl, parseSkillUrl } from "../src/skill-source.js";
 import { MARKET_DIR_NAME_RE } from "../src/market.js";
 
 /**
@@ -174,8 +175,13 @@ describe("composeSkillMd：写出来的形状与 scanSkills 真读的那几格�
 });
 
 describe("内置源：只有坐标，没有正文", () => {
-  it("每条源都能拼出可解析的地址", () => {
+  it("每条源都能拼出可解析的地址（GitHub 走 parseSkillUrl，SkillHub 走它的技能页）", () => {
     for (const preset of SKILL_SOURCE_PRESETS) {
+      if (preset.source === "skillhub") {
+        expect(presetUrl(preset)).toBe("https://skillhub.cn/skills");
+        expect(preset.id).toBe(SKILLHUB_PRESET_ID);
+        continue;
+      }
       const parsed = parseSkillUrl(presetUrl(preset));
       expect(parsed.ok, `${preset.id} 的地址解析不了`).toBe(true);
     }
@@ -195,5 +201,56 @@ describe("内置源：只有坐标，没有正文", () => {
   it("githubDirUrl 与解析互为逆：拼出来的地址解析回去还是同一个位置", () => {
     const url = githubDirUrl("anthropics", "skills", "main", "skills/docx");
     expect(targetOf(url)).toMatchObject({ owner: "anthropics", ref: "main", path: "skills/docx" });
+  });
+});
+
+describe("parseSkillHubUrl：认得出技能页地址与简写（2026-12-15）", () => {
+  it("技能页地址 → 作者 + 技能名 + 规范地址", () => {
+    const parsed = parseSkillHubUrl(
+      "https://skillhub.cn/skills/user_170e8f72/novel-deai-tomato-pass"
+    );
+    expect(parsed).toMatchObject({
+      ok: true,
+      target: {
+        handle: "user_170e8f72",
+        slug: "novel-deai-tomato-pass",
+        pageUrl: "https://skillhub.cn/skills/user_170e8f72/novel-deai-tomato-pass"
+      }
+    });
+  });
+
+  it("作者名带 @ 或只写技能名的地址也认", () => {
+    expect(parseSkillHubUrl("https://www.skillhub.cn/skills/@user_a/novel-x")).toMatchObject({
+      ok: true,
+      target: { handle: "user_a", slug: "novel-x" }
+    });
+    expect(parseSkillHubUrl("https://skillhub.cn/skills/novel-x")).toMatchObject({
+      ok: true,
+      target: { handle: "", slug: "novel-x" }
+    });
+  });
+
+  it("简写 skillhub:作者/技能名 与 skillhub:技能名", () => {
+    expect(parseSkillHubUrl("skillhub:user_a/novel-x")).toMatchObject({
+      ok: true,
+      target: { handle: "user_a", slug: "novel-x" }
+    });
+    expect(parseSkillHubUrl("skillhub:novel-x")).toMatchObject({
+      ok: true,
+      target: { handle: "", slug: "novel-x" }
+    });
+  });
+
+  it("不是 SkillHub 的输入回 null，交给 parseSkillUrl 去认", () => {
+    expect(parseSkillHubUrl("https://github.com/o/r")).toBeNull();
+    expect(parseSkillHubUrl("不是链接")).toBeNull();
+    expect(parseSkillHubUrl("")).toBeNull();
+  });
+
+  it("SkillHub 的插件页 / http / 越界名字一律拒", () => {
+    expect(parseSkillHubUrl("https://skillhub.cn/plugins/o/n")).toMatchObject({ ok: false });
+    expect(parseSkillHubUrl("http://skillhub.cn/skills/novel-x")).toMatchObject({ ok: false });
+    expect(parseSkillHubUrl("https://skillhub.cn/skills/../etc")).toMatchObject({ ok: false });
+    expect(parseSkillHubUrl("skillhub:a/b/c")).toMatchObject({ ok: false });
   });
 });

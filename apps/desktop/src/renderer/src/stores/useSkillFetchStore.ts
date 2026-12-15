@@ -92,7 +92,8 @@ export const useSkillFetchStore = defineStore("skillFetch", {
     async loadTyped(): Promise<void> {
       const typed = this.url.trim();
       if (typed === "") {
-        this.notice = "先粘一个地址：GitHub 仓库、某个技能目录，或一份 SKILL.md 的链接。";
+        this.notice =
+          "先粘一个地址：GitHub 仓库、某个技能目录、一份 SKILL.md，或 SkillHub 技能页链接。";
         return;
       }
       this.sourceId = "custom";

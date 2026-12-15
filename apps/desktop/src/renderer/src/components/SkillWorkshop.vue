@@ -129,7 +129,7 @@ const canSave = computed(
           <p class="redeem-hint">
             {{
               fetchStore.presets.find((one) => one.id === fetchStore.sourceId)?.fit ??
-              "自己粘一个地址：任意 GitHub 仓库 / 技能目录 / 一份 SKILL.md 的链接。"
+              "自己粘一个地址：任意 GitHub 仓库 / 技能目录 / 一份 SKILL.md，或 SkillHub 技能页链接。"
             }}
           </p>
 
@@ -138,7 +138,7 @@ const canSave = computed(
               v-model="fetchStore.url"
               class="redeem-input"
               type="text"
-              placeholder="https://github.com/作者/仓库/tree/分支/技能目录"
+              placeholder="https://github.com/作者/仓库/tree/分支/技能目录 或 https://skillhub.cn/skills/作者/技能名"
               aria-label="技能地址"
               spellcheck="false"
             />
@@ -216,6 +216,12 @@ const canSave = computed(
                     </button>
                     <span v-if="fetchStore.preview.synthesized" class="redeem-hint">
                       上游没有 frontmatter，已补 name / description
+                    </span>
+                    <span
+                      v-else-if="fetchStore.preview.ok && fetchStore.preview.notice"
+                      class="redeem-hint"
+                    >
+                      {{ fetchStore.preview.notice }}
                     </span>
                   </div>
                 </template>

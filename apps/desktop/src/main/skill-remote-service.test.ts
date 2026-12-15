@@ -227,3 +227,149 @@ describe("install：只写全局目录，同名绝不覆盖", () => {
     expect(result.ok).toBe(false);
   });
 });
+
+describe("SkillHub 技能源：榜单 / 折叠 frontmatter / 参考附件（2026-12-15）", () => {
+  const PAGE = "https://skillhub.cn/skills/user_x/novel-deai";
+  const FOLDED_MD = [
+    "---",
+    "name: novel-deai",
+    "slug: novel-deai",
+    "displayName: 小说去AI味",
+    "description: >-",
+    "  第一行说明",
+    "  第二行说明",
+    "stage:",
+    "  - 正文",
+    "appliesTo: 正文、大纲",
+    "---",
+    "",
+    "# 标题",
+    "",
+    "正文原样。",
+    ""
+  ].join("\n");
+
+  function hubHandler(overrides: { failExtra?: boolean } = {}) {
+    return async (url: string): Promise<FetchResponseLike> => {
+      if (url.startsWith("https://api.skillhub.cn/api/skills?")) {
+        return reply(
+          JSON.stringify({
+            data: {
+              skills: [
+                { name: "小说去AI味", slug: "novel-deai", namespace: { handle: "user_x" } },
+                { name: "小说评分", slug: "novel-eval", ownerName: "user_y" }
+              ]
+            }
+          })
+        );
+      }
+      if (url.includes("/files")) {
+        return reply(
+          JSON.stringify({
+            count: 5,
+            files: [
+              { path: "SKILL.md", size: FOLDED_MD.length },
+              { path: "references/a.md", size: 12 },
+              { path: "scripts/run.py", size: 10 },
+              { path: "../evil.md", size: 10 },
+              { path: "references/big.md", size: 999999 }
+            ]
+          })
+        );
+      }
+      if (url.includes("/file?path=references/a.md")) {
+        if (overrides.failExtra === true) throw new Error("boom");
+        return reply("参考内容\n");
+      }
+      if (url.includes("/file?path=SKILL.md")) return reply(FOLDED_MD);
+      if (url.includes("/api/v1/skills/novel-deai?")) {
+        return reply(
+          JSON.stringify({
+            skill: { displayName: "小说去AI味以及过审", summary_zh: "详情里的说明" }
+          })
+        );
+      }
+      return reply("{}", 404);
+    };
+  }
+
+  it("SkillHub 技能榜预设：把榜单条目映射成可点开的技能页地址", async () => {
+    const { service: remote } = service(hubHandler());
+    const result = await remote.list("skillhub-novel");
+    expect(result.listed).toBe(true);
+    expect(result.entries.map((one) => one.label)).toEqual(["小说去AI味", "小说评分"]);
+    expect(result.entries[0]).toMatchObject({
+      url: "https://skillhub.cn/skills/user_x/novel-deai",
+      path: "user_x/novel-deai",
+      dirName: "novel-deai",
+      installed: false
+    });
+    expect(result.entries[1]!.url).toBe("https://skillhub.cn/skills/user_y/novel-eval");
+  });
+
+  it("粘一个 SkillHub 技能页地址：列出一条候选，地址归一成规范页链", async () => {
+    const { service: remote } = service(hubHandler());
+    const result = await remote.list("https://skillhub.cn/skills/user_x/novel-deai?from=share");
+    expect(result.listed).toBe(true);
+    expect(result.entries).toHaveLength(1);
+    expect(result.entries[0]!.url).toBe(PAGE);
+  });
+
+  it("折叠块 frontmatter 被规范成单行四格，正文原样保留", async () => {
+    const { service: remote } = service(hubHandler());
+    const preview = await remote.preview(PAGE);
+    expect(preview.ok).toBe(true);
+    expect(preview.displayName).toBe("小说去AI味");
+    expect(preview.description).toContain("第一行说明");
+    expect(preview.description).toContain("第二行说明");
+    expect(preview.stages).toEqual(["正文"]);
+    expect(preview.appliesTo).toEqual(["正文", "大纲"]);
+    expect(preview.synthesized).toBe(false);
+    expect(preview.skillMd.startsWith("---\nname: 小说去AI味\n")).toBe(true);
+    expect(preview.skillMd).not.toContain(">-");
+    expect(preview.skillMd).toContain("# 标题\n\n正文原样。");
+    expect(preview.notice).toContain("frontmatter");
+  });
+
+  it("SkillHub 插件页不是技能地址：预览直接拒并说清", async () => {
+    const { service: remote } = service(hubHandler());
+    const preview = await remote.preview("https://skillhub.cn/plugins/o/n");
+    expect(preview.ok).toBe(false);
+    expect(preview.notice).toContain("技能页地址");
+  });
+
+  it("装进来时带上参考文档，脚本与越界/超限文件不收且如实计数", async () => {
+    const { service: remote } = service(hubHandler());
+    const preview = await remote.preview(PAGE);
+    const result = await remote.install(PAGE);
+    expect(result.ok).toBe(true);
+    expect(result.notice).toContain("3 个非文本或超限文件未收");
+    expect(result.notice).toContain("2 个文件");
+    expect(await readFile(path.join(root, "novel-deai", "SKILL.md"), "utf8")).toBe(preview.skillMd);
+    expect(await readFile(path.join(root, "novel-deai", "references", "a.md"), "utf8")).toBe(
+      "参考内容\n"
+    );
+    await expect(
+      readFile(path.join(root, "novel-deai", "scripts", "run.py"), "utf8")
+    ).rejects.toThrow();
+  });
+
+  it("同名目录已存在就拒装，原文件不动", async () => {
+    const { service: remote } = service(hubHandler());
+    const dir = path.join(root, "novel-deai");
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, "SKILL.md"), "我自己改过的那份", "utf8");
+    const result = await remote.install(PAGE);
+    expect(result.ok).toBe(false);
+    expect(result.notice).toContain("已经装过");
+    expect(await readFile(path.join(dir, "SKILL.md"), "utf8")).toBe("我自己改过的那份");
+  });
+
+  it("参考文档取失败时整份不落盘（不留半截技能）", async () => {
+    const { service: remote } = service(hubHandler({ failExtra: true }));
+    const result = await remote.install(PAGE);
+    expect(result.ok).toBe(false);
+    expect(result.notice).toContain("参考文档");
+    await expect(readFile(path.join(root, "novel-deai", "SKILL.md"), "utf8")).rejects.toThrow();
+  });
+});
