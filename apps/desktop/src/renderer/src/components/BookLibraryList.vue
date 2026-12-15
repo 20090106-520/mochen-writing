@@ -117,7 +117,11 @@ function askDelete(entry: { rootPath: string; title: string }): void {
         <button
           class="book-library-open"
           type="button"
-          :title="`打开《${bookDisplayTitle(entry.title, entry.rootPath)}》\n${entry.rootPath}`"
+          :title="
+            entry.missing
+              ? `打不开《${bookDisplayTitle(entry.title, entry.rootPath)}》：目录或 book.json 已经不在了\n${entry.rootPath}\n可以点右侧 × 从作品库移除，或按「选择作品 → 打开作品目录」重新选一个目录`
+              : `打开《${bookDisplayTitle(entry.title, entry.rootPath)}》\n${entry.rootPath}`
+          "
           :aria-current="entry.rootPath === book.rootPath ? 'true' : undefined"
           @click="openBook(entry.rootPath)"
         >
@@ -128,7 +132,9 @@ function askDelete(entry: { rootPath: string; title: string }): void {
             </span>
             <span class="book-library-meta">
               <span class="book-library-path" :title="entry.rootPath">{{ pathLabels[index] }}</span>
-              <span v-if="progressText(entry)" class="book-library-progress">{{
+              <!-- 2026-12-12：目录没了的书不再照旧报「1 章 · 284 字」——那会儿一直在骗人。 -->
+              <span v-if="entry.missing" class="book-library-progress is-missing">目录不在了</span>
+              <span v-else-if="progressText(entry)" class="book-library-progress">{{
                 progressText(entry)
               }}</span>
             </span>

@@ -191,6 +191,28 @@ export const useExtensionBrowseStore = defineStore("extensionBrowse", {
     setFilter(page: "plugins" | "skills", filter: PluginFilter | SkillFilter): void {
       this.pages[page].filter = filter;
     },
+    /**
+     * 导入成功后，把技能页的档切到一个**一定看得见新卡**的档（2026-12-12）。
+     *
+     * 【为什么非要有这一步】导入这件事的可见性与我们不在同一页上判断：用户点导入时可能
+     * 停在「文风」那一档，卡已经装好、回执也写着「已经能看到它」，可列表里就是没有——
+     * 他只能自己去翻档位，翻不到就是「导入了但看不到」。
+     *
+     * 【为什么只落「已安装」】「已安装」= 盘上有，导入进来的一定在盘上，不论它的类别标签
+     * 是什么（市场里碰巧有同名条目时标签会是那个分类）都一定看得见；「全部」会把还没装的
+     * 市场条目也摊开，比用户此刻要的多一截。
+     *
+     * 【为什么连搜索词也清掉（这一条改过判）】上一版留着搜索词，理由是「那是用户自己敲的条件」。
+     * 但同一天就发现它把这件事变成了另一个坏结局：用户正搜着「节奏」去点导入，
+     * 新卡的说明里没有那两个字 → 列表空着，而回执说装好了。**导入是一次显式动作，不是浏览中途**，
+     * 用户此刻要看的只有「刚装的这张」；`clearConditions` 立这条规矩的理由也是同一句
+     * 「留着上一次的条件，用户只会以为怎么就这几张卡」。所以这里把搜索词一起清掉。
+     */
+    revealImportedSkill(): void {
+      this.pages.skills.filter = INSTALLED_FILTER;
+      this.pages.skills.query = "";
+      this.pages.skills.draft = "";
+    },
     /** 清掉这一页的条件。留着上一次搜的东西，用户切回来只会以为「怎么就这几张卡」。 */
     clearConditions(page: "plugins" | "skills"): void {
       this.pages[page] = { draft: "", query: "", filter: "全部" };

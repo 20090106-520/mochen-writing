@@ -7,9 +7,17 @@
      ① 左栏贴着 800 行预算；② 更要紧的是**它们与「工作台」那一枚争同一格高亮**——
      左栏哪一枚亮着，就是在说「你在这儿」。四个入口的 active 判定因此必须一起改，
      分成两处的话，改一处忘一处就会出现两枚同时亮（用户批注里的那个坑）。
-     于是「工作台 / 技能库 / 插件」这三枚的同一条绑定链全在这一块里。 -->
+     于是「工作台 / 技能库 / 插件」这三枚的同一条绑定链全在这一块里。
+
+     【开合态搬去 store 了（2026-12-13），为什么】原来这里是 `const open = ref(false)`：
+     用户展开、点一下别处、再回来，这一组又收着——真机上读起来就是「点『扩展』没反应」。
+     根因是**展开态是「用户停在哪儿」，不是这个组件的临时 UI 细节**：左栏是恒定导航，
+     本组件却会在切页/重渲染时被重建，局部 ref 跟着归零。现在读 `layout.extensionsOpen`
+     （与左栏同寿，`showCenter(...)` 回来仍展开），开合动作只剩 `layout.toggleExtensions()`。
+     **仍然不默认展开**：收起它是 2026-11-27 为了给章节树腾那两行，改成默认展开就打回原形。
+     子项贴着滚动区底边被裁掉那半截，归 `left-nav.css` 里 `.sidebar-scroll` 的底部余量管。 -->
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import AppIcon from "./AppIcon.vue";
 import { useLayoutStore } from "../stores/layoutStore";
 import { PLUGINS_HINT, SKILLS_HINT, SKINS_HINT } from "../utils/side-nav";
@@ -20,8 +28,6 @@ import { PLUGINS_HINT, SKILLS_HINT, SKINS_HINT } from "../utils/side-nav";
  */
 const layout = useLayoutStore();
 
-const open = ref(false);
-
 const isActive = computed(
   () =>
     layout.centerView === "skills" ||
@@ -30,7 +36,18 @@ const isActive = computed(
 );
 
 /** 当前页在组里时强制展开：否则顶栏写着「插件」，左栏却只剩一条灰着的「扩展」。 */
-const expanded = computed(() => open.value || isActive.value);
+const expanded = computed(() => layout.extensionsOpen || isActive.value);
+
+/**
+ * 朱雀 AI 文本检测（2026-12-13，用户要求）：点它开一扇独立窗，查完关掉就回稿子。
+ *
+ * 【为什么不改 centerView】它不是本应用的一页，而是「嵌进来的一扇窗」：
+ * 把它算成一页，左栏会亮起「扩展」、中栏却还是工作台，两个高亮各说各话。
+ * 所以这一枚只派发开窗动作，active 状态一概不碰（点了之后仍然停在原来那一页）。
+ */
+function openZhuqueDetector(): void {
+  void window.mochen.openZhuqueDetector();
+}
 </script>
 
 <template>
@@ -42,7 +59,7 @@ const expanded = computed(() => open.value || isActive.value);
         data-nav-id="extensions"
         :class="{ 'is-active': isActive }"
         :aria-expanded="expanded"
-        @click="open = !open"
+        @click="layout.toggleExtensions()"
       >
         <AppIcon name="sparkles" :size="17" />
         <span>扩展</span>
@@ -94,6 +111,18 @@ const expanded = computed(() => open.value || isActive.value);
         <AppIcon name="wand" :size="15" />
         <span>皮肤广场</span>
         <AppIcon class="nav-subrow-chevron" name="chevron" :size="11" />
+      </button>
+      <!-- AI 味检测（2026-12-13）：唯一一枚**不切页**的子入口——开的是独立窗，
+           所以没有 is-active / aria-current，也不写 chevron（那两样都在说「会换页」）。 -->
+      <button
+        class="nav-subrow"
+        type="button"
+        data-nav-id="zhuque"
+        title="在软件内打开腾讯朱雀，测正文的 AI 味"
+        @click="openZhuqueDetector()"
+      >
+        <AppIcon name="globe" :size="15" />
+        <span>AI 味检测</span>
       </button>
     </div>
   </section>

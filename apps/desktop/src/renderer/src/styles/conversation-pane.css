@@ -86,9 +86,11 @@ html[data-platform="darwin"] .conversation-header {
   -webkit-app-region: no-drag;
 }
 
-/* 右编辑栏收起时对话栏成为最右列：栏头右侧让出窗控叠加区（—□×）的地盘（同 editor-header）。 */
+/* 右编辑栏收起时对话栏成为最右列：栏头右侧让出窗控叠加区（—□×）的地盘（同 editor-header）。
+   Electron 里 env(titlebar-area-*) 不生效，宽度由 App.vue 运行时写到 --window-controls-width；
+   var 兜底 0，窄窗没量到之前至少不会把内容推歪。 */
 .is-right-collapsed .conversation-header {
-  padding-right: calc(10px + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  padding-right: calc(10px + var(--window-controls-width, 0px));
 }
 
 /* 批次 5-㉓：动作区原先和标题区共用一条规则，只写了 `min-width: 0`，
@@ -194,6 +196,15 @@ html[data-platform="darwin"] .conversation-header {
    往上挪，白白早一档把还能显示的文字藏了。 */
 @container conversation (max-width: 320px) {
   .header-text-button-label {
+    display: none;
+  }
+}
+
+/* 右栏收起时，窗控让位在栏头右侧吃掉 137px：文字标签必须在更宽的一档就退场，
+   否则 321–480 这一档动作区会溢出到系统「—□×」底下（2026-12-06 真机实测：
+   ＋ 新建对话正好压在最小化按钮上）。右栏展开时窗控在编辑栏头上，不触发这一档。 */
+@container conversation (max-width: 480px) {
+  .is-right-collapsed .header-text-button-label {
     display: none;
   }
 }

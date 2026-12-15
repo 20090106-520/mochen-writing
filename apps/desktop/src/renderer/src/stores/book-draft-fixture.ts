@@ -1,4 +1,5 @@
-import { settingsBackupApiStub } from "./settings-backup-api-stub";
+import { unusedApiStub } from "./unused-api-stub";
+import { providerQuotaApiStub } from "./provider-quota-api-stub";
 import { vi, type Mock } from "vitest";
 import {
   DEFAULT_CHANGE_RETENTION,
@@ -128,8 +129,6 @@ export function createBookApi(): BookApiFixture {
     renameDoc: offLimits("renameDoc"),
     readBookData,
     writeBookData,
-    appearanceGet: offLimits("appearanceGet"),
-    appearanceSave: offLimits("appearanceSave"),
     startTurn: offLimits("startTurn"),
     interruptTurn: offLimits("interruptTurn"),
     decideProposal: offLimits("decideProposal"),
@@ -143,6 +142,7 @@ export function createBookApi(): BookApiFixture {
     providerVerify: offLimits("providerVerify"),
     openProviderKeyPage: offLimits("openProviderKeyPage"),
     openWebSource: offLimits("openWebSource"),
+    openZhuqueDetector: offLimits("openZhuqueDetector"),
     listModels: offLimits("listModels"),
     profileUpsert: offLimits("profileUpsert"),
     profileRemove: offLimits("profileRemove"),
@@ -158,6 +158,8 @@ export function createBookApi(): BookApiFixture {
       };
     }),
     quitFlushDone: vi.fn(async (): Promise<void> => {}),
+    appearanceGet: offLimits("appearanceGet"),
+    appearanceSave: offLimits("appearanceSave"),
     saveFile: offLimits("saveFile"),
     buildExport: offLimits("buildExport"),
     listChanges: vi.fn(async () => []),
@@ -196,6 +198,8 @@ export function createBookApi(): BookApiFixture {
     exportBookArchive: offLimits("exportBookArchive"),
     restoreBookArchive: offLimits("restoreBookArchive"),
     updateCheck: offLimits("updateCheck"),
+    // 下载并安装（2026-12-12）：会把包拉下来并退出应用，这条路上更不该被调到。
+    updateInstall: offLimits("updateInstall"),
     importTxtPreview: offLimits("importTxtPreview"),
     materialsSearch: offLimits("materialsSearch"),
     materialsFetch: offLimits("materialsFetch"),
@@ -215,7 +219,8 @@ export function createBookApi(): BookApiFixture {
     trashBook: offLimits("trashBook"),
     // 读另一本书的设定（2026-11-24）：这份夹具测的是书稿读写，跨书导入该越界当场喊出来。
     biblePeek: offLimits("biblePeek"),
-    ...settingsBackupApiStub
+    ...unusedApiStub,
+    ...providerQuotaApiStub
   } satisfies RendererApi;
 
   return {

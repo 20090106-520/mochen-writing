@@ -137,8 +137,8 @@ html[data-platform="darwin"] .editor-pane.has-section-tabs:has(.editor-document.
   min-width: 0;
   padding: 5px 9px 5px 16px;
   /* 无边框窗口：栏头在最右列，右侧让出窗控叠加区（—□×）的地盘。
-     env() 相消式 fallback：不支持 titlebar-area-* 时 100vw - 0px - 100vw = 0，退回原 padding。 */
-  padding-right: calc(9px + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+     Electron 里 env(titlebar-area-*) 不生效，宽度由 App.vue 运行时写到 --window-controls-width。 */
+  padding-right: calc(9px + var(--window-controls-width, 0px));
   border-bottom: 1px solid var(--line-soft);
   -webkit-app-region: drag;
   /* 2026-12-02：栏头动作区按栏宽自己收缩——这是给下面那条 @container 用的查询容器。

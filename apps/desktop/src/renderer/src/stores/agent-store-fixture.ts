@@ -1,4 +1,5 @@
-import { settingsBackupApiStub } from "./settings-backup-api-stub";
+import { unusedApiStub } from "./unused-api-stub";
+import { providerQuotaApiStub } from "./provider-quota-api-stub";
 import { afterEach, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import type {
@@ -274,6 +275,9 @@ export const api = {
   openWebSource: vi.fn(async (): Promise<never> => {
     throw new Error("agent-store-fixture 不该调用 openWebSource");
   }),
+  openZhuqueDetector: vi.fn(async (): Promise<never> => {
+    throw new Error("agent-store-fixture 不该调用 openZhuqueDetector");
+  }),
   listModels: vi.fn(async (): Promise<ModelListResult> => ({
     ok: true,
     models: ["mochen-mock", "mochen-8B"]
@@ -401,6 +405,9 @@ export const api = {
   updateCheck: async () => {
     throw new Error("不该检查更新");
   },
+  updateInstall: async () => {
+    throw new Error("不该下载安装更新");
+  },
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
   },
@@ -413,7 +420,6 @@ export const api = {
   importTxtCommit: async () => {
     throw new Error("不该提交 TXT 导入");
   },
-  // 全书替换（2026-10-15）：这条通道会把整本书翻一遍，谁真要用它在用例里显式铺好 mock。
   replaceAllInBook: async () => {
     throw new Error("不该在这条用例里做全书替换");
   },
@@ -436,7 +442,8 @@ export const api = {
   webdavPull: async () => {
     throw new Error("不该拉 WebDAV 远程备份");
   },
-  ...settingsBackupApiStub
+  ...unusedApiStub,
+  ...providerQuotaApiStub
 } satisfies RendererApi;
 
 export function push(outbound: AgentOutbound): void {

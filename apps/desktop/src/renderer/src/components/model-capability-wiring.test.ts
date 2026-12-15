@@ -120,6 +120,27 @@ describe("CenterColumn · 模型能力仍接 provider store", () => {
   });
 });
 
+describe("ModelSelectMenu · 墨宸原生推理滑条（移植 DSH 插件，2026-12-14）", () => {
+  it("滑条挂在推理强度行下，选档仍走既有 pick-level 写回链路", () => {
+    const tpl = templateSource(MENU);
+    const script = scriptSource(MENU);
+    expect(script).toContain('import EffortSlider from "./EffortSlider.vue"');
+    expect(tpl).toContain("<EffortSlider");
+    expect(tpl).toContain(':levels="props.levels"');
+    expect(tpl).toContain(':level="props.level"');
+    expect(tpl).toContain("emit('pick-level', level)");
+    expect(tpl).toContain("props.section === 'menu' && !levelsEmpty");
+  });
+
+  it("滑条本体不依赖 DSH 的 window loader 或 --dsw 令牌", () => {
+    const slider = scriptSource("components/EffortSlider.vue");
+    expect(slider).toContain("readSliderSettings()");
+    expect(slider).toContain('emit("pick"');
+    expect(slider).not.toContain("__ModuleLoader__");
+    expect(slider).not.toContain("--dsw-");
+  });
+});
+
 describe("useModelCapability · 模型级写回", () => {
   it("推理强度落回当前模型档案，浮层不再暴露窗口写回", () => {
     const wiring = typeScriptSource(WIRING);

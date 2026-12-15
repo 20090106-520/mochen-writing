@@ -30,8 +30,11 @@ describe("分组：写作常驻、检查收进「审稿」", () => {
     expect(paneTpl).toContain('aria-label="写作工具"');
   });
 
-  it("检查组五项一个都没少：清单五项、下拉按清单渲染、触发钮的 title 点名全部五项", () => {
+  it("检查组入口一个都没少：清单八项、下拉按清单渲染、触发钮的 title 点名全部八项", () => {
     expect(REVIEW_TOOLS.map((tool) => tool.id)).toEqual([
+      "ai-review",
+      "ai-recheck",
+      "auto-revise",
       "slop",
       "review",
       "timeline",

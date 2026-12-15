@@ -14,7 +14,6 @@ import AutoCheckupCard from "./AutoCheckupCard.vue";
 import ProposalCard from "./ProposalCard.vue";
 import BibleProposalCard from "./BibleProposalCard.vue";
 import ComposerBox from "./ComposerBox.vue";
-import DraftCandidates from "./DraftCandidates.vue";
 import ContextMeter from "./ContextMeter.vue";
 import ToolRoster from "./ToolRoster.vue";
 import ModelSelect from "./ModelSelect.vue";
@@ -66,22 +65,11 @@ import { useNotificationStore } from "../stores/useNotificationStore";
 import { useModelCapability } from "../composables/useModelCapability";
 import { PREFILL_NOTICE } from "../utils/message-actions";
 import { turnProgressOf } from "../utils/turn-progress";
+import { useStoryBibleStore } from "../stores/useStoryBibleStore";
+import { readStyleGuide, styleGuidePreferenceStorage } from "../utils/style-guide";
+import { enhanceDraftWithStory } from "../utils/enhance-prompt-action";
 
-/**
- * `leftCollapsed` 与 `toggleLeft` 在 2026-10-17 一并退役：那枚「展开左侧栏」搬去了
- * `PaneEdgeToggle`（恒挂 shell，四页都在），中栏这一支不再是它的落点。
- * 撤了按钮还留着 prop 与 emit，就是本仓反复吃过的那种「零消费者的死接线」。
- */
-defineProps<{ rightCollapsed: boolean }>();
-/**
- * 头部动作区（2026-10-07 用户裁定）：原先这里还挂着一枚「写作目标环」——圆圈里写着 0%，
- * 常年 0%（今天一个字没写时它是 0%，点开才是面板）。用户裁定不要它，于是整枚退役。
- *
- * 目标**面板本身没动**，它仍由 App.vue 的 `panelShortcut("goals")`（Ctrl+Shift+G）开合，
- * `<WritingGoalPanel>` 也仍挂在 App.vue。退役的只是那一枚常驻的圆环按钮与它的 openGoal 事件——
- * 留着一条没人 emit 的监听，就是本仓反复吃过的那种「零写者的死接线」。
- */
-const emit = defineEmits<{ toggleRight: [] }>();
+// 左右栏展开钮都已迁去 PaneEdgeToggle；写作目标环也已退役，目标面板仍由 App.vue 的 Ctrl+Shift+G 开合。
 
 const book = useBookStore();
 const agent = useAgentStore();
@@ -89,6 +77,7 @@ const goal = useWritingGoalStore();
 const layout = useLayoutStore();
 const provider = useProviderStore();
 const notif = useNotificationStore();
+const bible = useStoryBibleStore();
 /**
  * 换书时没落进上一本目录的设定（2026-11-15）：状态栏给「查看 / 重试保存」两枚按钮。
  * 清单本身只由 bookDataRegistry 写；这里只负责展示与重试的瞬时态。
@@ -127,7 +116,6 @@ const EMPTY_TAIL = { reasoning: "", message: "" };
 const threadKey = computed(() => threadKeyFor(book.activeDocTab));
 const thread = computed<ThreadView | undefined>(() => agent.threads[threadKey.value]);
 /** 本线程的多稿候选集（P0-②）：没有就是 undefined（面板不显形）。换轮 / 选稿 / 丢稿都会在 store 里清掉它。 */
-const draftSet = computed(() => agent.draftSets[threadKey.value]);
 const items = computed(() => thread.value?.items ?? EMPTY_ITEMS);
 const tail = computed(() => thread.value?.streaming ?? EMPTY_TAIL);
 const running = computed(() => thread.value?.running ?? false);
@@ -217,17 +205,7 @@ function pinToBottom(): void {
   el.scrollTop = el.scrollHeight;
 }
 
-/**
- * 推迟到下一帧再贴。
- *
- * 直接写 `scrollTop` 会读到**还没排完版**的 `scrollHeight`——delta 是一帧好几个地到的，
- * 每次渲染后都同步贴一次，贴出来的位置会落后半行到一行。一帧只贴一次，且贴在排版之后。
- *
- * **但窗口不可见时浏览器根本不产帧**（真机撞过：开发窗口被别的窗口挡住，
- * `visibilityState` 是 `hidden`，`requestAnimationFrame` 的回调一次也不来），
- * 那种时候跟随会静静地停住。所以可见性不是 `visible` 就直接贴：
- * 没有渲染就没有「贴早了」这回事，而排版照样在算，`scrollHeight` 是准的。
- */
+// 推迟到下一帧再贴（排版后再读 scrollHeight）；窗口不可见时浏览器不产帧，那种时候直接贴。
 function schedulePin(): void {
   if (document.visibilityState !== "visible") {
     pinToBottom();
@@ -266,8 +244,7 @@ watch(
       schedulePin();
       return;
     }
-    // 松手时不抢滚动条，但要让他知道下面在长东西。只在跑的时候报；
-    // 回放历史那一波（水合）不该弹一枚「有新内容」。
+    // 松手时不抢滚动条，但要让他知道下面在长东西。只在跑的时候报；回放历史那一波（水合）不该弹一枚「有新内容」。
     if (running.value) unseenBelow.value = true;
   },
   { flush: "post" }
@@ -326,15 +303,7 @@ const statusLine = computed(() =>
 );
 const ready = computed(() => book.hasBook);
 
-/**
- * 「继续」这一枚钮的挂点判定（2026-11-20 · 主线第一刀）。
- *
- * 状态行原来写着「已打断 · 可点「继续」」，而那句话是纯文本 `<span>`——全仓没有一枚
- * 「继续」按钮，作者被一句点不动的话晾在原地。现在这枚是真能点的：
- * 把上一句用户指令原样再发一次（同一线程，带着上文）。
- *
- * 判定只有一份（utils/turn-resume.ts 的 `resumeAffordanceOf`），这里只读它、只派发。
- */
+// 「继续」钮：把上一句用户指令原样再发一次；判定只有 utils/turn-resume 那份，这里只读它、只派发。
 const resumeAffordance = computed(() => resumeAffordanceOf(thread.value));
 function resumeTurn(): void {
   agent.resumeLastTurn();
@@ -422,14 +391,7 @@ function decide(proposalId: string, decision: ProposalDecision, guidance: string
 
 const acceptingAll = ref(false);
 
-/**
- * 「本轮全部接受」（2026-11-20）：一轮五条提案不该点五次。
- *
- * 逐条仍走 `agent.decide` 那枚既有 IPC（accept-once），不新造批量协议——
- * 批量协议会绕过主进程逐条校验，也拿不到每一条各自的成败。
- * 成败以卡片状态为准：还在 pending 就是没写成（原因已由主进程写在卡上）。
- * 设定提案也在这一轮里（2026-11-20）：审批通道是同一条，只是落在另一张表上。
- */
+// 「本轮全部接受」：逐条仍走 agent.decide（不造批协议），成败以卡片状态为准，设定提案同在这批。
 async function acceptAll(): Promise<void> {
   if (acceptingAll.value) return;
   acceptingAll.value = true;
@@ -440,8 +402,7 @@ async function acceptAll(): Promise<void> {
   let ok = 0;
   let failed = 0;
   for (const id of ids) {
-    // 成败以 IPC 回执为准：accept-once 成功时卡片终态靠异存的 written 事件收尾，
-    // 拿 pending 判成败会把已写盘的提案报成「没写成」。
+    // 成败以 IPC 回执为准：accept-once 成功时卡片终态靠异存的 written 事件收尾，拿 pending 判成败会把已写盘的提案报成「没写成」。
     const result = await agent.decide(id, "accept-once", "");
     if (result !== null && result.ok) ok += 1;
     else failed += 1;
@@ -462,19 +423,7 @@ function openModelSelect(anchor: HTMLElement): void {
   void provider.loadModels();
 }
 
-/**
- * 选中一条 = 切过去（2026-10-08 批次 5-㊺ 修的就是这一行）。
- *
- * 过去这里写的是 `provider.select(name)`，把**裸模型名**当草稿发下去；主进程收的是
- * `{model, connectionId}`，zod 当场拒收抛 "Invalid input"，错误又被吞进只在设置页渲染的
- * `error` ⇒ 点一行没反应、屏上零解释（真机实测，见 utils/model-switch.ts 的 WHY）。
- *
- * 现在只交模型名：连哪条连接由 store 从「启用中那条」取（那正是这份名单的来路），
- * 线格式由 utils/model-switch.ts 独占。组件不该知道 ProfileDraft 长什么样——
- * 它知道的只有「用户点了一行」，那是它真正知道的全部。
- *
- * 写回成功才关浮层：失败时浮层留着，用户要在原地看见 `provider.switchError`。
- */
+// 选中一条只交模型名（线格式归 utils/model-switch，连哪条连接由 store 取）；写回成功才关浮层，失败留在原地看 switchError。
 async function chooseModel(name: string): Promise<void> {
   if (await provider.switchModel(name)) modelsOpen.value = false;
 }
@@ -502,10 +451,53 @@ function openModelSettings(): void {
  *
  * 「送出后清空输入框」那枚开关关掉时不清（2026-10-06 批次 5-⑧）：消息照发，
  * 字留在格子里由自己删。清空点只有这一处与 useHotkeys 的 submit 分支，两处读同一枚偏好。 */
+/**
+ * 提示词一键增强：把承接口 / 伏笔 / 人物 / 用语规范补进草稿（取料编排在 utils/enhance-prompt-action）。
+ */
+async function onEnhancePrompt(): Promise<void> {
+  const key = threadKey.value;
+  const outcome = await enhanceDraftWithStory({
+    draft: agent.draftOf(key),
+    chapters: book.docs.filter((doc) => doc.kind === "chapter"),
+    activeRelPath: book.activeDocTab,
+    foreshadows: book.foreshadowRows
+      .filter((row) => row.tone === "pending")
+      .map((row) => row.title),
+    characters: bible.activeEntries
+      .filter((entry) => entry.type === "character")
+      .map((entry) => entry.title),
+    styleGuide: readStyleGuide(
+      styleGuidePreferenceStorage(),
+      book.meta?.id ?? book.rootPath ?? "no-book"
+    ),
+    readDoc: (relPath) => window.mochen.readDoc(relPath)
+  });
+  if (outcome.kind === "empty") {
+    notif.notify({
+      title: "先写一句要做什么",
+      message: "输入框是空的——先写一句「续写这一章」之类，再点增强。",
+      level: "info"
+    });
+    return;
+  }
+  if (outcome.kind === "already") {
+    notif.notify({
+      title: "已经增强过",
+      message: "这条提示词已带上写前对齐，不会重复套一层。",
+      level: "info"
+    });
+    return;
+  }
+  agent.setDraft(key, outcome.text);
+  notif.notify({
+    title: "提示词已增强",
+    message: "已把本章承接口、伏笔、人物与用语规范补进输入框，可接着改再发。",
+    level: "info"
+  });
+}
 function onComposerSend(text: string): void {
   agent.send(text);
-  // 自己刚发的话必须先出现在眼前：他可能刚刚翻到上面在读，这一下要算「主动回到最新」，
-  // 而不是「松手状态继续松着」（松手的话他连自己那句都看不见）。
+  // 自己刚发的话必须先出现在眼前：他可能刚刚翻到上面在读，这一下要算「主动回到最新」，而不是「松手状态继续松着」（松手的话他连自己那句都看不见）。
   sticking.value = true;
   unseenBelow.value = false;
   schedulePin();
@@ -528,19 +520,19 @@ let timer: number | undefined;
 onMounted(() => {
   agent.startListening();
   document.addEventListener("visibilitychange", onWindowVisibility);
-  // 挂载就先贴一次底：切页回来 / 从设置中心回对话时，这一格里已经有整段历史，
-  // 它默认停在最顶上——那是「上一轮的结尾」，不是「现在」。watch 只在**变化**时响，
-  // 这一下只能在这里补。
+  // 挂载就先贴一次底：切页回来 / 从设置中心回对话时，这一格里已经有整段历史，它默认停在最顶上——那是「上一轮的结尾」，不是「现在」。watch 只在**变化**时响，这一下只能在这里补。
   void nextTick(pinToBottom);
-  // 挂载即读配置并**预拉模型清单**（2026-10-11）：过去名单只在点开「模型 ▾」那一刻才拉，
-  // 首开必等一次网络往返；预拉进缓存后点开就是秒开。失败不落缓存，真打开时再试。
+  // 挂载即读配置并**预拉模型清单**（2026-10-11）：过去名单只在点开「模型 ▾」那一刻才拉，首开必等一次网络往返；预拉进缓存后点开就是秒开。失败不落缓存，真打开时再试。
   void provider.warmModelCache();
+  // 额度自动轮询（2026-12-05）：余额是上游账号的事实，应用里没有任何动作能让它变，只能定时去问。
+  provider.startQuotaPolling();
   timer = window.setInterval(() => agent.tick(), 1000);
 });
 onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", onWindowVisibility);
   if (pinFrame !== 0) cancelAnimationFrame(pinFrame);
   if (timer !== undefined) window.clearInterval(timer);
+  provider.stopQuotaPolling();
 });
 </script>
 
@@ -549,9 +541,7 @@ onBeforeUnmount(() => {
     <header class="conversation-header">
       <div class="conversation-heading-start">
         <div>
-          <!-- 2026-11-28：标题的「主语」换成作品/章节。以前第一眼读到的是「墨宸 · 主笔」，
-               作品名只是一句灰色后缀——像在跟一个聊天机器人说话；现在先把「你在写哪一章」
-               立成标题，助手身份交给每条回复旁的 M 字标。顶栏才像写作工作区，不像聊天窗口。 -->
+          <!-- 2026-11-28：标题的「主语」换成作品/章节。以前第一眼读到的是「墨宸 · 主笔」，作品名只是一句灰色后缀；现在先把「你在写哪一章」立成标题。 -->
           <strong v-if="book.meta" class="context-caption" :title="`主上下文：${contextTitle}`">{{
             contextTitle
           }}</strong>
@@ -560,7 +550,7 @@ onBeforeUnmount(() => {
           </template>
         </div>
       </div>
-      <CenterHeaderActions :right-collapsed="rightCollapsed" @toggle-right="emit('toggleRight')" />
+      <CenterHeaderActions />
     </header>
 
     <div class="conversation-scroll-shell">
@@ -691,14 +681,6 @@ onBeforeUnmount(() => {
 
     <!-- 多稿候选面板（P0-②）：贴在中栏转录区与输入区之间——它说的是「刚刚这一轮跑出来的几稿」，
          属于转录区那一段内容，不该被挤到状态栏下面（状态栏贴着输入卡，还兼顾挑完之后的回执）。 -->
-    <DraftCandidates
-      v-if="draftSet"
-      :drafts="draftSet.drafts"
-      :draft-set-id="draftSet.draftSetId"
-      @pick="(index) => void agent.pickDraft(index)"
-      @discard="void agent.discardDrafts()"
-    />
-
     <div class="agent-statusbar">
       <!-- 2026-11-28 大厂感：空闲时不再挂一句「就绪」当常驻文案——那是开发态的状态词，
            不是产品文案；出错、排队、上一轮完成这些**有信息**的状态照旧显示。 -->
@@ -765,6 +747,7 @@ onBeforeUnmount(() => {
       @open-palette="referenceMenu.summon('/')"
       @run-command="referenceMenu.runCommand($event)"
       @open-mention="referenceMenu.summon('@')"
+      @enhance-prompt="void onEnhancePrompt()"
     />
 
     <!-- #106 裁定 D1：`/` 的真身只剩输入卡里那份行内菜单（ComposerBox 挂的 ComposerReferenceMenu），
@@ -789,6 +772,8 @@ onBeforeUnmount(() => {
       :capability-levels="provider.activeThinkingLevels"
       :capability-level="provider.activeThinkingLevel"
       :capability-writing="provider.capabilityWriting"
+      :quota="provider.activeQuota"
+      :quota-loading="provider.quotaLoading"
       @close="modelsOpen = false"
       @retry="provider.loadModels(true)"
       @open-settings="openModelSettings"

@@ -22,6 +22,17 @@ import {
 } from "../utils/motion-preference";
 // 界面字号七档的唯一真身：Ctrl+= / Ctrl+- / Ctrl+0 的键盘缩放读同一张表（utils/ui-font-size.ts）。
 import { UI_FONT_SIZE_STEPS } from "../utils/ui-font-size";
+// 开机动画三档（2026-12-14）：判据与偏好键都在 utils/boot-splash，面板只读不自己拼一份。
+import {
+  bootPolicy,
+  bootPreferenceStorage,
+  saveBootPolicy,
+  type BootPolicy
+} from "../utils/boot-splash";
+// 开机主题（2026-12-15）：三套配色/六步文案的变体，判据与键都在 utils/boot-themes。
+import { bootTheme, bootThemeChoices, saveBootTheme, type BootTheme } from "../utils/boot-themes";
+// 壁纸那一格（2026-12-14）：选图/移除/压暗/模糊。它自成一个组件——这里只摆位置。
+import WallpaperSettings from "./WallpaperSettings.vue";
 
 const appearance = useAppearanceStore();
 const layout = useLayoutStore();
@@ -202,6 +213,35 @@ const editorFontOptions = Object.entries(APPEARANCE_FONT_FAMILY_LABELS).filter((
 );
 
 /**
+ * 开机动画三档（2026-12-14）：每次启动 / 每天第一次 / 关闭。
+ *
+ * 【为什么不复用「减少动效」】那一档是总闸，打开会把全仓动效一起关掉——
+ * 用户只是不想每次开应用都看八秒片头，代价不该是整台机器变静。
+ * 偏好住 localStorage（`utils/boot-splash` 的 BOOT_POLICY_KEY），下一趟启动才生效。
+ */
+const bootPlan = ref<BootPolicy>(bootPolicy(bootPreferenceStorage()));
+
+function setBootPlan(event: Event): void {
+  const next = (event.target as HTMLSelectElement).value as BootPolicy;
+  saveBootPolicy(bootPreferenceStorage(), next);
+  bootPlan.value = next;
+}
+
+/**
+ * 开机主题（2026-12-15）：档案授权 / 550C 终端 / 宣纸手稿三套。
+ * 与播放策略同住 localStorage、同在下一趟启动生效；「关闭开机动画」时这一格照旧存着，
+ * 免得用户关掉片头再打开时主题被悄悄重置。
+ */
+const bootThemeChoice = ref<BootTheme>(bootTheme(bootPreferenceStorage()));
+const themeChoices = bootThemeChoices();
+
+function setBootTheme(event: Event): void {
+  const next = (event.target as HTMLSelectElement).value as BootTheme;
+  saveBootTheme(bootPreferenceStorage(), next);
+  bootThemeChoice.value = next;
+}
+
+/**
  * 恢复默认外观（2026-12-03）。
  *
  * 【病灶】这一页调完密度、玻璃浓度、字号之后没有回头路：用户忘了原来的组合，
@@ -220,6 +260,11 @@ async function resetAppearance(): Promise<void> {
   if (storage !== null) saveReducedMotion(storage, false);
   applyReducedMotion(document.documentElement, false);
   reducedMotion.value = false;
+  // 开机动画也回到出厂「每次启动」——它同样不住 appearance:save，得在这里一并写回。
+  saveBootPolicy(bootPreferenceStorage(), "session");
+  bootPlan.value = "session";
+  saveBootTheme(bootPreferenceStorage(), "dossier");
+  bootThemeChoice.value = "dossier";
   confirmReset.value = false;
 }
 </script>
@@ -416,6 +461,32 @@ async function resetAppearance(): Promise<void> {
         @change="setReducedMotion($event)"
       />
     </label>
+
+    <!-- 开机动画（2026-12-14）：与「减少动效」分开的一格。
+         那一档是总闸，拿它当片头开关等于为了不看八秒而让全仓静下来。 -->
+    <label class="appearance-field appearance-select-row">
+      <span class="appearance-field-label">开机动画</span>
+      <select class="appearance-select" :value="bootPlan" @change="setBootPlan($event)">
+        <option value="session">每次启动</option>
+        <option value="daily">每天第一次</option>
+        <option value="off">关闭</option>
+      </select>
+    </label>
+
+    <!-- 开机主题（2026-12-15）：同一段六步骨架换三套皮；选哪套存在本机，下一趟启动生效。 -->
+    <label class="appearance-field appearance-select-row">
+      <span class="appearance-field-label">开机主题</span>
+      <select class="appearance-select" :value="bootThemeChoice" @change="setBootTheme($event)">
+        <option v-for="one in themeChoices" :key="one.id" :value="one.id">
+          {{ one.label }}
+        </option>
+      </select>
+    </label>
+
+    <!-- 壁纸（2026-12-14）：垫在整窗最底下的一张本机图片。
+         排在这里而不是最上面：它属于"整窗观感"那一族，与开机动画相邻；
+         而上面的皮肤/字体/字号/密度是"这一套主题长什么样"，两类不该混排。 -->
+    <WallpaperSettings />
 
     <!-- 恢复默认（2026-12-03）：调完密度/玻璃/字号没有回头路，这里给一条；
          仍是两步——先摆清「哪些会回去」，再确认。 -->

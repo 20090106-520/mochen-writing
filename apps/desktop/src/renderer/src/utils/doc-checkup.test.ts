@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { degenerationOf, vitalityOf } from "@mochen/contracts";
+import {
+  degenerationOf,
+  densityOf,
+  dialogueVoiceOf,
+  textureOf,
+  vitalityOf
+} from "@mochen/contracts";
 import {
   DUPLICATE_SENTENCE_LIMIT,
   PUNCTUATION_ISSUE_LIMIT,
@@ -326,7 +332,7 @@ describe("chapterReadoutRows：逐章活性／退化读数（第九节）", () =
   /** 3 句——不足 `SENTENCE_SPREAD_MIN_SENTENCES`，三枚句级读数应当算不出。 */
   const tooShort = "他走。\n她笑。\n天黑了。";
 
-  it("行序＝章序（不排序）；四枚读数逐位等于真身读数，字数＝正文长度", () => {
+  it("行序＝章序（不排序）；十一枚读数逐位等于真身读数，字数＝正文长度", () => {
     // 故意把「短句占比更高」的那章放在后面：若按读数排序，行序会翻——本用例就红。
     const rows = chapterReadoutRows([
       { docIndex: 0, content: mixed },
@@ -340,6 +346,14 @@ describe("chapterReadoutRows：逐章活性／退化读数（第九节）", () =
       expect(row.particlePerThousand).toBe(degenerationOf(content).particlePerThousand);
       expect(row.shortSentenceRatio).toBe(degenerationOf(content).shortSentenceRatio);
       expect(row.meanSentenceLength).toBe(degenerationOf(content).meanSentenceLength);
+      // 质感／密度／声音七枚：与 check_vitality 同一份真身，界面不重算一枚公式。
+      expect(row.paragraphBurstiness).toBe(textureOf(content).paragraphBurstiness);
+      expect(row.vaguePerThousand).toBe(textureOf(content).vaguePerThousand);
+      expect(row.anchorPerThousand).toBe(textureOf(content).anchorPerThousand);
+      expect(row.explanatoryPerThousand).toBe(densityOf(content).explanatoryPerThousand);
+      expect(row.connectivePerThousand).toBe(densityOf(content).connectivePerThousand);
+      expect(row.sentenceLengthGap).toBe(dialogueVoiceOf(content).sentenceLengthGap);
+      expect(row.quotedWrittenPerThousand).toBe(dialogueVoiceOf(content).quotedWrittenPerThousand);
     }
   });
 
@@ -348,12 +362,19 @@ describe("chapterReadoutRows：逐章活性／退化读数（第九节）", () =
     expect(row).not.toHaveProperty("ngramEntropy");
     expect(row).not.toHaveProperty("diversity");
     expect(Object.keys(row).sort()).toEqual([
+      "anchorPerThousand",
       "burstiness",
       "charCount",
+      "connectivePerThousand",
       "docIndex",
+      "explanatoryPerThousand",
       "meanSentenceLength",
+      "paragraphBurstiness",
       "particlePerThousand",
-      "shortSentenceRatio"
+      "quotedWrittenPerThousand",
+      "sentenceLengthGap",
+      "shortSentenceRatio",
+      "vaguePerThousand"
     ]);
   });
 

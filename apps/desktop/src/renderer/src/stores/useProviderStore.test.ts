@@ -1,4 +1,5 @@
-import { settingsBackupApiStub } from "./settings-backup-api-stub";
+import { unusedApiStub } from "./unused-api-stub";
+import { providerQuotaApiStub } from "./provider-quota-api-stub";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import {
@@ -128,6 +129,7 @@ const api = {
   providerVerify,
   openProviderKeyPage,
   openWebSource,
+  openZhuqueDetector: vi.fn(async (): Promise<boolean> => true),
   profileUpsert,
   profileRemove,
   profileEnable,
@@ -152,15 +154,11 @@ const api = {
   diffChange: offLimits("diffChange"),
   diffChangePair: offLimits("diffChangePair"),
   restoreChange: offLimits("restoreChange"),
-  // 2026-10-06 批次 5-⑧：保留上限的读 / 写 / 立即清理。
-  // 下面这些 store 都用不到它们，桩成「越权就抛」——真被调用到时那条用例会立刻炸，
-  // 而不是悄悄返回 undefined 让断言在别处莫名其妙地红。
+  // 2026-10-06 批次 5-⑧：保留上限的读 / 写 / 立即清理。下面这些 store 都用不到它们，桩成「越权就抛」——真被调用到时那条用例会立刻炸，而不是悄悄返回 undefined 让断言在别处莫名其妙地红。
   changesRetentionGet: async () => ({ persisted: false, retention: DEFAULT_CHANGE_RETENTION }),
   changesRetentionSave: async (r) => r,
   changesPruneNow: async () => ({ removed: 0, kept: 0, freedBytes: 0, keptBytes: 0 }),
-  // 技能市场三枚（2026-10-07 批次 5-㉖）：satisfies RendererApi 要求它们在场，
-  // 但这些 store 一个都不用。给的是「空表 + 没问过」的默认档，
-  // 真被调到也只会拿到「市场里什么都没有」这一种结果——不会让无关的断言莫名其妙地红。
+  // 技能市场三枚（2026-10-07 批次 5-㉖）：satisfies RendererApi 要求它们在场，但这些 store 一个都不用。给的是「空表 + 没问过」的默认档，真被调到也只会拿到「市场里什么都没有」这一种结果——不会让无关的断言莫名其妙地红。
   listMarket: async () => ({ entries: [], listed: false, notice: "" }),
   redeemSkill: async () => ({ ok: false, notice: "", dirName: "", displayName: "" }),
   ...SKILL_API_STUBS,
@@ -198,6 +196,7 @@ const api = {
   exportBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   restoreBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   updateCheck: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
+  updateInstall: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
   },
@@ -243,7 +242,8 @@ const api = {
     throw new Error("不该在这条用例里删除作品");
   },
   biblePeek: async () => Promise.reject(new Error("不该在这条用例里读别的书的设定")),
-  ...settingsBackupApiStub
+  ...unusedApiStub,
+  ...providerQuotaApiStub
 } satisfies RendererApi;
 function store() {
   return useProviderStore();

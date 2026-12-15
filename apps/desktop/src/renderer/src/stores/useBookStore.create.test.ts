@@ -1,4 +1,5 @@
-import { settingsBackupApiStub } from "./settings-backup-api-stub";
+import { unusedApiStub } from "./unused-api-stub";
+import { providerQuotaApiStub } from "./provider-quota-api-stub";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import type {
@@ -105,6 +106,7 @@ const api = {
   providerVerify: offLimits("providerVerify"),
   openProviderKeyPage: offLimits("openProviderKeyPage"),
   openWebSource: offLimits("openWebSource"),
+  openZhuqueDetector: offLimits("openZhuqueDetector"),
   listModels: offLimits("listModels"),
   profileUpsert: offLimits("profileUpsert"),
   profileRemove: offLimits("profileRemove"),
@@ -192,6 +194,7 @@ const api = {
   exportBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   restoreBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   updateCheck: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
+  updateInstall: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
   },
@@ -241,7 +244,8 @@ const api = {
   biblePeek: async () => {
     throw new Error("不该在这条用例里读别的书的设定");
   },
-  ...settingsBackupApiStub
+  ...unusedApiStub,
+  ...providerQuotaApiStub
 } satisfies RendererApi;
 
 beforeEach(() => {

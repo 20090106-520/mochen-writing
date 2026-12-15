@@ -5,20 +5,17 @@
 .settings-page {
   display: grid;
   grid-template-columns: 256px 1fr;
-  /* 【5-㊱ 改】原来这一页是「整页」：`width: 100vw` 撑满整个窗口，
-     而它在 App.vue 里的 `v-if` 排在 `<template v-else>`（左栏与中栏）**之前** ——
-     于是设置视图把整个壳换掉，左栏整个不在 DOM 里。这与 5-㊜ 写下的裁定
-     「左栏是恒定的导航，任何时候都在」自相矛盾（同一次改动把插件与技能退回中栏，
-     唯独设置留在整页，而整页正好吃掉左栏那一列）。
+  /* 【2026-12-05 用户裁定：设置是独立整页】打开设置时 App.vue 不再渲染应用左栏，
+     这一页于是从第一列吃满整行：`grid-column: 1 / -1`。
+     此前它与插件·技能、皮肤广场同写 `2 / -1`，左栏那一列仍摆着
+     「工作台 / 我的作品 / 素材与台账 / 扩展 / 更多」——两套导航并排，
+     用户读成「不是单独的一个页面」，要求设置独占整个窗口。
 
-     正解与 extensions.css / skin-gallery.css 同一款：**让出第一列**。
-     `grid-column: 2 / -1` = 中栏 + 右栏两格，跳过左栏。
      `grid-row: 1` 不是可选的：只写 grid-column 的话网格会把这一格排到第二行，
      shell 于是从「一行三列」变成「两行三列」，左栏被压到第一行的第一格、后半截点不到
-     （那次的真机量测记录在 extensions.css 的 `.extensions-page` 注释里，整段照搬过来）。
-     `width: 100vw` 同批删掉——它是「整页」那一版的遗留，这一页现在是 grid item，
-     撑满视口宽度会在右栏多出来时横向溢出（真机量的是横向溢出，不是看出来的）。 */
-  grid-column: 2 / -1;
+     （那次的真机量测记录在 extensions.css 的 `.extensions-page` 注释里）。
+     `width: 100vw` 仍不许回来——这一页是 grid item，撑满视口宽度会在右栏多出来时横向溢出。 */
+  grid-column: 1 / -1;
   grid-row: 1;
   width: 100%;
   /* grid item 不给 min-width: 0 就不肯缩，长标题会把这一格撑开（同上两页的同一句理由）。 */
@@ -39,6 +36,12 @@
   overflow-y: auto;
   border-right: 1px solid var(--line-soft);
   background: var(--sidebar);
+}
+
+/* Mac 的交通灯在左上角：设置页独立整页后侧栏从第一列开始，
+   返回按钮会落在交通灯底下，补一条与左栏同高的空带。 */
+html[data-platform="darwin"] .settings-sidebar {
+  padding-top: 54px;
 }
 
 html[data-translucent-sidebar="true"] .settings-sidebar {

@@ -173,4 +173,90 @@ const emit = defineEmits<{ pick: [index: number]; discard: [] }>();
 .draft-candidates-discard {
   color: var(--text-soft);
 }
+
+/* Reading-mode override: candidates are a decision point inside the
+   conversation, not a second dashboard. */
+.draft-candidates {
+  margin: 4px 0 18px;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: transparent;
+}
+
+.draft-candidates-title {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 0.857143rem;
+  font-weight: 600;
+}
+
+.draft-candidates-vitality-note,
+.draft-candidates-degeneration-note {
+  display: none;
+}
+
+.draft-candidate-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.draft-candidate {
+  padding: 13px 15px 14px;
+  border: 0;
+  border-left: 2px solid var(--line-soft);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--surface-muted) 34%, transparent);
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.draft-candidate:first-child {
+  border-left-color: var(--focus);
+}
+
+.draft-candidate:hover {
+  border-left-color: var(--focus);
+  background: color-mix(in srgb, var(--surface-muted) 62%, transparent);
+}
+
+.draft-candidate-text {
+  margin-bottom: 10px;
+  font-size: 0.928571rem;
+  line-height: 1.7;
+}
+
+.draft-candidate-reading,
+.draft-candidate-vitality,
+.draft-candidate-degeneration {
+  margin-bottom: 5px;
+  font-size: 0.785714rem;
+}
+
+.draft-candidate-pick,
+.draft-candidates-discard {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-soft);
+}
+
+.draft-candidate-pick:hover,
+.draft-candidates-discard:hover {
+  border-color: var(--focus);
+  color: var(--text);
+}
+
+.draft-candidates-foot {
+  margin-top: 12px;
+}
+
+@media (max-width: 700px) {
+  .draft-candidate-list {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

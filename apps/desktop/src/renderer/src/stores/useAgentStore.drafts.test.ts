@@ -58,11 +58,11 @@ async function openWithCandidates(): Promise<void> {
 }
 
 describe("useAgentStore · 多稿档位（P0-②）", () => {
-  it("默认是关（1）：它是 N 倍 token 成本的开关，刻意不跨重启记忆", () => {
+  it("默认是 1：写作轮只出一稿，点 chip 可切到 2 / 3 让主进程按活性排序", () => {
     expect(store().sampleCount).toBe(1);
   });
 
-  it("cycleDraftSample 走 1 → 2 → 3 → 1（次序从 DRAFT_SAMPLE_COUNTS 现拼）", () => {
+  it("cycleDraftSample 走 2 → 3 → 1 → 2（次序从 DRAFT_SAMPLE_COUNTS 现拼）", () => {
     store().cycleDraftSample();
     expect(store().sampleCount).toBe(2);
     store().cycleDraftSample();
@@ -71,13 +71,13 @@ describe("useAgentStore · 多稿档位（P0-②）", () => {
     expect(store().sampleCount).toBe(1);
   });
 
-  it("send 把当下档位原样塞进出站输入（默认关就发 1，切到 ×2 就发 2）", async () => {
+  it("send 把当下档位原样塞进出站输入（默认就发 2，切到 1 就发 1）", async () => {
     await openChapter();
     store().send("出两稿看看");
     expect(started.at(-1)?.sampleCount).toBe(1);
     store().cycleDraftSample();
     store().send("再来一轮");
-    expect(started.at(-1)?.sampleCount).toBe(2);
+    expect(started.at(-1)?.sampleCount).toBe(1);
   });
 });
 

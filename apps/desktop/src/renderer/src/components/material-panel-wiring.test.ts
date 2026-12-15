@@ -184,3 +184,45 @@ describe("素材库 · 从网上搜（第二刀：六处反人类）", () => {
     expect(popoverScript).toContain("el.querySelector<HTMLElement>(POPOVER_FOCUSABLE) ?? el");
   });
 });
+
+/**
+ * 上传文件 / 文件夹（2026-12-13）。
+ *
+ * 用户要的是「一个可以上传文件的地方」：资料常常是 docx 或一整个文件夹，
+ * 而素材库过去只收 txt（切章）与网搜结果。这里钉的是**接线**：
+ * 两个入口都走无参通道（框在主进程弹）、落完盘要刷树、没成的逐条摆出来。
+ */
+describe("素材库 · 上传文件 / 文件夹", () => {
+  it("两个入口各走一条无参通道：选文件框与选目录框都在主进程弹", () => {
+    expect(panelScript).toContain("window.mochen.uploadMaterialsFiles()");
+    expect(panelScript).toContain("window.mochen.uploadMaterialsFolder()");
+    // 无参：这一层连一个路径都不许递（沙箱的意义）。
+    expect(panelScript).not.toMatch(/uploadMaterialsFiles\([^)]/);
+    expect(panelScript).not.toMatch(/uploadMaterialsFolder\([^)]/);
+  });
+
+  it("落完盘刷树，并把「收了几篇」说出来；取消不发红", () => {
+    expect(panelScript).toContain("await book.refreshDocs();");
+    expect(panelScript).toContain("已上传");
+    // canceled 是用户点了取消——与 importTxtPreview 同一条纪律，不当故障报。
+    expect(panelScript).toContain('result.reason === "canceled"');
+  });
+
+  it("进度与回执住在 store 里，收尾把浮层放回来（弹系统文件框会让浮层失焦收起）", () => {
+    // 真机上踩到过：回执放组件里，选完文件回来组件已被 v-if 卸掉，界面空手。
+    expect(panelScript).toContain("material.beginUpload(mode);");
+    expect(panelScript).toContain("material.finishUpload(");
+    const storeScript = typeScriptSource("stores/useMaterialStore.ts");
+    expect(storeScript).toContain("uploadNote");
+    expect(storeScript).toContain("this.open = true;");
+  });
+
+  it("没收下的文件逐条摆出名字与原因，不藏", () => {
+    expect(panelTpl).toContain('v-if="uploadSkipped.length > 0"');
+    expect(panelTpl).toContain("skip.reason");
+  });
+
+  it("没开作品时两个按钮都禁用（素材要落进某一本里）", () => {
+    expect(panelTpl).toContain(":disabled=\"!book.hasBook || uploading !== ''\"");
+  });
+});

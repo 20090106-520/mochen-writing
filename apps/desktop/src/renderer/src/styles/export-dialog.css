@@ -344,3 +344,18 @@
   font-size: 0.785714rem;
   line-height: 1.5;
 }
+/* 改编提案（PPTX）：与正文导出分开的一小块，只放一枚按钮和一句说明 */
+.pitch-export {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 14px;
+}
+.pitch-export-note {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+  line-height: 1.5;
+}
+.pitch-export-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

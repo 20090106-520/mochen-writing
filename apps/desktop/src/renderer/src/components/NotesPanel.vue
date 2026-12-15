@@ -373,7 +373,7 @@ function jumpToDoc(note: Note): void {
      点下去命中的是「最小化 / 关闭窗口」。这里按右栏栏头同一条让位口径把按钮推到
      窗控区左侧（见 editor-pane.css 的 .editor-header）。相消式 fallback：
      不支持 titlebar-area-* 时 100vw - 0px - 100vw = 0，退回原来的 16px。 */
-  padding-right: calc(16px + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  padding-right: calc(16px + var(--window-controls-width, 0px));
   border-bottom: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
 }
 

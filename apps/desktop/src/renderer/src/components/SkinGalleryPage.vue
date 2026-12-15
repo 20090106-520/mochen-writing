@@ -302,7 +302,12 @@ function backToChat(): void {
             class="skin-compare-item"
             :style="previewStyle(skin)"
           >
-            <div class="skin-window" :data-skin-art="skin.art" :style="previewTone(skin)">
+            <div
+              class="skin-window"
+              :data-skin="skin.id"
+              :data-skin-art="skin.art"
+              :style="previewTone(skin)"
+            >
               <div class="skin-window-backdrop" />
               <div class="skin-window-art" />
               <div class="skin-window-grid" />
@@ -342,7 +347,11 @@ function backToChat(): void {
                背景层铺在 `skin-card-preview-backdrop` 上（那张卡片的弥散光），
                网格铺在 `skin-card-preview-grid`，玻璃与表面落在前景那两块上——
                与真正应用时 CSS 挂的位置一致，所以卡片上看到的就是换上之后的样子。 -->
-          <div class="skin-card-preview" :style="{ ...previewStyle(skin), ...previewTone(skin) }">
+          <div
+            class="skin-card-preview"
+            :data-skin="skin.id"
+            :style="{ ...previewStyle(skin), ...previewTone(skin) }"
+          >
             <div class="skin-card-preview-backdrop" />
             <div class="skin-card-preview-art" />
             <div class="skin-card-preview-grid" />

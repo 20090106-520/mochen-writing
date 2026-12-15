@@ -40,7 +40,12 @@ const DAY_SCENE_IDS = [
   "valley-cabin-day",
   "sakura-stop-day",
   // 2026-12-01：纸白（无画的干净纸面）用户点名保留为可选项，按广场规范昼夜成对。
-  "paper-white-day"
+  "paper-white-day",
+  // 2026-12-14：EVA 四套的白装甲半边，浅色版底色仍是亮纸。
+  "eva-asuka-day",
+  "eva-rei-day",
+  "eva-shinji-day",
+  "eva-mari-day"
 ];
 /**
  * 刻意例外：浅色版本来就该是深底的那几套。
@@ -66,7 +71,12 @@ const NIGHT_SCENE_IDS = [
   "valley-cabin-night",
   "sakura-stop-night",
   // 2026-12-01：纸白的夜读半边（浅色版就是近黑纸面，与「纸白 · 中性」成对）。
-  "paper-white-night"
+  "paper-white-night",
+  // 2026-12-14：EVA 四套的驾驶舱半边，浅色版本来就是暗底。
+  "eva-asuka-night",
+  "eva-rei-night",
+  "eva-shinji-night",
+  "eva-mari-night"
 ];
 
 describe("广场每一条的底色亮度（不是靠眼睛估）", () => {
@@ -175,7 +185,16 @@ describe("广场的 id 是用户盘上的真身，不许改名", () => {
       "sakura-stop-day",
       "sakura-stop-night",
       "paper-white-day",
-      "paper-white-night"
+      "paper-white-night",
+      // 2026-12-14：EVA 四套 × 昼夜，追加在表尾，不挪出厂默认。
+      "eva-asuka-day",
+      "eva-asuka-night",
+      "eva-rei-day",
+      "eva-rei-night",
+      "eva-shinji-day",
+      "eva-shinji-night",
+      "eva-mari-day",
+      "eva-mari-night"
     ]);
   });
 });

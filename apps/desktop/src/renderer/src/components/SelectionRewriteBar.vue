@@ -7,6 +7,9 @@ import { onBeforeUnmount, ref, watch } from "vue";
 import { useBookStore } from "../stores/useBookStore";
 import { threadKeyFor, useAgentStore } from "../stores/useAgentStore";
 import { useLayoutStore } from "../stores/layoutStore";
+import { useNotificationStore } from "../stores/useNotificationStore";
+import { useStyleSamplesStore } from "../stores/useStyleSamplesStore";
+import StyleSamplesDialog from "./StyleSamplesDialog.vue";
 import {
   SELECTION_REWRITE_ACTIONS,
   SELECTION_REWRITE_MAX_CHARS,
@@ -19,6 +22,9 @@ const props = defineProps<{ editor: HTMLTextAreaElement | null }>();
 const book = useBookStore();
 const agent = useAgentStore();
 const layout = useLayoutStore();
+const samples = useStyleSamplesStore();
+const notifications = useNotificationStore();
+const samplesOpen = ref(false);
 
 /**
  * 当前选区的展示态；null = 条子收着（没有选区 / 选区全是空白 / 太短不值得动用智能体）。
@@ -74,6 +80,30 @@ function run(kind: (typeof SELECTION_REWRITE_ACTIONS)[number]["kind"]): void {
   el.setSelectionRange(el.selectionEnd, el.selectionEnd);
   refresh();
 }
+
+/**
+ * 存为范文（2026-12-05）：重读真实选区，写进本书 `.mochen/data/style-samples.json`。
+ * 与三条改写动作不同：这里不发预填、不动右栏，也不收起选区——作者可能想接着标下一段。
+ */
+async function saveSample(): Promise<void> {
+  const el = props.editor;
+  if (el === null || book.activeDocTab === null) return;
+  const text = el.value.slice(el.selectionStart, el.selectionEnd).trim();
+  if (!selectionWorthy(text)) {
+    notifications.notify({
+      title: "作者范文库",
+      message: "这段太短，先划一整句再存。",
+      level: "warning"
+    });
+    return;
+  }
+  const result = await samples.add(text, book.activeDocTab);
+  notifications.notify({
+    title: "作者范文库",
+    message: result.message,
+    level: result.ok ? "success" : "warning"
+  });
+}
 </script>
 
 <template>
@@ -90,10 +120,27 @@ function run(kind: (typeof SELECTION_REWRITE_ACTIONS)[number]["kind"]): void {
       >
         {{ action.label }}
       </button>
+      <button
+        class="selection-rewrite-button"
+        type="button"
+        title="把这一段存进本书范文库；写作时按对话 / 叙述注入给模型当标杆"
+        @click="saveSample"
+      >
+        存为范文
+      </button>
+      <button
+        class="selection-rewrite-button"
+        type="button"
+        :title="`范文库（${samples.count} 段）`"
+        @click="samplesOpen = true"
+      >
+        范文库
+      </button>
     </template>
     <span v-else class="selection-rewrite-hint">
       选了 {{ selection.chars }} 字——太长了，分两次来，每次别超过
       {{ SELECTION_REWRITE_MAX_CHARS }} 字。
     </span>
+    <StyleSamplesDialog v-if="samplesOpen" @close="samplesOpen = false" />
   </div>
 </template>

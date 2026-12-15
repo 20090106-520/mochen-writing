@@ -33,7 +33,10 @@ import {
   useExtensionBrowseStore
 } from "../stores/useExtensionBrowse";
 import { useSkillRedeemStore } from "../stores/useSkillRedeemStore";
+import SkillImportReport from "./SkillImportReport.vue";
 import SkillWorkshop from "./SkillWorkshop.vue";
+// DSH 插件那一整段（2026-12-14）：另一套插件 + 内嵌的 DSH 界面，抽出去是为了这个文件的行数预算。
+import DshPluginsSection from "./DshPluginsSection.vue";
 
 const layout = useLayoutStore();
 const plugins = usePluginStore();
@@ -49,6 +52,15 @@ const redeem = useSkillRedeemStore();
  * 预览只负责让人看清自己粘了什么，**成功与否一律以主进程那句中文为准**。
  */
 const redeemPreview = computed(() => decodeSkillRedeemCode(redeem.code.trim()));
+
+/**
+ * 导入技能包（2026-12-12）：回执与两次刷新都在 market store 里，这里只补一步
+ * 「把用户的视角带到那张卡上」——装成了就把技能页的类别档切到看得见它的那一档；
+ * 没装成（含用户取消）什么都不动，别替他把界面改了。
+ */
+async function importSkillPack(kind: "zip" | "folder"): Promise<void> {
+  if (await market.importPack(kind)) browse.revealImportedSkill();
+}
 
 /** 落在哪一处只有一个真身（layout store）——左栏那两枚钮与两个斜杠命令都指着它。 */
 const isSkills = computed(() => layout.centerView === "skills");
@@ -183,6 +195,10 @@ onMounted(() => {
       </div>
       <p v-if="plugins.notice" class="extensions-notice" role="status">{{ plugins.notice }}</p>
       <p v-if="market.notice" class="extensions-notice" role="status">{{ market.notice }}</p>
+      <!-- 导入的「下文」（详情 / 打开留档 / 覆盖重导）整块在 SkillImportReport（2026-12-13）：
+           这一页已贴着 800 行预算，而那三样与搜索筛选无关，它们只回答「刚才那次导入发生了什么」。
+           覆盖成功后它回传一下，页面负责把视角带到那张卡上（`revealImportedSkill`）。 -->
+      <SkillImportReport @overwritten="browse.revealImportedSkill()" />
     </div>
 
     <!-- 添加技能的两条真通路并排一行（2026-11-12）：
@@ -197,6 +213,34 @@ onMounted(() => {
       <!-- 从网上装 / 自己写（2026-11-10）。摆在左边：找技能是常态，兑一段码是偶发。
            与右边那张卡共用同一套骨架类，同族浮层只有一份圆角与标题行。 -->
       <SkillWorkshop />
+
+      <!-- 导入技能包（2026-12-12）：SkillHub 下载的 zip、或已解压的文件夹，两条都得有——
+           用户手里拿到的是哪种，取决于他是从网页点的「下载」还是自己解开看了一遍。
+           zip 那颗支持一次选多份：主进程逐份装、互不影响，回执是一句汇总（哪几份成了、
+           哪几份为什么没成）。文件夹那颗选到「装了好几个技能的父目录」时也会逐个导入。
+           两颗钮都不递路径：对话框由主进程弹（`skills:import-pack` / `skills:import-folder`），
+           于是「往任意目录写」这条路在渲染层根本不存在。
+           按钮上不显示文件名：多选时那一格写不下，也不该拿一个名字代表一整批。
+           回执复用上面那条 `market.notice`（同一句中文口径），成功后 store 自己刷两张表，
+           页面再把类别档切到看得见新卡的那一档（`importSkillPack`）。 -->
+      <div class="skill-import-block" role="group" aria-label="从本地导入技能">
+        <button
+          class="extension-btn"
+          type="button"
+          :disabled="market.importing"
+          @click="void importSkillPack('zip')"
+        >
+          导入技能包（zip）
+        </button>
+        <button
+          class="extension-btn"
+          type="button"
+          :disabled="market.importing"
+          @click="void importSkillPack('folder')"
+        >
+          导入技能文件夹
+        </button>
+      </div>
 
       <!-- 兑换 / 自制技能（2026-11-09）。与输入卡「更多 → / 命令」同一张二级卡片骨架：
            同一条标题行、同一套圆角与实底、同一种页脚键位提示。
@@ -497,6 +541,11 @@ onMounted(() => {
             }}</pre>
           </li>
         </ul>
+
+        <!-- DSH 插件（2026-12-14）：另一套插件——装在应用自有的 DSH profile 里，由 DSH 的
+             pluginManager 用 pnpm 装，装完要重启应用才挂上；与上面那一列（本仓插件目录 +
+             client.js）装的不是同一种东西。整段连同内嵌的 DSH 界面住在子组件里。 -->
+        <DshPluginsSection />
       </template>
 
       <!-- 技能那一处。

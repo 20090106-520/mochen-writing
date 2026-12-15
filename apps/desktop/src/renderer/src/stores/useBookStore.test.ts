@@ -1,4 +1,5 @@
-import { settingsBackupApiStub } from "./settings-backup-api-stub";
+import { unusedApiStub } from "./unused-api-stub";
+import { providerQuotaApiStub } from "./provider-quota-api-stub";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { computed, toRaw } from "vue";
@@ -40,8 +41,7 @@ const writeDoc = vi.fn(async (): Promise<DocWriteResult> => ({
   currentFingerprint: "fp-x"
 }));
 const pickBookDirectory = vi.fn(async (): Promise<string | null> => "/book");
-// 写盘桩提成模块级常量（照 pickBookDirectory 现例）：Task 8 的用例要查它的调用次数。
-// Task 9 起用例要读 mock.calls[0]?.[0]，故与 agent-store-fixture 同法用 vi.fn 的泛型签名标注入参。
+// 写盘桩提成模块级常量（照 pickBookDirectory 现例）：Task 8 的用例要查它的调用次数；Task 9 起用例要读 mock.calls[0]?.[0]，故与 agent-store-fixture 同法用 vi.fn 的泛型签名标注入参。
 const saveMeta = vi.fn<(meta: BookMeta) => Promise<void>>(async () => {});
 /** book 侧测试绝不触碰的通道：一旦被调用就报出来。 */
 function offLimits(name: string) {
@@ -49,7 +49,6 @@ function offLimits(name: string) {
     throw new Error(`useBookStore 不该调用 ${name}`);
   });
 }
-
 const api = {
   pickBookDirectory,
   openBook: vi.fn(async () => result),
@@ -69,6 +68,7 @@ const api = {
   providerVerify: offLimits("providerVerify"),
   openProviderKeyPage: offLimits("openProviderKeyPage"),
   openWebSource: offLimits("openWebSource"),
+  openZhuqueDetector: offLimits("openZhuqueDetector"),
   listModels: offLimits("listModels"),
   createBook: offLimits("createBook"),
   createDoc: offLimits("createDoc"),
@@ -87,8 +87,7 @@ const api = {
   diffChangePair: offLimits("diffChangePair"),
   restoreChange: offLimits("restoreChange"),
 
-  // 2026-10-06 批次 5-⑧ 新增的三个（保留上限）。写 store 用不到它们，
-  // 桩成「越权就抛」：真被调用到时这条用例会立刻炸，而不是悄悄返回 undefined。
+  // 2026-10-06 批次 5-⑧ 新增的三个（保留上限）。写 store 用不到它们，桩成「越权就抛」：真被调用到时这条用例会立刻炸，而不是悄悄返回 undefined。
   changesRetentionGet: offLimits("changesRetentionGet"),
   changesRetentionSave: offLimits("changesRetentionSave"),
   changesPruneNow: offLimits("changesPruneNow"),
@@ -123,8 +122,7 @@ const api = {
   // 越权调用照样当场抛，而不是静默给一份空数据。
   readBookData: offLimits("readBookData"),
   writeBookData: offLimits("writeBookData"),
-  // 只重算一篇（2026-10-10 P1-4 后半）与回收站三条、更新检查（同日）：satisfies RendererApi
-  // 要求它们在场，但这些用例一条都不消费——空实现回合法形状，真被调到也不至于污染用例。
+  // 只重算一篇（2026-10-10 P1-4 后半）与回收站三条、更新检查（同日）：satisfies RendererApi 要求它们在场，但这些用例一条都不消费——空实现回合法形状，真被调到也不至于污染用例。
   refreshDoc: async () => ({ ok: true, doc: null }),
   trashDoc: async () => ({ ok: true, trashName: "fixture" }),
   listTrash: async () => ({ ok: true, entries: [] }),
@@ -136,6 +134,7 @@ const api = {
   exportBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   restoreBookArchive: async () => ({ ok: false, reason: "no-book", message: "测试" }),
   updateCheck: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
+  updateInstall: async () => ({ status: "disabled", version: "", latestVersion: null, note: "" }),
   importTxtPreview: async () => {
     throw new Error("不该做 TXT 导入预览");
   },
@@ -190,7 +189,8 @@ const api = {
   biblePeek: async () => {
     throw new Error("不该在这条用例里读别的书的设定");
   },
-  ...settingsBackupApiStub
+  ...unusedApiStub,
+  ...providerQuotaApiStub
 } satisfies RendererApi;
 
 function docReads() {

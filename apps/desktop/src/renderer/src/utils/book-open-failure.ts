@@ -22,7 +22,9 @@ export function openFailureText(error: unknown): string {
   const message = raw.replace(IPC_PREFIX, "").trim();
   if (message === "") return "打不开这本书，也说不出为什么——重启一次再试。";
   if (/ENOENT|no such file or directory/i.test(message)) {
-    return "找不到这本书的目录——可能被移动、改名或删掉了。";
+    // 2026-12-12：只报「找不到」还不够——真机上手那天用户连着点了三次，
+    // 因为他不知道下一步该去哪儿。补一句能照着做的。
+    return "找不到这本书的目录——可能被移动、改名或删掉了。按「选择作品 → 打开作品目录」重新选一个目录，或点那条右侧的 × 从作品库移除。";
   }
   if (/EACCES|EPERM|permission denied/i.test(message)) {
     return "没有权限读这个目录，看一下文件夹的访问权限。";

@@ -163,6 +163,14 @@ function runAction(action: MessageActionView, text: string): void {
   }
   askAgain(text);
 }
+
+/**
+ * 动作按钮的图标（2026-12-06 用户：不要那枚大字「复制」，参考主流聊天软件的复制键）。
+ * 只换呈现，文案仍是 utils/message-actions 那一份——`aria-label` 与悬停 `title` 都读它。
+ */
+function actionIcon(action: MessageActionView): "copy" | "edit" {
+  return action.id === "copy" ? "copy" : "edit";
+}
 </script>
 
 <template>
@@ -193,10 +201,11 @@ function runAction(action: MessageActionView, text: string): void {
             :key="action.id"
             type="button"
             class="message-action"
+            :aria-label="action.label"
             :title="action.title"
             @click="runAction(action, block.text)"
           >
-            {{ action.label }}
+            <AppIcon :name="actionIcon(action)" :size="14" />
           </button>
         </div>
       </div>
@@ -384,10 +393,11 @@ function runAction(action: MessageActionView, text: string): void {
           :key="action.id"
           type="button"
           class="message-action"
+          :aria-label="action.label"
           :title="action.title"
           @click="runAction(action, block.text)"
         >
-          {{ action.label }}
+          <AppIcon :name="actionIcon(action)" :size="14" />
         </button>
       </div>
     </section>

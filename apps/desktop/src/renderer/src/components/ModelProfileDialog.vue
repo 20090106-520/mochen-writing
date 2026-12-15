@@ -14,6 +14,9 @@ import {
   CUSTOM_PROVIDER_LABEL,
   DEFAULT_CONTEXT_WINDOW_TOKENS,
   LOCAL_MODEL_KEY_NOTE,
+  OFM_BASE_URL,
+  OFM_FILL_LABEL,
+  OFM_KEY_NOTE,
   OLLAMA_BASE_URL,
   OLLAMA_FILL_LABEL,
   PROVIDER_DIALOG_GROUPS,
@@ -107,6 +110,9 @@ async function openDetectedKeyPage(): Promise<void> {
   }
 }
 const isCustom = computed(() => providerId.value === CUSTOM_PROVIDER_ID);
+
+/** 地址是 Our Free Model 网关：它不是「留空即可的密钥」，是**根本不要密钥**，说明得换一句。 */
+const isOfmGateway = computed(() => baseURL.value.trim() === OFM_BASE_URL);
 
 const fetchReason = computed(() =>
   provider.models !== null && !provider.models.ok ? provider.models.reason : ""
@@ -237,6 +243,17 @@ watch(providerId, (next) => {
 function fillOllama(): void {
   providerId.value = CUSTOM_PROVIDER_ID;
   baseURL.value = OLLAMA_BASE_URL;
+  authHeader.value = "bearer";
+  apiKey.value = "";
+  keyTouched.value = true;
+  fetchNow();
+}
+
+/** 一键填 Our Free Model 网关：同样不是预置。它**不要密钥**（网关随应用起在本机），
+    所以这里把地址与请求头摆好，并把上一家的密钥清掉——那把密钥发到这个回环口毫无意义，留着只是隐患。 */
+function fillOfm(): void {
+  providerId.value = CUSTOM_PROVIDER_ID;
+  baseURL.value = OFM_BASE_URL;
   authHeader.value = "bearer";
   apiKey.value = "";
   keyTouched.value = true;
@@ -423,6 +440,10 @@ useDialogMotion({ root: dialogRoot });
               <button class="provider-inline-link" type="button" @click="fillOllama">
                 {{ OLLAMA_FILL_LABEL }}
               </button>
+              或
+              <button class="provider-inline-link" type="button" @click="fillOfm">
+                {{ OFM_FILL_LABEL }}
+              </button>
             </small>
           </label>
 
@@ -460,7 +481,9 @@ useDialogMotion({ root: dialogRoot });
               </button>
             </div>
             <small class="provider-field-note">
-              密钥只进主进程、绝不回传。{{ LOCAL_MODEL_KEY_NOTE }}
+              密钥只进主进程、绝不回传。
+              <template v-if="isOfmGateway">{{ OFM_KEY_NOTE }}</template>
+              <template v-else>{{ LOCAL_MODEL_KEY_NOTE }}</template>
               <b>动过这个框再留空保存＝清掉已存密钥</b>；没碰过就保存＝沿用原来那把。
             </small>
           </label>

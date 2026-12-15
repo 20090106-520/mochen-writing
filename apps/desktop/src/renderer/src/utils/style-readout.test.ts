@@ -5,11 +5,12 @@
  * ① 四份读数一次取齐；② 样本不足时**说「不报」而不是报 0**；③ 胶囊与偏离标的排版/门槛。
  */
 import { describe, expect, it } from "vitest";
-import { styleProfileOf, type StyleProfile } from "@mochen/contracts";
+import { densityOf, styleProfileOf, textureOf, type StyleProfile } from "@mochen/contracts";
 import {
   bookStyleReadoutOf,
   chapterChipsOf,
   chapterDriftMarksOf,
+  craftChipsOf,
   readoutNoteOf,
   readoutRowsOf
 } from "./style-readout";
@@ -36,7 +37,11 @@ const LABELS = [
   "标点脾气",
   "对白段落形态",
   "台词复读",
-  "叙述人称"
+  "叙述人称",
+  "段落错落",
+  "模糊词与锚点",
+  "叙述密度",
+  "对白声音"
 ];
 
 /** 手工档案：句长 10 字、落差 0（不判长短句落差）、对白 30%、三枚标点密度都在判线之下。 */
@@ -51,34 +56,45 @@ const PROFILE: StyleProfile = {
 };
 
 describe("bookStyleReadoutOf", () => {
-  it("五份读数一次取齐", () => {
+  it("八份读数一次取齐", () => {
     const readout = bookStyleReadoutOf(bookSample());
     expect(readout.profile).not.toBeNull();
     expect(readout.shape).toEqual({ withDialogue: 60, pure: 20, mixed: 40 });
     expect(readout.repeats).toHaveLength(3);
     expect(readout.person?.dominant).toBe("third");
     expect(readout.sentenceOpenings.length).toBeGreaterThan(0);
+    // 质感／密度／声音：同一份真身，界面这一层不再重算。
+    expect(readout.texture.paragraphBurstiness).not.toBeNull();
+    expect(readout.density.narrationChars).toBeGreaterThan(0);
+    expect(readout.voice.quotedChars).toBeGreaterThan(0);
   });
 });
 
 describe("readoutRowsOf", () => {
-  it("固定十行，句首与复读都点名并保留次数", () => {
+  it("固定十四行，句首与复读都点名并保留次数", () => {
     const rows = readoutRowsOf(bookStyleReadoutOf(bookSample()));
     expect(rows.map((row) => row.label)).toEqual(LABELS);
     expect(rows[1]?.value).toContain("「他推」×20");
     expect(rows[8]?.value).toContain("「知道了。」×20");
     expect(rows[7]?.value).toBe("纯台词 20 段 · 台词＋动作 40 段");
     expect(rows[5]?.value).toBe("句号 100%");
+    // 末四行是 2026-12-11 补的质感／密度／声音：只摆数，不判定。
+    expect(rows[10]?.value).toContain("-1 = 段段等长");
+    expect(rows[11]?.value).toContain("模糊词");
+    expect(rows[12]?.value).toContain("解释起手");
+    expect(rows[13]?.value).toContain("句长差");
   });
 
   it("样本不足时说「不报」，不报 0", () => {
     const rows = readoutRowsOf(bookStyleReadoutOf(["雪".repeat(499)]));
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(14);
     expect(rows[0]?.value).toBe("样本不足，不报");
     expect(rows[1]?.value).toBe("没有出现 2 次以上的同一句首");
     expect(rows[3]?.value).toBe("样本不足，不报");
     expect(rows[7]?.value).toBe("含对白段落不足 10 段，不报");
     expect(rows[9]?.value).toBe("叙述样本不足 500 字，不报");
+    expect(rows[10]?.value).toBe("段落不足 10 段，不报");
+    expect(rows[13]?.value).toBe("没有引号内对白，不报");
     expect(rows.every((row) => !row.value.includes("0%"))).toBe(true);
   });
 
@@ -107,6 +123,34 @@ describe("chapterChipsOf", () => {
     expect(chips[0]?.value).toMatch(/^\d+(\.\d)? 字$/);
     expect(chips[1]?.value).toMatch(/^\d+(\.\d)?%$/);
     expect(chips[2]?.value).toBe("20/60 段");
+  });
+});
+
+describe("craftChipsOf（机器味读数）", () => {
+  it("样本不足时也只说不够，不报 0", () => {
+    const chips = craftChipsOf("雪".repeat(499));
+    expect(chips).toHaveLength(1);
+    expect(chips[0]?.label).toBe("机器味读数");
+    expect(chips[0]?.value).toBe("样本不足 500 字");
+  });
+
+  it("够样本时给四枚，数值与 contracts 的真身同源", () => {
+    const text = bookSample()[0]!;
+    const chips = craftChipsOf(text);
+    expect(chips.map((chip) => chip.label)).toEqual([
+      "模糊/锚点",
+      "叙述密度",
+      "对白声音",
+      "段落错落"
+    ]);
+    const texture = textureOf(text);
+    expect(chips[0]?.value).toBe(`${texture.vaguePerThousand} / ${texture.anchorPerThousand}`);
+    const density = densityOf(text);
+    expect(chips[1]?.value).toBe(
+      `${density.explanatoryPerThousand} / ${density.connectivePerThousand}`
+    );
+    // 段落错落与 textureOf 同一个值（样本 80 段，够门槛）
+    expect(chips[3]?.value).toBe(String(texture.paragraphBurstiness));
   });
 });
 

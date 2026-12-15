@@ -87,6 +87,14 @@ export const AUTO_SAVE_DELAY_MS = AUTOSAVE_DEFAULT_DELAY_MS;
 /** 定时器句柄放模块级：它不是视图状态，进 pinia state 只会被响应式代理白白包一层。 */
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
+/**
+ * 打开文稿时把右栏摆出来（2026-12-06 用户反馈）：右栏被折起后，从章节清单、工作台、
+ * 检索等入口开章，openDocTab 只是把标签塞进看不见的那一栏，界面上唯一的反馈是
+ * 章节行亮了——真机读到的就是「点了没反应，页面打不开」。书这格 store 不认识布局，
+ * 由装配层（App.vue）把 layout.setPaneCollapsed("right", false) 接进来。
+ */
+let revealRightPaneOnDocOpen: (() => void) | null = null;
+
 export const useBookStore = defineStore("book", {
   state: () => ({
     rootPath: null as string | null,
@@ -353,6 +361,11 @@ export const useBookStore = defineStore("book", {
       return this.docs.find((doc) => doc.relPath === relPath) ?? null;
     },
 
+    /** 装配层接线：打开文稿时先摆出右栏（见模块级 revealRightPaneOnDocOpen 的说明）。 */
+    setRevealRightPaneOnDocOpen(handler: (() => void) | null): void {
+      revealRightPaneOnDocOpen = handler;
+    },
+
     /** 改标题真通路（真身在 book-doc-rename，2026-11-20 预算拆出）：这里只转交。 */
     async renameDocTitle(relPath: string, nextTitle: string): Promise<boolean> {
       return renameDocTitle(this, relPath, nextTitle);
@@ -368,6 +381,9 @@ export const useBookStore = defineStore("book", {
      * （令牌闸住在那里，逐条钉在 `doc-read.test.ts`）；这里只把 store 那七八格摆好。
      */
     async openDocTab(relPath: string): Promise<void> {
+      // 先把右栏摆出来（2026-12-06）：右栏折着时这一篇会开在看不见的地方，
+      // 用户看到的就是「点了章节，页面打不开」。重复点同一篇也要再摆一次。
+      revealRightPaneOnDocOpen?.();
       // P2-14：先取消上一篇排下的自动保存窗。这一格先换指针再 await 读盘，挂着的那一窗
       // 到点发的是「新路径 × 旧正文 × 旧指纹」——两篇内容恰好相同（新建章节的默认模板
       // 恰恰容易相同）时盘侧期望指纹闸也拦不住。没落盘的字不丢：下面 stashActive 存档。

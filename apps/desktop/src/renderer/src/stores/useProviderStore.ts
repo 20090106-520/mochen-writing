@@ -1,4 +1,4 @@
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
 import type {
   ConnectionDraft,
@@ -7,6 +7,7 @@ import type {
   ModelListResult,
   ProfileDraft,
   ProviderView,
+  QuotaResult,
   ThinkingLevel,
   ThinkingWire,
   VerifyResult
@@ -24,6 +25,14 @@ import { useAgentStore } from "./useAgentStore";
 function toReason(caught: unknown): string {
   return presentableProviderError(caught instanceof Error ? caught.message : String(caught));
 }
+
+/**
+ * 额度自动轮询的间隔。
+ *
+ * 余额不是秒级变化的量，1 分钟足够「实时」；再密只会白白给上游加压，
+ * 而每一次都要拿密钥出网——这条通道没有缓存，频率就是成本。
+ */
+const QUOTA_POLL_MS = 60_000;
 
 /**
  * 模型配置在渲染层的唯一真身（#104；2026-10-06 批次 5-⑤ 改成多连接并存）。
@@ -67,6 +76,83 @@ export const useProviderStore = defineStore("provider", () => {
   /** 每条连接的体检结果（软校验，见 `providerVerify`）。 */
   const verify = ref<Record<string, VerifyResult>>({});
 
+  /* ─────────────────── 模型额度（2026-12-05） ─────────────────── */
+
+  /**
+   * 当前连接剩下的额度。
+   *
+   * **为什么按连接存而不是全局一份**：额度是账号的事实，换一家供应商就是另一个账号，
+   * 沿用上一家的数字等于把别人的余额安在自己头上。
+   *
+   * **为什么不进 `view`**：与体检结果同理——view 是「盘上有什么」，额度是「出网才知道」，
+   * 混进去会逼着每次读设置都出网一次，离线时把设置页卡住。
+   */
+  const quota = ref<Record<string, QuotaResult>>({});
+  const quotaLoading = ref(false);
+  /** 只让最新那次轮询收结果：切连接/换模型时慢的那一趟回来不能覆盖新的。 */
+  let quotaTicket = 0;
+  let quotaTimer: ReturnType<typeof setInterval> | null = null;
+
+  /**
+   * 拉一次当前连接的额度。
+   *
+   * 没启用模型时直接不拉：主进程那边根本没有「当前连接」可查，
+   * 硬拉只会换回一句「没启用」，然后被当成额度异常摆到界面上。
+   */
+  async function loadQuota(): Promise<void> {
+    const connectionId = activeConnectionId.value;
+    if (connectionId === "") return;
+    const ticket = ++quotaTicket;
+    quotaLoading.value = true;
+    try {
+      const result = await window.mochen.providerQuota(connectionId);
+      if (ticket !== quotaTicket) return;
+      quota.value = { ...quota.value, [connectionId]: result };
+    } catch (caught) {
+      if (ticket !== quotaTicket) return;
+      // IPC 层本身被拒（通道没注册之类）才走到这里；主进程的业务失败已经收成 state/reason 了。
+      quota.value = {
+        ...quota.value,
+        [connectionId]: {
+          state: "unreachable",
+          reason: toReason(caught),
+          checkedAt: new Date().toISOString()
+        }
+      };
+    } finally {
+      if (ticket === quotaTicket) quotaLoading.value = false;
+    }
+  }
+
+  /**
+   * 开始自动拉额度（用户要的「实时」就是这一条）。
+   *
+   * **为什么是定时轮询而不是等事件**：额度是上游账号的余额，应用里没有任何一个动作能让它变，
+   * 只能去问。不问就永远是打开那一刻的旧数字。
+   *
+   * **为什么先拉一次再起定时器**：用户点开浮层那一下就要看到数，不能等第一个周期。
+   *
+   * **为什么失败不重试到炸**：拉不到额度不影响写作，轮询继续走即可，
+   * 慢的是上游那侧，不该让它把界面拖住。
+   */
+  function startQuotaPolling(intervalMs = QUOTA_POLL_MS): void {
+    if (quotaTimer !== null) return;
+    void loadQuota();
+    quotaTimer = setInterval(() => void loadQuota(), intervalMs);
+  }
+
+  /** 停轮询。组件卸载时必须调，否则定时器会跟着已经不存在的界面一直跑。 */
+  function stopQuotaPolling(): void {
+    if (quotaTimer === null) return;
+    clearInterval(quotaTimer);
+    quotaTimer = null;
+  }
+
+  /** 当前连接那一份额度（没拉过就是 null，界面上据此决定摆「—」还是摆数字）。 */
+  const activeQuota = computed<QuotaResult | null>(
+    () => quota.value[activeConnectionId.value] ?? null
+  );
+
   /** 启用中那条模型档案。**找它的动作只在这里发生一次**（下面三个 computed 都从它派生）。 */
   const enabledProfile = computed(
     () => view.value?.profiles.find((profile) => profile.enabled) ?? null
@@ -90,6 +176,20 @@ export const useProviderStore = defineStore("provider", () => {
   const activeThinkingWire = computed<ThinkingWire>(
     () => connectionOf(activeConnectionId.value)?.thinkingWire ?? "standard"
   );
+
+  /**
+   * 连接一变就立刻拉一次额度（2026-12-05 真机反馈）。
+   *
+   * 【为什么必须有这一条】`startQuotaPolling` 只在挂载时拉一次，而那一刻 provider 视图
+   * 往往还没读回来，`activeConnectionId` 是空的 ⇒ `loadQuota` 早退 ⇒ 界面挂着「未获取」，
+   * 要等下一个 60 秒周期才补上。用户看到的就是「明明配好了却显示无法获取」。
+   * watch 保证视图一到位、或用户切换模型/连接时，额度立刻跟上。
+   *
+   * 只在轮询已开启（有界面宿主）时才拉：没挂载时不该替用户出网。
+   */
+  watch(activeConnectionId, (connectionId) => {
+    if (connectionId !== "" && quotaTimer !== null) void loadQuota();
+  });
 
   /* ─────────────────── 模型级能力（2026-11-21） ─────────────────── */
 
@@ -421,6 +521,9 @@ export const useProviderStore = defineStore("provider", () => {
     capabilityWriting,
     switchError,
     verify,
+    quota,
+    quotaLoading,
+    activeQuota,
     modelLabel,
     activeBaseURL,
     activeConnectionId,
@@ -437,6 +540,9 @@ export const useProviderStore = defineStore("provider", () => {
     removeConnection,
     loadModels,
     verifyConnection,
+    loadQuota,
+    startQuotaPolling,
+    stopQuotaPolling,
     select,
     switchModel,
     removeProfile,

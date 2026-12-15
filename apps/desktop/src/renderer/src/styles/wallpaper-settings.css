@@ -1,0 +1,43 @@
+/* 外观页的「壁纸」一格（2026-12-14）。
+
+   只有两件事需要新样式：一枚缩略图，和它所在的那一行。
+   其余（`appearance-field` 的竖排与标签、分段按钮、开关、动作按钮、边界说明）
+   全部复用外观页既有的类——同一页上不该因为"这一格是新功能"就长出第二套形状。
+
+   字号只用 0.785714rem / 0.928571rem 这两档（与 `.appearance-field-label` /
+   `.settings-item-text small` 同值），守 font-scale-ladder 那条「只在阶梯上取」。 */
+
+.wallpaper-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 缩略图：一张 64×40 的小方块，背景就是那张 data URL。
+   比例取 16:10（比 16:9 略高）：这是"整窗一角"的示意，不是精确预览——
+   精确预览在屏幕上（换完就能看见），这里只需要让人认出"是不是这一张"。 */
+.wallpaper-thumb {
+  flex: 0 0 auto;
+  width: 4.571429rem;
+  height: 2.857143rem;
+  border: 1px solid var(--line-soft);
+  /* 不带兜底值：`--skin-radius-sm` 由 appearanceThemeRuntime 每套皮肤都给（与 skin-gallery 同法）。
+     写 `, 8px` 会被 radius-ladder 判成阶外圆角——那条守卫不认"兜底值"。 */
+  border-radius: var(--skin-radius-sm);
+  background-color: var(--surface-muted);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* 状态行：占掉剩下的宽度，长句自己换行。
+   底部对齐缩略图的中线（`align-items: center` 已由父级给），不另设 line-height。 */
+.wallpaper-state {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.928571rem;
+  line-height: 1.45;
+}

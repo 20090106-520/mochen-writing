@@ -25,6 +25,43 @@ const emit = defineEmits<{
   stats: [];
 }>();
 
+function openSceneCards(): void {
+  window.dispatchEvent(new Event("mochen:open-scene-cards"));
+}
+
+/** 灵感卡（2026-12-15）：同一条事件通路，App.vue 那头听 `mochen:open-inspiration-cards`。 */
+function openInspirationCards(): void {
+  window.dispatchEvent(new Event("mochen:open-inspiration-cards"));
+}
+
+/** 2026-12-15：开写前取齐 / 九阶段流程 / 审校考据，同一条事件通路。 */
+function openPrewrite(): void {
+  window.dispatchEvent(new Event("mochen:open-prewrite"));
+}
+
+function openWorkflow(): void {
+  window.dispatchEvent(new Event("mochen:open-workflow"));
+}
+
+function openCritique(): void {
+  window.dispatchEvent(new Event("mochen:open-critique"));
+}
+
+/** 导入聊天记录（2026-12-15）：同样是事件通路，App.vue 那头挂 ChatImportDialog。 */
+function openChatImport(): void {
+  window.dispatchEvent(new Event("mochen:open-chat-import"));
+}
+
+/** 设定记忆复核（2026-12-15）：同样是事件通路，App.vue 那头挂 SettingMemoryPanel。 */
+function openSettingMemory(): void {
+  window.dispatchEvent(new Event("mochen:open-setting-memory"));
+}
+
+/** 参考图 OCR 转设定（2026-12-15）：同样是事件通路，App.vue 那头挂 OcrImportDialog。 */
+function openOcrImport(): void {
+  window.dispatchEvent(new Event("mochen:open-ocr-import"));
+}
+
 /**
  * 「更多」分组的开合态：默认**收起**。默认收起而不是展开，是因为低频项对每个用户都低频，
  * 先把常用的（我的作品 / 写作 / 审核检查）露出来。
@@ -47,6 +84,68 @@ const moreOpen = ref(false);
     </button>
 
     <div v-show="moreOpen" class="nav-group-children">
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="scene-cards"
+        title="记录当前章节的场景目标、阻力与后果"
+        @click="openSceneCards"
+      >
+        <AppIcon name="book" :size="17" />
+        <span>场景卡片</span>
+      </button>
+      <!-- 灵感卡（2026-12-15）：与场景卡片并排——一张管这一场怎么走，一类管这一段怎么落笔。 -->
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="inspiration-cards"
+        title="描写卡与桥段卡：挑一张，把写法方向填进输入框"
+        @click="openInspirationCards"
+      >
+        <AppIcon name="sparkles" :size="17" />
+        <span>灵感卡</span>
+      </button>
+      <!-- 开写前取齐 / 九阶段流程 / 审校考据（2026-12-15）：落笔前、动笔中、交稿前三道岗。 -->
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="prewrite"
+        title="落笔前取齐：上一章承接口 / 待回收伏笔 / 人物卡 / 用语规范"
+        @click="openPrewrite"
+      >
+        <AppIcon name="pen" :size="17" />
+        <span>开写前取齐</span>
+      </button>
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="workflow"
+        title="九阶段门禁式创作流程：立意到大纲、初稿到定稿"
+        @click="openWorkflow"
+      >
+        <AppIcon name="map" :size="17" />
+        <span>创作流程</span>
+      </button>
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="critique"
+        title="审校 + 考据：本地读数、去 AI 味命中与待考线索"
+        @click="openCritique"
+      >
+        <AppIcon name="shield" :size="17" />
+        <span>审校考据</span>
+      </button>
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="setting-memory"
+        title="扫全书章节：哪些设定从未出现或很久没露面"
+        @click="openSettingMemory"
+      >
+        <AppIcon name="brain" :size="17" />
+        <span>设定记忆</span>
+      </button>
       <!-- 存稿仪表（W-05）：整本书的章节状态 / 字数 / 最近改动。开合直接走既有 layout 开关；
            没开书时先过 LeftSidebar 递进来的 requireBook（与上面几枚同一道闸）。 -->
       <button
@@ -116,6 +215,28 @@ const moreOpen = ref(false);
       >
         <AppIcon name="download" :size="17" />
         <span>导入 TXT</span>
+      </button>
+
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="import-chat"
+        title="把微信 / QQ / Markdown / JSON 的旧对话导成素材文稿"
+        @click="openChatImport"
+      >
+        <AppIcon name="message" :size="17" />
+        <span>导入聊天记录</span>
+      </button>
+
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="ocr-import"
+        title="选一张参考图，认图里的字并整理成设定描述"
+        @click="openOcrImport"
+      >
+        <AppIcon name="image" :size="17" />
+        <span>参考图转设定</span>
       </button>
     </div>
   </section>

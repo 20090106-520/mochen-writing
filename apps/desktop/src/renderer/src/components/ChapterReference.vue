@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { overlappingPhrases, type RepeatedPhrase } from "@mochen/contracts";
 import AppIcon from "./AppIcon.vue";
 import SubmissionChecklist from "./SubmissionChecklist.vue";
 import { useBookStore } from "../stores/useBookStore";
@@ -10,6 +11,7 @@ import {
   ambiguousOutlineText,
   briefFields,
   briefForeshadows,
+  chapterTail,
   EMPTY_FIELDS_TEXT,
   FORESHADOW_LOADING_TEXT,
   foreshadowTag,
@@ -21,10 +23,16 @@ import {
   NO_NAMED_CHARACTERS_TEXT,
   NO_OUTLINE_FOR_CAST_TEXT,
   NO_PENDING_FORESHADOWS_TEXT,
+  NO_PREVIOUS_CHAPTER_TEXT,
   noOutlineText,
   notChapterText,
   OUTLINE_LOADING_TEXT,
   outlineText,
+  previousChapterDocs,
+  TAIL_EMPTY_TEXT,
+  TAIL_LOADING_TEXT,
+  TAIL_UNREADABLE_TEXT,
+  type ChapterTailStatus,
   type OutlineLookup
 } from "../utils/chapter-reference";
 
@@ -97,6 +105,110 @@ const foreshadow = computed(() => briefForeshadows(book.foreshadowRows, activeRe
 
 const foreshadowError = computed(() =>
   book.foreshadowRows.length === 0 && book.notice.includes("伏笔台账没读回来") ? book.notice : ""
+);
+
+/**
+ * 写后跨章复读（2026-12-05）。
+ *
+ * 写前提醒已经在系统提示里；这里补的是「写完在界面上看得见」：把当前章与最近四章对比，
+ * 只报当前章也用到、且前文也出现过的四到六字说法。与提示词共用 contracts/repetition.ts
+ * 的同一份统计，不另立口径。
+ *
+ * 【读盘范围】只读当前章 + 最近四章，最多五篇；面板收起时不扫，展开或保存完成才扫。
+ * 读不到就保持空态——参考带是锦上添花，不弹错、不拦写作。
+ */
+interface RepeatScan {
+  status: "idle" | "loading" | "ok" | "none";
+  phrases: RepeatedPhrase[];
+}
+const repeatScan = ref<RepeatScan>({ status: "idle", phrases: [] });
+let repeatToken = 0;
+
+async function reloadRepeat(): Promise<void> {
+  const token = ++repeatToken;
+  const relPath = activeRelPath.value;
+  if (relPath === "") {
+    repeatScan.value = { status: "idle", phrases: [] };
+    return;
+  }
+  const previous = previousChapterDocs(book.docs, relPath, 4);
+  if (previous.length === 0) {
+    repeatScan.value = { status: "none", phrases: [] };
+    return;
+  }
+  repeatScan.value = { status: "loading", phrases: [] };
+  const [current, ...older] = await Promise.all([
+    window.mochen.readDoc(relPath).catch(() => null),
+    ...previous.map((doc) => window.mochen.readDoc(doc.relPath).catch(() => null))
+  ]);
+  if (token !== repeatToken) return;
+  if (current === null) {
+    repeatScan.value = { status: "none", phrases: [] };
+    return;
+  }
+  // `readDoc` 回的是 { relPath, content, fingerprint } 一整份回执，不是正文本身
+  // （2026-12-14 修：这里原先把整个回执当字符串递进 overlappingPhrases，
+  //  它只会从对象上读不到字，复读面板于是永远「没有共用说法」）。
+  const phrases = overlappingPhrases(
+    current.content,
+    older.filter((one) => one !== null).map((one) => one.content)
+  );
+  repeatScan.value =
+    phrases.length > 0 ? { status: "ok", phrases } : { status: "none", phrases: [] };
+}
+
+/**
+ * 上一章收尾（2026-12-14）：只读紧邻的上一章，摘最后三句。
+ *
+ * 与「跨章复读」同一次展开/保存时机刷新，但**各带一条令牌**：两份读取互不覆盖，
+ * 一条失败也不许把另一条的结果顶掉。读不到就照实说，不用空字符串假装「没有上文」。
+ */
+const tail = ref<{ status: ChapterTailStatus; text: string }>({ status: "idle", text: "" });
+let tailToken = 0;
+
+async function reloadTail(): Promise<void> {
+  const token = ++tailToken;
+  const relPath = activeRelPath.value;
+  if (relPath === "") {
+    tail.value = { status: "idle", text: "" };
+    return;
+  }
+  const [previous] = previousChapterDocs(book.docs, relPath, 1);
+  if (previous === undefined) {
+    tail.value = { status: "none", text: "" };
+    return;
+  }
+  tail.value = { status: "loading", text: "" };
+  const raw = await window.mochen.readDoc(previous.relPath).catch(() => null);
+  if (token !== tailToken) return;
+  if (raw === null) {
+    tail.value = { status: "unreadable", text: "" };
+    return;
+  }
+  // 与跨章复读同一件事：回执里取的才是正文；摘录用 `content`，不把整份回执当字。
+  const text = chapterTail(raw.content);
+  tail.value = text === "" ? { status: "empty", text: "" } : { status: "ok", text };
+}
+
+watch(
+  [activeRelPath, docsSignature, collapsed],
+  () => {
+    if (visible.value && !collapsed.value) {
+      void reloadRepeat();
+      void reloadTail();
+    }
+  },
+  { immediate: true }
+);
+// 保存完成后再扫一次：写作时盘上正文还是上一版，扫太早只会报旧的。
+watch(
+  () => book.saving,
+  (saving, wasSaving) => {
+    if (wasSaving && !saving && visible.value && !collapsed.value) {
+      void reloadRepeat();
+      void reloadTail();
+    }
+  }
 );
 
 /** 章纲读取：标题变了就先清空，避免把上一章的摘要留在新标题底下。 */
@@ -177,6 +289,23 @@ const sourceLabel = computed(() => {
       </p>
 
       <template v-else>
+        <div class="chapter-brief-block">
+          <p class="chapter-brief-label">上一章收尾</p>
+          <p v-if="tail.status === 'loading'" class="chapter-brief-empty">
+            {{ TAIL_LOADING_TEXT }}
+          </p>
+          <p v-else-if="tail.status === 'none'" class="chapter-brief-empty">
+            {{ NO_PREVIOUS_CHAPTER_TEXT }}
+          </p>
+          <p v-else-if="tail.status === 'unreadable'" class="chapter-brief-empty">
+            {{ TAIL_UNREADABLE_TEXT }}
+          </p>
+          <p v-else-if="tail.status === 'empty'" class="chapter-brief-empty">
+            {{ TAIL_EMPTY_TEXT }}
+          </p>
+          <p v-else-if="tail.status === 'ok'" class="chapter-brief-tail">{{ tail.text }}</p>
+        </div>
+
         <div class="chapter-brief-block">
           <p class="chapter-brief-label">本章章纲摘要</p>
           <p v-if="searching" class="chapter-brief-empty">{{ OUTLINE_LOADING_TEXT }}</p>
@@ -269,6 +398,23 @@ const sourceLabel = computed(() => {
               另有 {{ foreshadow.unknownTotal }} 条原文读不到，状态未知。
             </p>
           </template>
+        </div>
+
+        <div v-if="repeatScan.status === 'ok'" class="chapter-brief-block">
+          <p class="chapter-brief-label">跨章复读</p>
+          <ul class="chapter-brief-repeats">
+            <li
+              v-for="phrase in repeatScan.phrases"
+              :key="phrase.text"
+              class="chapter-brief-repeat"
+            >
+              <span class="chapter-brief-repeat-phrase">「{{ phrase.text }}」</span>
+              <span class="chapter-brief-repeat-meta">
+                {{ phrase.count }} 次 / {{ phrase.chapters }} 章
+              </span>
+            </li>
+          </ul>
+          <p class="chapter-brief-note">本章与近四章共用的说法；有意保留的口癖与回环可以忽略。</p>
         </div>
       </template>
     </div>

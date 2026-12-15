@@ -114,3 +114,46 @@ describe("样式与文案", () => {
     expect(briefTpl).toContain("待回收伏笔");
   });
 });
+
+/**
+ * 上一章收尾（2026-12-14）。
+ *
+ * 这一格补的是「落笔第一句要接什么」——原来五块都是本章 / 台账的视角。
+ * 判据只有三条：只读**紧邻**的上一章、切句复用 utils 那一份、五种落点各自说人话。
+ */
+describe("上一章收尾", () => {
+  it("只读紧邻的上一章，摘录交给 chapterTail，不在组件里另造切句口径", () => {
+    expect(briefScript).toContain("previousChapterDocs(book.docs, relPath, 1)");
+    expect(briefScript).toContain("chapterTail(raw.content)");
+    expect(briefScript).not.toMatch(/split\(["']。[！？]/);
+  });
+
+  it("两条读盘路径都从回执里取 content（readDoc 回的是整份 DocContent）", () => {
+    // 2026-12-14 抓到的真缺陷：`readDoc` 回的是 { relPath, content, fingerprint }，
+    // 原先跨章复读把整份回执当字符串递进 overlappingPhrases，面板于是永远空着。
+    expect(briefScript).toContain("current.content");
+    expect(briefScript).toContain("chapterTail(raw.content)");
+    expect(briefScript).not.toMatch(/overlappingPhrases\(\s*current,/);
+  });
+
+  it("五种落点各有一条分支，读不出来不装作「空正文」", () => {
+    expect(briefTpl).toContain("上一章收尾");
+    for (const status of ["loading", "none", "unreadable", "empty", "ok"]) {
+      expect(briefTpl, `少了 ${status} 这一档`).toContain(`tail.status === '${status}'`);
+    }
+    expect(briefTpl).toContain("{{ NO_PREVIOUS_CHAPTER_TEXT }}");
+    expect(briefTpl).toContain("{{ TAIL_UNREADABLE_TEXT }}");
+    expect(briefTpl).toContain("{{ TAIL_EMPTY_TEXT }}");
+  });
+
+  it("与跨章复读各带一条令牌，两份读取互不覆盖", () => {
+    expect(briefScript).toContain("let tailToken = 0;");
+    expect(briefScript).toContain("const token = ++tailToken;");
+    expect(briefScript).toContain("if (token !== tailToken) return;");
+    expect(briefScript).toContain("const token = ++reloadToken;");
+  });
+
+  it("摘录用的是竖线引文那一档样式，有真规则", () => {
+    expect(ruleBlock(briefCss, ".chapter-brief-tail")).toContain("border-left: 2px solid");
+  });
+});

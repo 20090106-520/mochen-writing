@@ -183,8 +183,9 @@ describe("composer-chips · 联网搜索与工具", () => {
   });
 
   it("工具枚数随联网开关联动", () => {
-    expect(chip("tools")?.title).toContain("7 枚");
-    expect(chip("tools", { webSearchEnabled: true })?.title).toContain("9 枚");
+    // 2026-12-05 加 check_vitality（只读）：两档各 +1；2026-12-12 加 read_skill_file（只读）再各 +1。
+    expect(chip("tools")?.title).toContain("9 枚");
+    expect(chip("tools", { webSearchEnabled: true })?.title).toContain("11 枚");
     expect(chip("tools")?.disabled).toBe(false);
   });
 

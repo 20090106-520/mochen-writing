@@ -27,6 +27,9 @@ import {
   type PublishChapter
 } from "../utils/publish-check";
 import { copyText } from "../utils/clipboard";
+import { useStoryBibleStore } from "../stores/useStoryBibleStore";
+import { characterSummaryOf } from "../utils/prewrite-brief";
+import { buildPitchPptx } from "../utils/pptx-export";
 import type { DocRef } from "@mochen/contracts";
 import AppIcon from "./AppIcon.vue";
 
@@ -81,6 +84,7 @@ useModalFocus({
 
 const book = useBookStore();
 const notif = useNotificationStore();
+const bible = useStoryBibleStore();
 const { docs, meta } = storeToRefs(book);
 
 const format = ref<ExportFormat>("markdown");
@@ -88,6 +92,8 @@ const includeFrontmatter = ref(false);
 const separatorBetweenChapters = ref(true);
 const includeMeta = ref(true);
 const includePageNumbers = ref(false);
+/** AI 生成内容标识（2026-12-11）：默认开，法务要求；作者确认全篇亲手写的可以关掉。 */
+const includeAiNotice = ref(true);
 const selectedChapters = ref<Set<string>>(new Set());
 const exporting = ref(false);
 const copyDone = ref(false);
@@ -189,6 +195,7 @@ async function refreshPreview(): Promise<void> {
         separatorBetweenChapters: separatorBetweenChapters.value,
         includeMeta: includeMeta.value,
         includePageNumbers: includePageNumbers.value,
+        includeAiNotice: includeAiNotice.value,
         docRelPaths
       }
     );
@@ -212,6 +219,7 @@ watch(
     separatorBetweenChapters.value,
     includeMeta.value,
     includePageNumbers.value,
+    includeAiNotice.value,
     selectedChapters.value
   ],
   () => void refreshPreview(),
@@ -377,6 +385,78 @@ async function copyToClipboard(): Promise<void> {
   setTimeout(() => (copyDone.value = false), 2000);
 }
 
+/* ── 改编提案（PPTX）─────────────────────────────────────────────────────
+ * 跟正文导出是两件东西：提案取的是书名、立项六项、全书摘要、人物卡与卷纲，
+ * 不依赖上面勾选了哪些章节，也不把正文原文搬进去。
+ * ZIP 与 Open XML 全在 utils/pptx-export 里用纯字符串拼（零 node 依赖，守白屏回归线）。
+ */
+const pitchExporting = ref(false);
+
+async function exportPitchPptx(): Promise<void> {
+  if (pitchExporting.value) return;
+  pitchExporting.value = true;
+  try {
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const project = meta.value?.project;
+    const summary = meta.value?.digest?.summary ?? "";
+    const result = buildPitchPptx({
+      bookTitle: meta.value?.title ?? "未命名作品",
+      ...(project === undefined
+        ? {}
+        : {
+            project: {
+              ...(project.genre === undefined ? {} : { genre: project.genre }),
+              ...(project.platform === undefined ? {} : { platform: project.platform }),
+              ...(project.length === undefined ? {} : { length: project.length }),
+              ...(project.cadence === undefined ? {} : { cadence: project.cadence }),
+              ...(project.taboos === undefined ? {} : { taboos: project.taboos }),
+              ...(project.pitch === undefined ? {} : { pitch: project.pitch })
+            }
+          }),
+      ...(summary === "" ? {} : { digestSummary: summary }),
+      characters: bible.activeEntries
+        .filter((entry) => entry.type === "character")
+        .map((entry) => ({ title: entry.title, summary: characterSummaryOf(entry.content) })),
+      volumes: volumeSources.value.map((volume) => ({
+        title: volume.title,
+        chapters: volume.chapterTitles
+      })),
+      chapterTitles: chapterDocs.value.map((doc) => doc.title),
+      chapterCount: chapterDocs.value.length,
+      charCount: chapterDocs.value.reduce((sum, doc) => sum + (doc.chars ?? 0), 0),
+      date
+    });
+    if (window.mochen?.saveFile) {
+      const saved = await window.mochen.saveFile(result.bytes, result.filename, "保存改编提案");
+      if (!saved) return;
+    } else {
+      const blob = new Blob([result.bytes], {
+        type: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = result.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    notif.notify({
+      title: "改编提案已导出",
+      message: `${result.filename}（共 ${result.slideCount} 页）`,
+      level: "success"
+    });
+  } catch (err) {
+    notif.notify({
+      title: "改编提案没导出",
+      message: `没能生成提案文件：${err instanceof Error && err.message !== "" ? err.message : String(err)}`,
+      level: "error"
+    });
+  } finally {
+    pitchExporting.value = false;
+  }
+}
+
 /* ── 发布前检查（W-08）─────────────────────────────────────────────────────
  * 结构项只吃扫描结果（DocRef.chars / title），零额外读盘、覆盖全书；
  * 禁词要对正文查，而正文只有勾选中的那些章读过——覆盖率由判据如实回报，界面照抄。
@@ -540,6 +620,10 @@ const formatOptions: { id: ExportFormat; label: string; desc: string }[] = [
           <input v-model="includeFrontmatter" type="checkbox" />
           <span>保留 frontmatter（如 title: …）</span>
         </label>
+        <label class="export-option">
+          <input v-model="includeAiNotice" type="checkbox" />
+          <span>标注「含人工智能生成内容」（对外发布需要）</span>
+        </label>
       </section>
 
       <!-- 预览：排版预览按卷 / 章摆成纸张分页；原文预览看组装出来的原始文本。
@@ -602,6 +686,25 @@ const formatOptions: { id: ExportFormat; label: string; desc: string }[] = [
       <p v-if="selectedChapters.size === 0" class="export-no-selection">
         没勾选任何篇章——勾上要导出的章节才会有预览。
       </p>
+
+      <!-- 改编提案（PPTX）：面向影视 / 平台提案，取书名、立项、摘要、人物与卷纲，不用勾选章节 -->
+      <section class="export-section pitch-export">
+        <div class="export-section-head">
+          <label class="export-section-label">改编提案</label>
+          <button
+            class="link-btn pitch-export-btn"
+            type="button"
+            :disabled="pitchExporting"
+            @click="void exportPitchPptx()"
+          >
+            {{ pitchExporting ? "生成中…" : "导出提案 PPTX" }}
+          </button>
+        </div>
+        <p class="pitch-export-note">
+          把书名、立项速记、故事梗概、主要人物与分卷脉络排成 16:9 幻灯片，供影视 /
+          平台提案用；不含正文原文。
+        </p>
+      </section>
 
       <!-- 操作按钮 -->
       <footer class="export-actions">

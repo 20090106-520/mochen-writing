@@ -280,7 +280,7 @@ const heatDays = computed(() => recentProgress.value);
      无边框窗口右上角的窗控叠加区（—□×）底下，屏上不可见、点下去是最小化/关窗。
      让位口径照抄右栏栏头（editor-pane.css 的 .editor-header），不支持 titlebar-area-* 时
      相消回 0，退回原来的 16px。 */
-  padding-right: calc(16px + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  padding-right: calc(16px + var(--window-controls-width, 0px));
   border-bottom: 1px solid var(--border-light, rgba(255, 255, 255, 0.06));
   flex-shrink: 0;
 }

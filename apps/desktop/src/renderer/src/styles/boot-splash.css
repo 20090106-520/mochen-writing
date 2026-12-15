@@ -1,0 +1,840 @@
+/* 墨宸开机启动层（2026-12-14）。
+   版式照用户装进 DSH 的 `dsh-startup-screen`：暖白档案底板 + 等宽副标题 + 橙色强调。
+   颜色是这套动画**自己的**纸与墨，不跟主题、不跟皮肤走——所以在亮色皮肤下也成立，
+   不需要任何主题 token；只消费层级表里的 --z-boot（它要压住通知与引导层）。 */
+
+.boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-boot);
+  overflow: hidden;
+  background: #0a0a0b;
+  font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  color: #17191c;
+  user-select: none;
+  cursor: default;
+}
+
+/* 揭幕（2026-12-14 真机截图撞出来的）：根层这时必须把底色让出来。
+   底板是靠 `clip-path` 一条条收掉的，根层若还压着 #0a0a0b，透过那些缝往外看是**黑**，
+   于是整段揭幕变成「先黑闪一下再硬切到工作台」。改成透明，缝里露出来的就是真正的工作台。 */
+.boot-splash[data-phase="reveal"] {
+  pointer-events: none;
+  background: transparent;
+}
+
+/* ── 第一幕：黑幕厂牌 ───────────────────────────────────────────── */
+
+.boot-curtain {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(120% 90% at 50% 45%, #17181c 0%, #08080a 62%, #050506 100%);
+  transition: opacity 420ms ease;
+}
+
+.boot-splash[data-phase="wash"] .boot-curtain,
+.boot-splash[data-phase="steps"] .boot-curtain,
+.boot-splash[data-phase="reveal"] .boot-curtain {
+  opacity: 0;
+}
+
+.boot-mark {
+  width: 84px;
+  height: 84px;
+  fill: none;
+  stroke: #f4f1ea;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  animation: boot-curtain-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.boot-mark-dot {
+  fill: #ff7500;
+  stroke: none;
+}
+
+.boot-mark-slash {
+  stroke: #ff7500;
+  stroke-width: 1.6;
+}
+
+.boot-wordmark {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  padding-left: 0.34em;
+  color: #f6f3ec;
+  animation: boot-curtain-in 560ms 70ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.boot-wordlatin {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.714286rem;
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+  color: rgba(244, 241, 234, 0.58);
+  animation: boot-curtain-in 560ms 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.boot-mark-line {
+  width: 128px;
+  height: 2px;
+  margin-top: 8px;
+  background: #ff7500;
+  transform-origin: 50% 50%;
+  animation: boot-line 460ms 220ms cubic-bezier(0.7, 0, 0.3, 1) both;
+}
+
+/* ── 第二幕：过曝洗白 ───────────────────────────────────────────── */
+
+.boot-wash {
+  position: absolute;
+  inset: 0;
+  background: #f6f3ec;
+  transform: translateX(-101%);
+  pointer-events: none;
+}
+
+.boot-splash[data-phase="wash"] .boot-wash {
+  animation: boot-wash 560ms cubic-bezier(0.75, 0, 0.25, 1) forwards;
+}
+
+.boot-splash[data-phase="steps"] .boot-wash,
+.boot-splash[data-phase="reveal"] .boot-wash {
+  opacity: 0;
+}
+
+/* ── 第三幕：暖白档案底板 ───────────────────────────────────────── */
+
+.boot-dossier {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 34px 22px;
+  opacity: 0;
+  background:
+    radial-gradient(90% 70% at 50% 42%, rgba(255, 255, 255, 0.9) 0%, rgba(246, 243, 236, 0) 70%),
+    #f4f1ea;
+  transition: opacity 480ms ease 110ms;
+}
+
+.boot-splash[data-phase="wash"] .boot-dossier,
+.boot-splash[data-phase="steps"] .boot-dossier,
+.boot-splash[data-phase="reveal"] .boot-dossier {
+  opacity: 1;
+}
+
+/* 五道竖向玻璃带：整窗重磨砂，文字保持锐利（上游那层「液态玻璃」的简化版）。 */
+.boot-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.32) 16%,
+    rgba(255, 255, 255, 0.05) 16.2%,
+    rgba(255, 255, 255, 0.34) 34%,
+    rgba(255, 255, 255, 0.05) 34.2%,
+    rgba(255, 255, 255, 0.28) 52%,
+    rgba(255, 255, 255, 0.05) 52.2%,
+    rgba(255, 255, 255, 0.3) 70%,
+    rgba(255, 255, 255, 0.05) 70.2%,
+    rgba(255, 255, 255, 0.26) 88%,
+    rgba(255, 255, 255, 0.05) 88.2%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+  box-shadow: inset 0 0 120px rgba(23, 25, 28, 0.06);
+}
+
+.boot-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+}
+
+.boot-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.22;
+}
+
+.boot-brand strong {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-weight: 700;
+  color: #141518;
+}
+
+.boot-brand strong:nth-child(1) {
+  font-size: 1.428571rem;
+  letter-spacing: 0.02em;
+}
+
+.boot-brand strong:nth-child(2) {
+  font-size: 0.714286rem;
+  letter-spacing: 0.17em;
+  color: #4d4e53;
+}
+
+.boot-brand strong:nth-child(3) {
+  font-size: 1.071429rem;
+  letter-spacing: 0.06em;
+}
+
+.boot-meta {
+  margin-top: 26px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.714286rem;
+  letter-spacing: 0.16em;
+  color: #85868b;
+}
+
+.boot-meta b {
+  margin-left: 10px;
+  color: #ff7500;
+  font-weight: 600;
+}
+
+.boot-tools {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.boot-mute,
+.boot-skip {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.714286rem;
+  letter-spacing: 0.18em;
+  color: #8b8c91;
+  cursor: pointer;
+}
+
+.boot-skip {
+  color: #232427;
+}
+
+.boot-mute:hover,
+.boot-skip:hover {
+  color: #17191c;
+}
+
+.boot-mute:focus-visible,
+.boot-skip:focus-visible {
+  outline: 1px solid #ff7500;
+  outline-offset: 3px;
+}
+
+.boot-stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 12px;
+  text-align: center;
+}
+
+.boot-reticle {
+  position: absolute;
+  width: min(54vh, 470px);
+  height: min(54vh, 470px);
+  fill: none;
+  stroke: rgba(23, 25, 28, 0.16);
+  stroke-width: 0.9;
+  animation: boot-spin 32s linear infinite;
+  pointer-events: none;
+}
+
+.boot-reticle-outer {
+  stroke-dasharray: 6 10;
+}
+
+.boot-reticle-2 {
+  stroke: rgba(23, 25, 28, 0.1);
+  stroke-dasharray: 1 9;
+}
+
+.boot-reticle-tick {
+  stroke: rgba(23, 25, 28, 0.3);
+  stroke-width: 1.3;
+}
+
+.boot-title {
+  position: relative;
+  margin: 0;
+  padding-left: 0.26em;
+  font-size: clamp(2.142857rem, 4vw, 3.571429rem);
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  animation: boot-title-in 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.boot-title i {
+  display: inline-block;
+  width: 0.42em;
+  height: 2px;
+  margin-left: 0.04em;
+  background: #ff7500;
+  vertical-align: middle;
+  transform: translateY(-0.12em);
+}
+
+.boot-latin {
+  margin-top: 16px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: clamp(0.642857rem, 1vw, 0.785714rem);
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+  color: #4a4b50;
+  white-space: nowrap;
+  animation: boot-type 760ms steps(30, end) both;
+}
+
+.boot-hint {
+  margin-top: 30px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.714286rem;
+  letter-spacing: 0.22em;
+  color: #86878c;
+}
+
+/* ── 第四幕：页脚 / 进度 / 编号 ─────────────────────────────────── */
+
+.boot-foot {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 18px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.714286rem;
+  letter-spacing: 0.14em;
+  color: #6a6b70;
+}
+
+.boot-authorization {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.boot-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.boot-eq b {
+  width: 2px;
+  height: 12px;
+  background: #ff7500;
+  transform-origin: 50% 100%;
+  animation: boot-eq 1.1s ease-in-out infinite;
+}
+
+.boot-eq b:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.boot-eq b:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.boot-eq b:nth-child(4) {
+  animation-delay: 0.48s;
+}
+
+.boot-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  color: #3f4045;
+}
+
+.boot-bar {
+  width: 272px;
+  height: 2px;
+  background: rgba(23, 25, 28, 0.13);
+  overflow: hidden;
+}
+
+.boot-bar-fill {
+  height: 100%;
+  background: #ff7500;
+  transition: width 460ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.boot-id {
+  text-align: right;
+  color: #85868b;
+}
+
+.boot-powered {
+  display: block;
+  margin-top: 7px;
+  color: #17191c;
+}
+
+.boot-powered i {
+  display: inline-block;
+  width: 46px;
+  height: 8px;
+  margin-left: 10px;
+  background: #17191c;
+  vertical-align: middle;
+}
+
+/* ── 第五幕：色散故障揭幕 ───────────────────────────────────────── */
+
+.boot-splash[data-phase="reveal"] .boot-dossier {
+  animation: boot-shutter 500ms steps(6, end) forwards;
+}
+
+.boot-splash[data-phase="reveal"] .boot-title {
+  text-shadow:
+    -3px 0 #ff3b30,
+    3px 0 #2971b8;
+  animation: boot-jolt 170ms steps(2, end) 2;
+}
+
+/* ── 动画 ───────────────────────────────────────────────────────── */
+
+@keyframes boot-curtain-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes boot-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes boot-wash {
+  from {
+    transform: translateX(-101%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes boot-title-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.42em;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.26em;
+    transform: none;
+  }
+}
+
+@keyframes boot-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes boot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes boot-eq {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  40% {
+    transform: scaleY(1);
+  }
+  70% {
+    transform: scaleY(0.55);
+  }
+}
+
+@keyframes boot-shutter {
+  0% {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+  20% {
+    clip-path: inset(9% 0 72% 0);
+    transform: translateX(-7px);
+  }
+  40% {
+    clip-path: inset(52% 0 26% 0);
+    transform: translateX(6px);
+  }
+  60% {
+    clip-path: inset(24% 0 48% 0);
+    transform: translateX(-4px);
+  }
+  80% {
+    clip-path: inset(66% 0 12% 0);
+    transform: none;
+  }
+  100% {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+  }
+}
+
+@keyframes boot-jolt {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+/* ── 主题 · 550C 终端（2026-12-15）─────────────────────────────────
+   在原有骨架上**只换颜色与质感**：深绿 CRT、琥珀提示、整窗扫描线；六步文案与方波
+   提示音由 utils/boot-themes 给。这里的颜色是这套主题自己的，不偷主题 token。 */
+
+.boot-splash[data-boot-theme="terminal"] {
+  color: #b9f6cf;
+  background: #020604;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-curtain {
+  background: radial-gradient(120% 90% at 50% 45%, #0a1c12 0%, #030a06 62%, #010302 100%);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-mark {
+  stroke: #9dffc4;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-mark-dot {
+  fill: #ffb454;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-mark-slash {
+  stroke: #ffb454;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-wordmark {
+  color: #c9ffdd;
+  text-shadow: 0 0 18px rgba(125, 255, 176, 0.28);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-wordlatin {
+  color: rgba(157, 255, 196, 0.55);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-mark-line {
+  background: #ffb454;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-wash {
+  background: #0d2a19;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-dossier {
+  background:
+    radial-gradient(90% 70% at 50% 42%, rgba(48, 140, 84, 0.22) 0%, rgba(4, 18, 11, 0) 70%), #04120b;
+}
+
+/* 整窗扫描线：一层极细的横栅叠在底板上，文字在上面仍保持锐利。 */
+.boot-splash[data-boot-theme="terminal"] .boot-glass {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.22) 0,
+    rgba(0, 0, 0, 0.22) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  box-shadow: inset 0 0 160px rgba(0, 0, 0, 0.55);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-brand strong {
+  color: #a6ffc8;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-brand strong:nth-child(2) {
+  color: #4fa877;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-meta {
+  color: #4c9e70;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-meta b {
+  color: #ffb454;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-mute,
+.boot-splash[data-boot-theme="terminal"] .boot-skip {
+  color: #589e76;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-skip {
+  color: #b6ffd0;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-mute:hover,
+.boot-splash[data-boot-theme="terminal"] .boot-skip:hover {
+  color: #d8ffe6;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-mute:focus-visible,
+.boot-splash[data-boot-theme="terminal"] .boot-skip:focus-visible {
+  outline-color: #ffb454;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-reticle {
+  stroke: rgba(125, 255, 176, 0.16);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-reticle-2 {
+  stroke: rgba(125, 255, 176, 0.09);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-reticle-tick {
+  stroke: rgba(125, 255, 176, 0.32);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-title {
+  color: #c8ffdb;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "Microsoft YaHei", monospace;
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 22px rgba(125, 255, 176, 0.22);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-title i {
+  background: #ffb454;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-latin {
+  color: #58b07e;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-hint {
+  color: #4b8f66;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-foot {
+  color: #4b8f66;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-eq b {
+  background: #ffb454;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-status {
+  color: #9fffc2;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-bar {
+  background: rgba(125, 255, 176, 0.14);
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-bar-fill {
+  background: #ffb454;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-id {
+  color: #4c9e70;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-powered {
+  color: #b6ffd0;
+}
+
+.boot-splash[data-boot-theme="terminal"] .boot-powered i {
+  background: #7dffb0;
+}
+
+/* ── 主题 · 宣纸手稿（2026-12-15）─────────────────────────────────
+   米色稿纸 + 朱砂红 + 宋体标题；底板的五道玻璃带换成稿纸竖线。
+   六步是写作仪式（铺纸 / 研墨 / 定调 / 落笔 / 过目 / 续章），提示音是三角波。 */
+
+.boot-splash[data-boot-theme="manuscript"] {
+  color: #2a2118;
+  background: #140f0b;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-curtain {
+  background: radial-gradient(120% 90% at 50% 45%, #2a2016 0%, #130e09 62%, #0b0806 100%);
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-mark {
+  stroke: #f0e3c8;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-mark-dot {
+  fill: #a33a2a;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-mark-slash {
+  stroke: #a33a2a;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-wordmark {
+  color: #f6ecd8;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  letter-spacing: 0.4em;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-wordlatin {
+  color: rgba(240, 227, 200, 0.55);
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-mark-line {
+  background: #a33a2a;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-wash {
+  background: #f1e6cf;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-dossier {
+  background:
+    radial-gradient(90% 70% at 50% 42%, rgba(255, 250, 238, 0.9) 0%, rgba(241, 230, 207, 0) 70%),
+    #efe3ca;
+}
+
+/* 稿纸竖向格线（朱砂淡线），替代原版的五道玻璃带。 */
+.boot-splash[data-boot-theme="manuscript"] .boot-glass {
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 55px,
+    rgba(163, 58, 42, 0.1) 55px,
+    rgba(163, 58, 42, 0.1) 56px
+  );
+  box-shadow: inset 0 0 140px rgba(90, 60, 30, 0.12);
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-brand strong {
+  color: #2a2118;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-brand strong:nth-child(2) {
+  color: #7a6a54;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-meta {
+  color: #8a7a62;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-meta b {
+  color: #a33a2a;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-mute,
+.boot-splash[data-boot-theme="manuscript"] .boot-skip {
+  color: #8a7a62;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-skip {
+  color: #2a2118;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-mute:hover,
+.boot-splash[data-boot-theme="manuscript"] .boot-skip:hover {
+  color: #2a2118;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-mute:focus-visible,
+.boot-splash[data-boot-theme="manuscript"] .boot-skip:focus-visible {
+  outline-color: #a33a2a;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-reticle {
+  stroke: rgba(42, 33, 24, 0.14);
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-reticle-2 {
+  stroke: rgba(42, 33, 24, 0.08);
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-reticle-tick {
+  stroke: rgba(163, 58, 42, 0.35);
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-title {
+  color: #2a2118;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  letter-spacing: 0.32em;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-title i {
+  background: #a33a2a;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-latin {
+  color: #7a6a54;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-hint {
+  color: #8a7a62;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-foot {
+  color: #7a6a54;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-eq b {
+  background: #a33a2a;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-status {
+  color: #5b4a36;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-bar {
+  background: rgba(42, 33, 24, 0.12);
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-bar-fill {
+  background: #a33a2a;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-id {
+  color: #8a7a62;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-powered {
+  color: #2a2118;
+}
+
+.boot-splash[data-boot-theme="manuscript"] .boot-powered i {
+  background: #2a2118;
+}

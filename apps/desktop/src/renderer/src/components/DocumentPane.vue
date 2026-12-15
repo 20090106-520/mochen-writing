@@ -24,6 +24,7 @@ import { useSnippetToolbar } from "../composables/useSnippetToolbar";
 import { imeOwnsKey, popoverOwnsKey } from "../utils/slash-commands";
 import { useEditUndo } from "../composables/useEditUndo";
 import { useBookStore, type EditorViewMode, type RightPaneMode } from "../stores/useBookStore";
+import { startAiReview } from "../composables/useAiReview";
 import { useFindReplaceStore } from "../stores/useFindReplaceStore";
 import { useFindBookScope } from "../composables/useFindBookScope";
 import { useTimelineStore } from "../stores/useTimelineStore";
@@ -98,7 +99,6 @@ const cast = useCastCheckStore();
 const timeline = useTimelineStore();
 const slopOpen = ref(false);
 const reviewOpen = ref(false);
-
 function pickReview(id: ReviewToolId): void {
   reviewMenuOpen.value = false;
   slopOpen.value = false;
@@ -106,7 +106,8 @@ function pickReview(id: ReviewToolId): void {
   timeline.close();
   cast.close();
   book.foreshadowsOpen = false;
-  if (id === "slop") {
+  if (id === "ai-review" || id === "ai-recheck" || id === "auto-revise") startAiReview(id);
+  else if (id === "slop") {
     slopOpen.value = true;
   } else if (id === "review") {
     reviewOpen.value = true;
@@ -504,7 +505,7 @@ function switchMode(next: RightPaneMode): void {
             aria-label="审稿工具"
             aria-haspopup="listbox"
             :aria-expanded="reviewMenuOpen"
-            title="审稿：去 AI 味、审稿打分、时间线核对、人物设定核对、伏笔台账"
+            title="审稿：AI 审稿、AI 复审、自动修订、去 AI 味、审稿打分、时间线核对、人物设定核对、伏笔台账"
             :disabled="!book.meta"
             @click="reviewMenuOpen = !reviewMenuOpen"
             @keydown="onReviewMenuKeydown"

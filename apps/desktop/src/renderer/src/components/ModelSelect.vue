@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import type { ModelListResult, ThinkingLevel } from "@mochen/contracts";
+import type { ModelListResult, QuotaResult, ThinkingLevel } from "@mochen/contracts";
 import AppIcon from "./AppIcon.vue";
 import ModelSelectMenu from "./ModelSelectMenu.vue";
 import type { ModelMenuSection } from "./ModelSelectMenu.vue";
@@ -26,6 +26,8 @@ const props = defineProps<{
   capabilityLevels: readonly ThinkingLevel[];
   capabilityLevel: ThinkingLevel;
   capabilityWriting: boolean;
+  quota: QuotaResult | null;
+  quotaLoading: boolean;
 }>();
 const emit = defineEmits<{
   close: [];
@@ -271,6 +273,8 @@ function setActive(name: string): void {
         :section="menuSection"
         :capability-writing="props.capabilityWriting"
         :error="props.switchError"
+        :quota="props.quota"
+        :quota-loading="props.quotaLoading"
         @open-models="toggleModels"
         @open-levels="menuSection = 'levels'"
         @back="menuSection = 'menu'"

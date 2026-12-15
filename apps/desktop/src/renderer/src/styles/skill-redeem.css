@@ -20,6 +20,15 @@
   flex: 0 0 auto;
 }
 
+/* 导入技能包的两颗钮（2026-12-12）：竖着摞成一列，因为它们是同一件事的两个「来源」
+   （压缩包 / 解压好的文件夹），并排会被读成「两个不一样的入口」。
+   宽度跟着 `skill-entry-row` 的 flex 走，不写死像素——右边那张兑换卡自带 430px 浮层。 */
+.skill-import-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .redeem-block {
   position: relative;
   flex: 0 0 auto;

@@ -209,6 +209,40 @@
   gap: 3px;
 }
 
+/* 写后跨章复读（2026-12-05）：短语在左、次数在右，窄栏里短语省略而不是把次数挤掉。 */
+.chapter-brief-repeats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chapter-brief-repeat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.785714rem;
+  line-height: 1.5;
+}
+
+.chapter-brief-repeat-phrase {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary, #23262b);
+}
+
+.chapter-brief-repeat-meta {
+  flex: none;
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.714286rem;
+}
+
 .chapter-brief-foreshadow {
   display: flex;
   align-items: center;
@@ -255,4 +289,20 @@
   color: var(--warn, #a8791f);
   font-size: 0.785714rem;
   line-height: 1.55;
+}
+
+/*
+ * 上一章收尾（2026-12-14）：一条贴着左边线的摘录。
+ *
+ * 与上面「章纲六字段」的表格感刻意分开——那是本章的**计划**，这是上一章**已经写下的句子**。
+ * 两种东西读法不同，长得就该不同：一边是键值对，一边是竖线引文。
+ */
+.chapter-brief-tail {
+  margin: 0;
+  padding: 2px 0 2px 8px;
+  border-left: 2px solid var(--line-strong, #c9ccd2);
+  color: var(--text-primary, #23262b);
+  font-size: 0.785714rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }

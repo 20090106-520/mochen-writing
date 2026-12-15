@@ -132,8 +132,12 @@ export const TOOL_LABELS: Record<AgentToolName, string> = {
   web_read: "读取网页",
   // 2026-10-23 技能自选：模型自己列技能库、按需载入正文（只读）。名字与 tool-roster 同一份口径。
   use_skill: "查技能",
+  // 2026-12-12 技能附属文件：与 use_skill 同一族（只读），名字与 tool-roster 同一份口径。
+  read_skill_file: "读技能附件",
   // 2026-11-20 设定提案：不写正文，生成一张待批准的设定卡。
-  propose_bible: "提设定"
+  propose_bible: "提设定",
+  // 2026-12-05 写完自查的只读读数（不写盘、不出网）。
+  check_vitality: "量活性"
 };
 
 /**
@@ -215,6 +219,8 @@ export function buildTimeline(items: AgentEvent[], tail: StreamingTail): Timelin
     // 判据住在 `@mochen/contracts`（与主进程共用同一份，铁律 6），且是**幂等**的：
     // 主进程翻过的那批（含中文）原样不动。
     if (event.type === "error") {
+      // Internal history-folding notice: useful to the model, not a user-facing failure.
+      if (event.message.startsWith("上一轮没有得到回答的那 ")) continue;
       blocks.push({
         kind: "error",
         id: event.id,

@@ -6,6 +6,9 @@ import {
   briefFields,
   briefForeshadows,
   BRIEF_FIELD_LIMIT,
+  chapterTail,
+  TAIL_CHAR_LIMIT,
+  TAIL_SENTENCE_LIMIT,
   BRIEF_FIELD_VALUE_LIMIT,
   BRIEF_FORESHADOW_LIMIT,
   EMPTY_FIELDS_TEXT,
@@ -13,6 +16,7 @@ import {
   lookupChapterOutline,
   matchOutlineChapter,
   mentionedCharacters,
+  previousChapterDocs,
   NO_NAMED_CHARACTERS_TEXT,
   noOutlineText,
   notChapterText,
@@ -318,5 +322,84 @@ describe("空态文案钉死在文案层", () => {
       "当前打开的是《人物卡甲》，不是章节正文；本章参考只对章节正文成立。"
     );
     expect(ambiguousOutlineText("潮信", 2)).toContain("2 处");
+  });
+});
+
+/** 写后跨章复读（2026-12-05）：只向前看最近 N 章，第一章没有对照。 */
+describe("previousChapterDocs", () => {
+  const doc = (relPath: string, kind: DocRef["kind"] = "chapter"): DocRef => ({
+    relPath,
+    kind,
+    title: relPath
+  });
+  const docs = [
+    doc("outline/vol.md", "outline"),
+    doc("chapters/01.md"),
+    doc("chapters/02.md"),
+    doc("chapters/03.md"),
+    doc("chapters/04.md"),
+    doc("chapters/05.md")
+  ];
+
+  it("取当前章之前至多四章，跳过非章节", () => {
+    expect(previousChapterDocs(docs, "chapters/05.md").map((item) => item.relPath)).toEqual([
+      "chapters/01.md",
+      "chapters/02.md",
+      "chapters/03.md",
+      "chapters/04.md"
+    ]);
+  });
+
+  it("第一章 / 不在章节表里 ⇒ 空数组", () => {
+    expect(previousChapterDocs(docs, "chapters/01.md")).toEqual([]);
+    expect(previousChapterDocs(docs, "chapters/99.md")).toEqual([]);
+  });
+});
+
+/**
+ * 上一章收尾（2026-12-14）。
+ *
+ * 判据只有一条：摘出来的必须是**最后几句**，并且切句不把「他说：『走吧。』」切两半。
+ * 其余（压行、截长）都是为了同一件事服务的，各自一条用例。
+ */
+describe("chapterTail（上一章收尾摘录）", () => {
+  it("只取结尾三句，前面的正文一句不带", () => {
+    const text = ["第一句。第二句。", "第三句！", "第四句？"].join("");
+    expect(chapterTail(text)).toBe("第二句。第三句！第四句？");
+    expect(TAIL_SENTENCE_LIMIT).toBe(3);
+  });
+
+  it("句末标点后面跟着收引号，算同一句的结尾", () => {
+    const text = "他低声说：“走吧。”门在她身后合上了。";
+    expect(chapterTail(text, 2)).toBe(text);
+    expect(chapterTail(text, 1)).toBe("门在她身后合上了。");
+  });
+
+  it("Markdown 空行与分隔线不算收尾，缩进也不留", () => {
+    const text = "　　她把灯关了。\n\n---\n\n　　“明天见。”\n";
+    expect(chapterTail(text)).toBe("她把灯关了。“明天见。”");
+  });
+
+  it("没有句末标点的尾巴也照收（写到一半的正文）", () => {
+    expect(chapterTail("第一句。他推开门，看见")).toBe("第一句。他推开门，看见");
+  });
+
+  it("超长时从**前面**截，加省略号，保住最后那一口气", () => {
+    const long = "甲".repeat(TAIL_CHAR_LIMIT) + "最后一句。";
+    const tail = chapterTail(long, 3, TAIL_CHAR_LIMIT);
+    expect(tail.startsWith("…")).toBe(true);
+    expect(tail.endsWith("最后一句。")).toBe(true);
+    expect(tail.length).toBe(TAIL_CHAR_LIMIT + 1);
+  });
+
+  it("空正文 / 只有分隔线 ⇒ 空串（调用处据此说「上一章是空的」）", () => {
+    expect(chapterTail("")).toBe("");
+    expect(chapterTail("\n\n---\n\n")).toBe("");
+  });
+
+  it("档案头（`---` / `title:` / `---`）不是收尾：剥掉再摘", () => {
+    // 空章节的盘上内容就是这三行；不剥就会把 `title: 第二章 来客` 摆成「上一章收尾」。
+    expect(chapterTail("---\ntitle: 第二章 来客\n---\n\n")).toBe("");
+    expect(chapterTail("---\ntitle: 第二章 来客\n---\n\n她终于抬头。")).toBe("她终于抬头。");
   });
 });

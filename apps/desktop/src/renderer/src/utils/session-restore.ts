@@ -47,6 +47,18 @@ export interface SessionRestoreDeps {
   chapterOrder(): string[];
   /** 把一篇文稿开成文档标签。 */
   openDoc(relPath: string): Promise<void>;
+  /**
+   * 「这次启动确实接回了一本书」的回执（2026-12-13）。
+   *
+   * 加它的理由：首启引导（OnboardingGuide）问的是「准备开始你的第一本书吧」——
+   * 可只要上一次退出时手上有书，这次启动一开就是那本书，欢迎语当场变成假话
+   * （真机 0.1.25 截图里，左栏已经开着「测试」，中间还盖着「准备开始你的第一本书吧」）。
+   * 恢复成功是本函数里**唯一**能证明「不是第一次用」的事实，所以回执照着这个点发，
+   * 而不是让引导组件去猜 hasBook 是「刚恢复的」还是「用户自己点开的」。
+   *
+   * 只在 open 成功之后、开第一章之前发一次；没有最近作品 / 开书失败都不发。
+   */
+  onRestored?(): void;
 }
 
 /**
@@ -65,7 +77,11 @@ export function firstChapterRelPathOf(docs: DocRef[], chapterOrder: string[]): s
 export async function restoreLastSession(deps: SessionRestoreDeps): Promise<void> {
   try {
     const { books } = await deps.listRecent();
-    const first = books[0];
+    // 清单里已确认不在的那条（主进程 markMissing 标了 missing）不要再试着开：
+    // 打开它只会换来一条 ENOENT 错误日志，而这条**每次启动都会重演**——
+    // 真机上 `scratch/demo-book-check` 被删之后，日志里就一直躺着这一条。
+    // 有后面的活书就接后面的，全是死的就当「没有最近作品」，与首次启动同一条路。
+    const first = books.find((book) => book.missing !== true);
     if (first === undefined) return;
     const opened = await deps.open(first.rootPath);
     if (!opened) {
@@ -74,6 +90,8 @@ export async function restoreLastSession(deps: SessionRestoreDeps): Promise<void
       deps.clearNotice();
       return;
     }
+    // 到这儿才算「这次启动接回了书」：先发回执（引导据此退场），再开第一章。
+    deps.onRestored?.();
     const relPath = firstChapterRelPathOf(deps.docs(), deps.chapterOrder());
     if (relPath === null) return;
     await deps.openDoc(relPath);

@@ -1,13 +1,21 @@
 import type { IconName } from "../types/icons";
 
 /**
- * 右栏「审稿」下拉里的五项（P0-5）。
+ * 右栏「审稿」下拉里的八项（P0-5 的五项 + 2026-12-11 的 AI 审稿 / AI 复审 / 自动修订）。
  *
  * 分组之前它们是八枚平铺按钮里的一半；收敛之后**入口一个都没少**，只是从平铺挪进了这颗
  * 「审稿」按钮下面。清单只住这一处：菜单行、图标、悬停那句都从这里读，
  * 组件与测试各抄一份的话，改一处就会有一处说旧话。
  */
-export type ReviewToolId = "slop" | "review" | "timeline" | "cast" | "foreshadow";
+export type ReviewToolId =
+  | "ai-review"
+  | "ai-recheck"
+  | "auto-revise"
+  | "slop"
+  | "review"
+  | "timeline"
+  | "cast"
+  | "foreshadow";
 
 export interface ReviewTool {
   id: ReviewToolId;
@@ -19,6 +27,24 @@ export interface ReviewTool {
 }
 
 export const REVIEW_TOOLS: readonly ReviewTool[] = [
+  {
+    id: "ai-review",
+    label: "AI 审稿",
+    icon: "shield",
+    hint: "让审稿 AI 通读本章，按逻辑、人物、节奏、连续性出修改提案"
+  },
+  {
+    id: "ai-recheck",
+    label: "AI 复审",
+    icon: "check",
+    hint: "修改采纳后，让审稿 AI 复核上一轮的问题是否解决，没解决再提最少修改"
+  },
+  {
+    id: "auto-revise",
+    label: "自动修订",
+    icon: "sparkles",
+    hint: "审稿→自动采纳→复审，最多两轮修订；会连跑最多 3 次模型，通过就停"
+  },
   {
     id: "slop",
     label: "去 AI 味",

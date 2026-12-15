@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" width="1536" height="1024">
+  <!-- 墨宸原创自绘：EVA 零号机 · 夜（2026-12-15）
+       由 apps/desktop/scripts/gen-eva-svgs.mjs 生成；几何为原创抽象机体侧影与同步率环，
+       不含任何上游版权线稿、可读文字、logo 或远程引用。 -->
+  
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05101a"/>
+      <stop offset="0.52" stop-color="#0a1f33"/>
+      <stop offset="1" stop-color="#0c2c47"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="0.16" cy="0.54" r="0.62">
+      <stop offset="0" stop-color="#6eb8e8" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#6eb8e8" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#6eb8e8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="auraR" cx="0.84" cy="0.5" r="0.42">
+      <stop offset="0" stop-color="#8cc6ea" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#8cc6ea" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#030b12" stop-opacity="0.86"/>
+      <stop offset="1" stop-color="#030b12" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#cfeaff"/>
+      <stop offset="0.42" stop-color="#3f8fc9"/>
+      <stop offset="1" stop-color="#071e30"/>
+    </linearGradient>
+    <linearGradient id="armorDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3f8fc9"/>
+      <stop offset="1" stop-color="#030b12"/>
+    </linearGradient>
+    <linearGradient id="hazard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8cc6ea"/>
+      <stop offset="1" stop-color="#3f8fc9"/>
+    </linearGradient>
+    <pattern id="hex" width="56" height="96" patternUnits="userSpaceOnUse">
+      <path d="M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z M28 64 L28 96" fill="none" stroke="#7fc4f0" stroke-width="1" stroke-opacity="0.16"/>
+    </pattern>
+    <pattern id="hazardStripes" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="26" height="26" fill="none"/>
+      <rect width="11" height="26" fill="#8cc6ea" fill-opacity="0.55"/>
+    </pattern>
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="tinyGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <linearGradient id="fadeBottom" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#030b12" stop-opacity="0"/>
+      <stop offset="1" stop-color="#030b12" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="quiet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0a1f33" stop-opacity="0"/>
+      <stop offset="0.18" stop-color="#0a1f33" stop-opacity="0.38"/>
+      <stop offset="0.82" stop-color="#0a1f33" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#0a1f33" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0.55" stop-color="#030b12" stop-opacity="0"/>
+      <stop offset="1" stop-color="#030b12" stop-opacity="0.72"/>
+    </radialGradient>
+  </defs>
+  <rect width="1536" height="1024" fill="url(#bg)"/>
+  <rect width="1536" height="1024" fill="url(#aura)"/>
+  <rect width="1536" height="1024" fill="url(#auraR)"/>
+  <!-- 中段：极淡六边形网格 + 地平线，保持低信息量 -->
+  <rect x="410" y="120" width="760" height="784" fill="url(#hex)" opacity="0.55"/>
+  <path d="M430 724 L1150 724" stroke="#7fc4f0" stroke-width="1.4" stroke-opacity="0.38"/>
+  <path d="M430 724 L1150 724" stroke="#7fd4ff" stroke-width="8" stroke-opacity="0.1" filter="url(#softGlow)"/>
+  <rect x="430" y="0" width="720" height="1024" fill="url(#quiet)"/>
+  
+    <g opacity="0.5">
+      <rect x="1428" y="0" width="108" height="1024" fill="url(#hazardStripes)"/>
+      <rect x="1414" y="0" width="6" height="1024" fill="#030b12"/>
+      <rect x="0" y="954" width="1536" height="70" fill="url(#hazardStripes)" opacity="0.3"/>
+    </g>
+  <!-- 右缘：同步率环与机体徽记 -->
+  
+    <g transform="translate(1300 520)">
+      <circle r="230" fill="none" stroke="#7fc4f0" stroke-width="1.5" stroke-opacity="0.5"/>
+      <circle r="212" fill="none" stroke="#6eb8e8" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="14 10"/>
+      <circle r="196" fill="none" stroke="#8cc6ea" stroke-width="1.5" stroke-opacity="0.55"/>
+      <g opacity="0.9">
+        
+    <circle r="112" fill="#7fd4ff" opacity="0.35" filter="url(#softGlow)"/>
+    <g stroke="#3f8fc9" stroke-width="2" stroke-opacity="0.9">
+      <circle r="104" fill="none"/><circle r="78" fill="none"/><circle r="52" fill="none"/>
+    </g>
+    <g stroke="#6eb8e8" stroke-width="12" stroke-linecap="round" opacity="0.9">
+      <path d="M-104 0 A104 104 0 0 1 0 -104"/>
+      <path d="M104 0 A104 104 0 0 1 0 104"/>
+    </g>
+    <circle r="26" fill="#7fd4ff" stroke="#030b12" stroke-width="2.6"/>
+    <circle r="9" fill="#030b12" opacity="0.85"/>
+    <g fill="#cfeaff" stroke="#030b12" stroke-width="1.8" opacity="0.9">
+      <path d="M0 -168 L18 -128 L-18 -128 Z"/>
+      <path d="M0 168 L18 128 L-18 128 Z"/>
+      <path d="M-168 0 L-128 -18 L-128 18 Z"/>
+      <path d="M168 0 L128 -18 L128 18 Z"/>
+    </g>
+      </g>
+      <circle r="156" fill="none" stroke="#6eb8e8" stroke-width="1.2" stroke-opacity="0.35" stroke-dasharray="3 7"/>
+    </g>
+  <!-- 左缘：机体侧影 -->
+  <g transform="translate(64 268)">
+    <ellipse cx="240" cy="400" rx="300" ry="260" fill="#6eb8e8" opacity="0.28" filter="url(#softGlow)"/>
+    
+    <!-- 后脑 / 颈 / 肩甲 -->
+    <path d="M52 214 L96 128 L186 84 L292 78 L356 118 L392 178 L404 252 L370 318 L282 342 L150 332 L78 282 Z" fill="url(#armor)" stroke="#030b12" stroke-width="3"/>
+    <path d="M112 140 L196 100 L286 96 L342 126 L356 154 L252 136 L150 170 Z" fill="#cfeaff" fill-opacity="0.72"/>
+    <path d="M70 286 L160 322 L286 336 L368 310 L356 372 L288 412 L176 404 L86 356 Z" fill="url(#armorDark)" stroke="#030b12" stroke-width="3"/>
+    <path d="M186 350 L302 360 L338 458 L322 560 L212 566 L168 468 Z" fill="url(#armorDark)" stroke="#030b12" stroke-width="3"/>
+    <path d="M40 472 L220 546 L356 522 L498 452 L566 512 L586 604 L462 648 L120 672 L-10 610 L4 520 Z" fill="url(#armor)" stroke="#030b12" stroke-width="3"/>
+    <path d="M60 500 L230 566 L356 548 L466 492 L520 520 L438 588 L240 606 L72 558 Z" fill="#cfeaff" fill-opacity="0.38"/>
+    <path d="M332 522 L466 470 L536 512 L438 594 L350 566 Z" fill="#071e30" fill-opacity="0.8"/>
+    <!-- 面部装甲 -->
+    <path d="M286 214 L414 230 L474 286 L456 342 L374 360 L292 342 L262 276 Z" fill="url(#armor)" stroke="#030b12" stroke-width="3"/>
+    <path d="M310 320 L408 332 L438 376 L388 414 L312 396 L284 352 Z" fill="#cfeaff" fill-opacity="0.5" stroke="#030b12" stroke-width="2.5"/>
+    <path d="M394 238 L470 288 L456 340 L420 332 L434 290 L372 256 Z" fill="#cfeaff" fill-opacity="0.78"/>
+    <!-- 散热槽 -->
+    <g stroke="#030b12" stroke-width="3" stroke-linecap="round" opacity="0.72">
+      <path d="M206 386 L278 396"/><path d="M196 408 L270 418"/><path d="M190 430 L264 440"/>
+    </g>
+    <!-- 装甲缝线 -->
+    <g stroke="#030b12" stroke-width="2" stroke-opacity="0.45" fill="none">
+      <path d="M150 170 L160 322"/><path d="M286 96 L282 342"/><path d="M356 154 L354 310"/>
+      <path d="M110 560 L122 664"/><path d="M392 530 L420 640"/>
+    </g>
+    
+    <g>
+      <ellipse cx="372" cy="274" rx="58" ry="44" fill="#7fd4ff" opacity="0.5" filter="url(#softGlow)"/>
+      <path d="M306 272 L358 246 L416 258 L438 282 L392 304 L330 298 Z" fill="#7fd4ff" stroke="#030b12" stroke-width="2.4"/>
+      <circle cx="374" cy="274" r="20" fill="#cfeaff" stroke="#030b12" stroke-width="2.4"/>
+      <circle cx="374" cy="274" r="9" fill="#6eb8e8"/>
+      <path d="M306 272 L358 246 L416 258" fill="none" stroke="#030b12" stroke-width="2.2" opacity="0.8"/>
+    </g>
+    <!-- 零号机短冠 + 额部传感器 -->
+    <path d="M236 86 L318 104 L352 58 L344 116 L272 132 Z" fill="url(#armor)" stroke="#030b12" stroke-width="3"/>
+    <path d="M150 116 L228 146 L250 108 L240 158 L178 170 Z" fill="url(#armorDark)" stroke="#030b12" stroke-width="3"/>
+    <rect x="398" y="196" width="16" height="26" rx="4" fill="#7fd4ff" stroke="#030b12" stroke-width="2"/>
+  </g>
+  <rect x="58" y="900" width="52" height="6" rx="3" fill="#8cc6ea" opacity="0.75"/>
+  <!-- 浮尘 -->
+  <g fill="#7fd4ff" opacity="0.75">
+    <circle cx="512" cy="318" r="3"/><circle cx="606" cy="512" r="2"/><circle cx="700" cy="248" r="2.5"/>
+    <circle cx="842" cy="612" r="2"/><circle cx="948" cy="356" r="3"/><circle cx="1032" cy="470" r="2"/>
+    <circle cx="586" cy="742" r="2"/><circle cx="1098" cy="286" r="2.5"/><circle cx="1142" cy="668" r="2"/>
+  </g>
+  
+    <rect x="0" y="0" width="1536" height="40" fill="url(#rail)" opacity="0.72"/>
+    <rect x="0" y="40" width="1536" height="2" fill="#8cc6ea" opacity="0.7"/>
+    <rect x="0" y="982" width="1536" height="42" fill="url(#rail)" opacity="0.72"/>
+    <rect x="0" y="980" width="1536" height="2" fill="#8cc6ea" opacity="0.7"/>
+  <rect width="1536" height="1024" fill="url(#fadeBottom)" opacity="0.55"/>
+  <rect width="1536" height="1024" fill="url(#vignette)"/>
+</svg>

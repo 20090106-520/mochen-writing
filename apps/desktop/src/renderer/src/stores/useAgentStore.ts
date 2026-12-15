@@ -51,6 +51,7 @@ import { clearComposerAfterSend } from "../utils/auto-behavior-preference";
 import { resumeAffordanceOf } from "../utils/turn-resume";
 import { sessionRowAction, type SessionRowAction } from "../utils/session-row-action";
 import { useAutoSkillStore } from "./useAutoSkillStore";
+import { hasWritingIntent } from "../utils/skill-auto";
 import {
   loadWebSearchDefault,
   saveWebSearchDefault,
@@ -73,6 +74,7 @@ import {
   runHydrate,
   showSession
 } from "./agent-session-view";
+import { reduceAgentEvent } from "./agent-event-reduce";
 import { useAutoCheckupStore } from "./useAutoCheckupStore";
 import { useBookStore } from "./useBookStore";
 
@@ -118,12 +120,22 @@ export const useAgentStore = defineStore("agent", {
      * 判据是「该轮有没有发过 user-message」：发过 ⇒ 字已经在中栏转录里，绝不再回填成第二份。
      */
     pendingSend: {} as Record<string, string>,
+    /**
+     * 发送前先记下本轮的实际档位。主进程正常不会给单稿轮推 candidates，
+     * 但这里仍按本轮档位做一道防守，避免旧进程/迟到推送把单稿轮变成多稿面板。
+     */
+    pendingSampleCount: {} as Record<string, DraftSampleCount>,
+    sampleCountByTurn: {} as Record<string, DraftSampleCount>,
     /** 两枚每轮开关（task #101）：描述「下一条请求长什么样」，住顶层不进 ThreadView，切章不换档。 */
     thinkingLevel: initialThinkingLevel(thinkingPreferenceStorage()),
     webSearchEnabled: loadWebSearchDefault(webSearchPreferenceStorage()),
     /** 「记住思考档」开关（设置页那枚）：默认关 = 原行为，切档不留痕。 */
     thinkingRemembered: loadThinkingRemember(thinkingPreferenceStorage()),
-    /** 多稿档（P0-②）：1=关；**刻意不跨重启记忆**——它是 N 倍 token 成本的开关，每次启动回到关，与「联网/深度」两枚持久偏好是两条规矩。 */
+    /**
+     * 多稿档（P0-②）：默认 **1** = 关，写作轮只出一稿；点输入区那枚 chip 可切到 2 / 3，
+     * 主进程按 `rankDrafts`（词命中 / 句首复读 / 句长突发度等）排好序供用户挑。
+     * **刻意不跨重启记忆**——每次启动回到这一档，与「联网 / 深度」两枚持久偏好是两条规矩。
+     */
     sampleCount: 1 as DraftSampleCount,
     /**
      * 工具面板里被关掉的工具（2026-10-21）。
@@ -295,6 +307,11 @@ export const useAgentStore = defineStore("agent", {
         this.seconds = 0;
         // 换轮即作废（P0-②）：上一轮的候选集在这一刻过期，留着它会让「挑一稿」落进新轮的地盘。
         delete this.draftSets[outbound.threadKey];
+        const sampleCount = this.pendingSampleCount[outbound.threadKey];
+        if (sampleCount !== undefined) {
+          this.sampleCountByTurn[outbound.turnId] = sampleCount;
+          delete this.pendingSampleCount[outbound.threadKey];
+        }
         // 上一轮的体检结论同理作废，否则会挂在新一轮的对话流末尾。
         useAutoCheckupStore().clear(outbound.threadKey);
         return;
@@ -312,6 +329,8 @@ export const useAgentStore = defineStore("agent", {
       // 多稿候选集（P0-②）：N 稿都只是**等着你挑**的暂存态，一个字都不落盘；换轮即作废（上面 turn-start 清）。
       if (outbound.type === "candidates") {
         const { threadKey, draftSetId, drafts } = outbound;
+        const sampleCount = this.sampleCountByTurn[outbound.turnId];
+        if (sampleCount !== undefined && sampleCount <= 1) return;
         this.draftSets[threadKey] = { draftSetId, drafts };
         return;
       }
@@ -333,6 +352,7 @@ export const useAgentStore = defineStore("agent", {
       }
       thread.running = false;
       thread.turnId = null;
+      delete this.sampleCountByTurn[outbound.turnId];
       thread.streaming = { ...EMPTY_STREAM };
       thread.endedAs = outbound.status;
       if (outbound.status === "failed") thread.lastError = outbound.message;
@@ -362,104 +382,16 @@ export const useAgentStore = defineStore("agent", {
       if (!thread.hydrated) void this.ensureHydrated(outbound.threadKey);
     },
 
+    /**
+     * 实时事件归约（真身在 agent-event-reduce，2026-12-11 为过 800 行预算拆出）：这里只转交。
+     * 回放一路（agent-session-view）与测试都按这个名字调，所以入口仍留在这里。
+     */
     reduceEvent(
       thread: ThreadView,
       event: AgentEvent,
       options?: { fetchDiff?: boolean; absorbWrites?: boolean }
     ): void {
-      thread.items.push(event);
-      if (event.type === "reasoning") {
-        thread.streaming.reasoning = "";
-        return;
-      }
-      if (event.type === "message") {
-        thread.streaming.message = "";
-        return;
-      }
-      if (event.type === "proposal") {
-        this.proposals[event.proposal.id] = {
-          proposal: event.proposal,
-          status: "pending",
-          message: "",
-          diff: ""
-        };
-        // 实时路径默认取 diff；回放路径显式传 false，重启后绝不给每条历史提案白打一次 IPC（M1）。
-        if (options?.fetchDiff !== false) void this.loadDiff(event.proposal.id);
-        return;
-      }
-      if (event.type === "bible-proposal") {
-        this.bibleProposals[event.proposal.id] = {
-          proposal: event.proposal,
-          status: "pending",
-          message: ""
-        };
-        return;
-      }
-      if (event.type === "bible-written") {
-        const written = this.bibleProposals[event.proposalId];
-        if (written) {
-          written.status = "written";
-          written.message = `已加入设定库：${event.title}。`;
-        }
-        return;
-      }
-      if (event.type === "error") {
-        thread.lastError = event.message;
-        // 缺陷③的 live 半边（评审 T3-1）：带 proposalId 的 error 是主进程「这条提案已确定失效」的
-        // 实时口径——applyDecision 只在 pending 已删的三条分支带上它。自动批准（accept-session /
-        // accept-prefix）跑在主进程的 autos 队列里，渲染层拿不到 DecisionResult，失败只剩这一条
-        // error，于是那张已死的卡在重启前一直显示可批准——卡不许说谎。
-        // 规则：只在那张卡仍是 pending 时收编成 stale（严格 ===，written / cancelled / rejected /
-        // expired / stale / failed 一律不重判）。不带 proposalId 的 error（模型 503、读盘 io、
-        // 档位收紧）一个字都不动：那几条分支的 pending 还在，卡仍可批准，改判就是说谎。
-        // 这条只减授权：不造 pending、不动 queued；回放侧仍以 replayProposalStatuses 为权威
-        // （水合规则 6 会用它覆盖这些卡的 status，两条路对同一张盘给出同一个答案）。
-        if (event.proposalId !== undefined) {
-          const card = this.proposals[event.proposalId];
-          if (card !== undefined && card.status === "pending") card.status = "stale";
-          const bibleCard = this.bibleProposals[event.proposalId];
-          if (bibleCard !== undefined && bibleCard.status === "pending") {
-            bibleCard.status = "stale";
-            bibleCard.message = event.message;
-          }
-        }
-        return;
-      }
-      if (event.type === "written") {
-        const written = this.proposals[event.proposalId];
-        if (written) {
-          written.status = "written";
-          written.message = "";
-        }
-        // D1：status/message 是规则6/规则8 的依赖，回放也必须落；但实时提示与文档重读
-        // 属实时路径副作用——回放 N 条历史 written 若照常吸收，会在重启瞬间打 N 次
-        // readDoc 并用陈旧文案覆盖实时 notice，故由 absorbWrites 单独关闸（默认开）。
-        if (options?.absorbWrites !== false) {
-          this.notice = `已写入 ${event.docRelPath}${event.backupRelPath ? "，原稿已备份" : ""}`;
-          // absorbAgentWrite 内部已把重读失败收成中文 notice（Wave A 偏离 2），这里不再包 try。
-          void useBookStore().absorbAgentWrite(event.docRelPath, event.fingerprint);
-        }
-        return;
-      }
-      if (event.type !== "decision") return;
-      // 设定提案与正文提案的裁决语义相同，但要落在各自的表上。
-      const bible = this.bibleProposals[event.proposalId];
-      if (bible !== undefined) {
-        if (event.decision === "cancel") bible.status = "cancelled";
-        if (event.decision === "deny-with-guidance") {
-          bible.status = "rejected";
-          bible.message = event.guidance;
-        }
-        return;
-      }
-      const view = this.proposals[event.proposalId];
-      if (!view) return;
-      // 批准类的终态由 written / decide 返回值落，这里只处理两种即时裁决。
-      if (event.decision === "cancel") view.status = "cancelled";
-      if (event.decision === "deny-with-guidance") {
-        view.status = "rejected";
-        view.message = event.guidance;
-      }
+      reduceAgentEvent(this, thread, event, options);
     },
 
     /** 裁定 m1：diff 取回失败必须让用户看见，卡片保持待审而不是空着一块。 */
@@ -512,7 +444,11 @@ export const useAgentStore = defineStore("agent", {
      * 「继续」那一枚显式传 false——它重发的是**早就发出去过**的那句，
      * 已经在中栏转录里了，再还一次就是第二份（与 state.pendingSend 那段注释同一条口径）。
      */
-    send(text: string, options?: { rememberForRestore?: boolean }): void {
+    send(
+      text: string,
+      // 后两项是每轮覆盖（AI 审稿用）：临时换档案、单稿跑；不传时请求与从前逐字一致。
+      options?: { rememberForRestore?: boolean; profileId?: string; sampleCount?: DraftSampleCount }
+    ): Promise<void> {
       const book = useBookStore();
       const threadKey = threadKeyFor(book.activeDocTab);
       // 自动识别的唯一榜首（2026-11-17）：这一轮把它的正文一起递过去，省掉「先 use_skill 再动笔」
@@ -531,7 +467,10 @@ export const useAgentStore = defineStore("agent", {
         thinkingLevel: this.thinkingLevel,
         webSearchEnabled: this.webSearchEnabled,
         // 多稿档（P0-②）：必填字段，开着时主进程一轮静默跑 N 次生成再把 N 稿一起推回来。
-        sampleCount: this.sampleCount,
+        // 闲聊/问候不进入多稿写作流程；用户明确提出写作任务时，才使用当前多稿档位。
+        sampleCount: options?.sampleCount ?? (hasWritingIntent(text) ? this.sampleCount : 1),
+        // 可选字段：不传时整条缺席——老路径的请求形状与从前逐字一致。
+        ...(options?.profileId === undefined ? {} : { profileId: options.profileId }),
         // 工具面板里关掉的几枚（2026-10-21）：一枚没关就不带这个字段——整轮请求与从前一字不差；
         // 关了才摊一份递过去，别把响应式数组的引用交出去。
         ...(this.disabledTools.length > 0 ? { disabledTools: [...this.disabledTools] } : {}),
@@ -543,6 +482,10 @@ export const useAgentStore = defineStore("agent", {
         // 本轮被点掉「不带」的设定（表在 useBibleExclusionStore，2026-11-20）：一条没点就不带这个字段。
         ...(excludedKeys.length > 0 ? { excludedBible: excludedKeys } : {})
       };
+      // 发送即作废旧候选：即便新轮还没来得及推送 turn-start，也不能让上一轮的面板
+      // 看起来像是这次问候产生的结果。
+      delete this.draftSets[input.threadKey];
+      this.pendingSampleCount[input.threadKey] = input.sampleCount;
       // startTurn 的 promise 要等整轮跑完才兑现；turnId 走 turn-start 推送，这里不等。
       // running 只由 turn-start / turn-end 拥有，被拒的这一轮从未开始，自然不会停在「工作中」。
       //
@@ -552,7 +495,8 @@ export const useAgentStore = defineStore("agent", {
       // 变成「我没点发送，它自己又出现了」。
       const remember = options?.rememberForRestore ?? clearComposerAfterSend();
       if (remember) this.pendingSend[input.threadKey] = text;
-      window.mochen.startTurn(input).catch((err: unknown) => {
+      // then 而不是 catch：兑现值收成 void（IPC 回的是 { turnId }，调用方只等这一轮跑完）。
+      return window.mochen.startTurn(input).then(undefined, (err: unknown) => {
         const reason = reasonOf(err);
         this.viewOf(input.threadKey).lastError = reason;
         this.notice = `这一轮没能启动：${reason}`;

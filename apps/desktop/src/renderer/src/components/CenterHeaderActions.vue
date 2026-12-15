@@ -2,9 +2,12 @@
   中栏头部的动作区（2026-11-20 自 CenterColumn 拆出）。
 
   【为什么拆】CenterColumn 贴着 800 行预算，这一轮挂通知中心时越线了 11 行。
-  拆的依据是「不共享状态」：头部动作区（历史对话 / 通知中心 / 新建对话 / 展开右栏）
-  与消息流、滚动跟随、体检卡装配不共享任何状态——它只读 agent/book 两个 store，
-  唯一的对外事件是「展开右栏」。
+  拆的依据是「不共享状态」：头部动作区（历史对话 / 通知中心 / 新建对话）
+  与消息流、滚动跟随、体检卡装配不共享任何状态——它只读 agent/book 两个 store。
+
+  2026-12-06：右栏展开钮从这里撤掉。右栏收起后，右缘已有恒挂的 PaneEdgeToggle；
+  窄栏里这一枚还会和系统「—□×」抢位置（真机截图：＋ 新建对话压在最小化按钮上）。
+  撤了按钮就不再留 rightCollapsed / toggleRight 的死接线——与左缘那次退役同一条裁定。
 -->
 <script setup lang="ts">
 import { computed } from "vue";
@@ -13,9 +16,6 @@ import ConversationHistoryMenu from "./ConversationHistoryMenu.vue";
 import NotificationCenter from "./NotificationCenter.vue";
 import { threadKeyFor, useAgentStore } from "../stores/useAgentStore";
 import { useBookStore } from "../stores/useBookStore";
-
-defineProps<{ rightCollapsed: boolean }>();
-const emit = defineEmits<{ toggleRight: [] }>();
 
 const agent = useAgentStore();
 const book = useBookStore();
@@ -45,15 +45,6 @@ function startNewConversation(): void {
       <AppIcon name="plus" :size="16" />
       <!-- 批次 5-㉓：与历史对话那枚同一件事——文案包一层，窄栏只藏文字留图标。 -->
       <span class="header-text-button-label">新建对话</span>
-    </button>
-    <button
-      v-if="rightCollapsed"
-      class="icon-button"
-      type="button"
-      aria-label="展开文本内容栏"
-      @click="emit('toggleRight')"
-    >
-      <AppIcon name="panel-right" :size="18" />
     </button>
   </div>
 </template>

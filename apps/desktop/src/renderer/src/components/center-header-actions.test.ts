@@ -153,6 +153,30 @@ describe("对齐他的头部钮 · 「新建对话」取代自造的「模型设
 });
 
 /**
+ * 右栏展开钮退役（2026-12-06 用户裁定）：右栏收起后窗口右缘已有恒挂的
+ * `PaneEdgeToggle(side="right")`；头部再挂一枚既重复，又会和右上角系统窗控（—□×）
+ * 挤在同一格里（真机截图：＋ 新建对话压在最小化按钮上）。
+ * 撤按钮的同时必须撤掉 rightCollapsed / toggleRight 这条零消费者的死接线。
+ */
+describe("右栏展开钮搬去窗口右缘 · 头部不再接 toggleRight", () => {
+  it("头部动作区里没有右栏展开钮的残留（panel-right / rightCollapsed / toggleRight）", () => {
+    const code = codeOf(ACTIONS);
+    expect(code).not.toContain("panel-right");
+    expect(code).not.toContain("rightCollapsed");
+    expect(code).not.toContain("toggleRight");
+  });
+
+  it("中栏骨架与 App 装配层都不再传 toggleRight（同一动作只留 PaneEdgeToggle 一份真身）", () => {
+    for (const file of [CENTER, "App.vue"]) {
+      const code = codeOf(file);
+      expect(code, `${file} 仍在接 toggleRight`).not.toContain("toggleRight");
+      expect(code, `${file} 仍在接 :right-collapsed`).not.toContain(":right-collapsed");
+      expect(code, `${file} 仍在接 @toggle-right`).not.toContain("@toggle-right");
+    }
+  });
+});
+
+/**
  * 顶栏标题（2026-10-05 用户裁定）：原先是 `${stage.name}智能体` 拼出来的「正文智能体」，
  * 那是功能泛称——不论哪枚档案在干活都这么写，看不出「现在是谁在写」。
  * 改为报档案名，判定下沉 utils（`.vue` 不进类型程序，判定写在模板里等于没钉）。

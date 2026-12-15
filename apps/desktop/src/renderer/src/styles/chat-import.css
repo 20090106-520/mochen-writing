@@ -1,0 +1,93 @@
+/* 导入聊天记录对话框的样式（2026-12-15）。
+   外框/头/动作区读 dialog.css 的通用 .workspace-dialog 族；这里只摆聊天导入自己的几格。
+   字号只落十四档、圆角只落阶梯、颜色只用主题变量；不写 outline: none（焦点环归全局）。 */
+
+.chat-import-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.chat-import-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.chat-import-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.chat-import-input,
+.chat-import-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--theme-line);
+  border-radius: 8px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.857143rem;
+  line-height: 1.55;
+}
+
+.chat-import-textarea {
+  resize: vertical;
+  min-height: 9em;
+}
+
+.chat-import-summary {
+  margin: 0 0 8px;
+  font-size: 0.857143rem;
+  color: var(--text-secondary);
+}
+
+.chat-import-preview {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.chat-import-preview li {
+  padding: 7px 10px;
+  border: 1px solid var(--theme-line);
+  border-radius: 8px;
+  background: var(--surface-card);
+  font-size: 0.785714rem;
+}
+
+.chat-import-preview strong {
+  font-size: 0.857143rem;
+  color: var(--text-primary);
+}
+
+.chat-import-preview span {
+  margin-left: 8px;
+  color: var(--text-tertiary);
+}
+
+.chat-import-preview p {
+  margin: 3px 0 0;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.chat-import-done {
+  color: var(--accent);
+}

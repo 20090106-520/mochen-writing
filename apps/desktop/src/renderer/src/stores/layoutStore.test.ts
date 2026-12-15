@@ -344,6 +344,39 @@ describe("layout store", () => {
     store.$dispose();
   });
 
+  /**
+   * 2026-12-13：左栏「扩展」组的开合从 `ExtensionsNavRow.vue` 的局部 `ref(false)` 搬进了 store。
+   * 钉两件事：① 它是**可逆的**（两次 toggle 回到原状，不是一次性信号）；
+   * ② 切页不重置——这正是搬家的理由：组件重建会把局部 ref 冲掉，真机上就读成「点了没反应」。
+   */
+  it("「扩展」组开合可逆：toggle 两次回到原状", () => {
+    installRuntime();
+    const store = useLayoutStore();
+    const refs = storeToRefs(store);
+
+    expect(refs.extensionsOpen.value).toBe(false);
+    store.toggleExtensions();
+    expect(refs.extensionsOpen.value).toBe(true);
+    store.toggleExtensions();
+    expect(refs.extensionsOpen.value).toBe(false);
+    store.$dispose();
+  });
+
+  it("切到技能页再回来，「扩展」组仍展开：展开态是「用户的位置」，不随组件重建归零", () => {
+    installRuntime();
+    const store = useLayoutStore();
+    const refs = storeToRefs(store);
+
+    store.setExtensionsOpen(true);
+    store.showCenter("skills");
+    expect(refs.centerView.value).toBe("skills");
+    expect(refs.extensionsOpen.value).toBe(true);
+    // 回工作台也不收：收起它是用户自己的动作，别的通路不许替用户改。
+    store.showWorkspace();
+    expect(refs.extensionsOpen.value).toBe(true);
+    store.$dispose();
+  });
+
   it("showSettings 可指名页签：不带参默认模型页，外观入口显式传 appearance", async () => {
     installRuntime();
     const store = useLayoutStore();

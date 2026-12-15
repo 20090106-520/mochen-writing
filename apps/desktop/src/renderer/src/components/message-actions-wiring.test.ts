@@ -187,6 +187,38 @@ describe("失败条降调 · 被盖过的失败不再冒充「刚刚炸了」（
   });
 });
 
+/**
+ * 复制键改成主流聊天软件那种图标钮（2026-12-06 用户截图）。
+ * 原来是一枚写着「复制」的文字钮，还在正文网格里贴着头像那一列的左缘；
+ * 市面上的做法是正文下方的方形图标钮：平时隐形、悬停显形、悬停给 title。
+ */
+describe("复制键 · 图标钮与正文列对齐（2026-12-06）", () => {
+  it("两处动作条都渲染图标，可见文字退到 aria-label / title（文案仍只有 utils 一份）", () => {
+    const tpl = templateSource(TIMELINE);
+    expect(tpl).not.toContain("{{ action.label }}");
+    expect(tpl).toContain(':aria-label="action.label"');
+    expect((tpl.match(/:name="actionIcon\(action\)"/g) ?? []).length).toBe(2);
+    expect(scriptSource(TIMELINE)).toContain("function actionIcon(");
+    // 图标只是呈现，文案还在 utils 里。
+    expect(tpl).toContain(':title="action.title"');
+  });
+
+  it("图标钮是 28×28 的方形命中区（图标 14 + 4/6 内边距居中）", () => {
+    const action = ruleBlock(CARD, ".message-action");
+    expect(action).toContain("justify-content: center");
+    expect(action).toContain("min-width: 28px");
+    expect(action).toContain("min-height: 28px");
+  });
+
+  it("助手那一条跟着正文列走；正文列在右栏收起时回中心（不再贴左缘）", () => {
+    const css = styleSource("workspace-surface-polish.css");
+    expect(css).toMatch(
+      /\.agent-block\[data-kind="message"\]\s*>\s*\.message-actions\s*\{[^}]*left:\s*44px/
+    );
+    expect(css).toMatch(/\.message-list\s*\{[^}]*width:\s*min\(820px,[^}]*margin:\s*0 auto/);
+  });
+});
+
 describe("动作条 · 隐形时不许吃点击（§173）", () => {
   it("平时 pointer-events: none，悬停/聚焦才可点", () => {
     const actions = ruleBlock(CARD, ".message-actions");

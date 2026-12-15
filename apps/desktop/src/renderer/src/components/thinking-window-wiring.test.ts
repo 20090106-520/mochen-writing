@@ -99,6 +99,32 @@ describe("可访问性：这一格是状态，不是插曲", () => {
   });
 });
 
+describe("轮播旁白（2026-12-15）", () => {
+  it("模板里有这一行，且标了 aria-hidden——它三秒一换，不能留在 live region 里持续打断读屏", () => {
+    const rotatorTag = WINDOW_TPL.match(/<p[^>]*thinking-window-rotator[^>]*>/)?.[0] ?? "";
+    expect(rotatorTag, "模板里找不到轮播旁白那一行").not.toBe("");
+    expect(rotatorTag).toContain('aria-hidden="true"');
+  });
+
+  it("判据全走纯函数：组件不自己拿文案库、不自己算门槛与轮换", () => {
+    expect(WINDOW_SCRIPT).toContain("thinkingRotatorText(");
+    expect(WINDOW_SCRIPT).toContain("elapsedMs.value");
+    expect(WINDOW_SCRIPT).toContain("pickRotatorOffset()");
+    expect(WINDOW_SCRIPT).not.toContain("THINKING_ROTATOR_PHRASES");
+  });
+
+  it("减少动效那一档走 motion-preference 的唯一判定，不另写一份", () => {
+    expect(WINDOW_SCRIPT).toContain("reducedMotionActive(currentReducedMotionHost())");
+  });
+
+  it("样式里给了这一格的规则（对齐「正在想」字头 + 预留一行高防顶动输入卡）", () => {
+    const rotatorRule =
+      cssRules(CSS).find((r) => r.selector === ".thinking-window-rotator")?.body ?? "";
+    expect(rotatorRule).toContain("padding-left: 26px");
+    expect(rotatorRule).toContain("min-height: 1.35em");
+  });
+});
+
 describe("减少动效：两档都得给出静止档", () => {
   /** 关掉动画的那几段选择器（媒体查询与应用内偏好属性各算一段）。 */
   function disabledSelectors(): string[] {

@@ -83,6 +83,14 @@ const PHRASE: Record<string, (a: Record<string, unknown>) => string | null> = {
     if (url === "") return null;
     const short = url.replace(/^https?:\/\//, "");
     return `读网页「${clip(short, 40, 16)}」。`;
+  },
+  check_vitality: (a) => {
+    const doc = str(a["doc"]);
+    const text = str(a["text"]);
+    if (doc !== "") return `量《${docTitle(doc)}》的活性读数。`;
+    if (text !== "") return `量一段文字的活性读数（${text.length} 字）。`;
+    // 两个都不给就是量当前章：那一路走上面「不带参数」那句，不在这里再编一句。
+    return null;
   }
 };
 

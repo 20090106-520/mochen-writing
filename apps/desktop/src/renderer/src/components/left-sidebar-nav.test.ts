@@ -219,6 +219,15 @@ describe("LeftSidebar · 功能导航（2026-10-04 演示图裁定：完整按�
     }
   });
 
+  it("装配处把「打开文稿」统一接到右栏上（2026-12-06：章节清单/工作台开章也要看得见）", () => {
+    // 左栏三条入口已各自先展开右栏，但章节清单、工作台、检索等入口也走 openDocTab；
+    // 在 store 发信号、App 接线，才不会每多一个入口就漏一条「开了也看不见」。
+    const app = vueSource("App.vue");
+    expect(app).toContain(
+      'book.setRevealRightPaneOnDocOpen(() => layout.setPaneCollapsed("right", false))'
+    );
+  });
+
   it("品牌区与底部标语逐字照图：副标题在品牌两行里，标语在 footer 右列", () => {
     expect(template).toContain("{{ BRAND_TAGLINE }}");
     expect(template).toContain('class="brand-tagline"');
@@ -265,6 +274,39 @@ describe("LeftSidebar · 功能导航（2026-10-04 演示图裁定：完整按�
     );
     // 名字仍只来自那份表：子项文案里不许出现第二份「素材库」这类手写别名。
     expect(template).toContain("{{ childState(child).label }}");
+  });
+});
+
+describe("左栏「扩展」组（2026-12-13）：开合读 store，子项在滚动区底部点得着", () => {
+  const NAV = "components/ExtensionsNavRow.vue";
+
+  /**
+   * 真机与自动化都撞过「点『扩展』→ 子项看不到 / 点不动」。子项本身没问题，一根因是**开合态住在组件内部**
+   * （`const open = ref(false)`）：这个组件在切页 / 重渲染时会被重建，局部 ref 跟着归零，用户刚展开、
+   * 点一下别处再回来它就自己收着——读起来就是「点了没反应」。现在读 `layout.extensionsOpen`（与左栏同寿），
+   * 动作只剩 `layout.toggleExtensions()`；仍然**不默认展开**（收起它是为了给章节树腾两行）。
+   *
+   * 另一半在样式里：子项贴着 `.sidebar-scroll` 下沿时被裁掉小半行，点了落空。底部余量只加**一种**机制
+   * （`padding-bottom`）：`scroll-padding-bottom` 收的是 scrollIntoView 的滚动口，不改变「内容末尾还剩
+   * 多少空地」，两样一起写等于同一份间距算两遍。
+   */
+  it("开合态住 store 不住组件局部 ref；滚动区底部余量与子项 scroll-margin 都在", () => {
+    const nav = scriptSource(NAV);
+    // 反向：局部开合真身必须撤干净——留着它就与 store 里那一份各说各话。
+    expect(nav).not.toContain("ref(false)");
+    expect(nav).not.toMatch(/const open\s*=\s*ref/);
+    expect(nav).toContain("layout.extensionsOpen");
+    // 当前页在组里时仍强制展开：顶栏写着「插件」，左栏不许只剩一条灰着的「扩展」。
+    expect(nav).toContain("layout.extensionsOpen || isActive.value");
+    const navMarkup = templateSource(NAV);
+    expect(navMarkup).toContain('@click="layout.toggleExtensions()"');
+    expect(navMarkup).toContain(':aria-expanded="expanded"');
+
+    const css = styleSource("left-nav.css");
+    expect(ruleBlock(css, ".sidebar-scroll")).toContain("padding-bottom: 24px;");
+    expect(ruleBlock(css, ".sidebar-scroll")).not.toContain("scroll-padding-bottom");
+    // 子项自己的滚动边距：滚进来的那一行不贴着滚动口。
+    expect(ruleBlock(css, ".nav-subrow")).toContain("scroll-margin-block: 10px;");
   });
 });
 

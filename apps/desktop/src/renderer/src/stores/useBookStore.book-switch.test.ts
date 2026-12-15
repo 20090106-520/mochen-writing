@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, vi } from "vitest";
 import type { BookOpenResult } from "@mochen/contracts";
 import { api, CH, eventOf, push, setupAgentFixture, store } from "./agent-store-fixture";
 import { useAutoSkillStore } from "./useAutoSkillStore";
@@ -122,5 +123,30 @@ describe("trashBook（删除作品）", () => {
     expect(useBookStore().notice).toBe("目录被占用");
     expect(useBookStore().rootPath).toBe("/book");
     expect(useBookStore().meta).not.toBeNull();
+  });
+});
+
+/**
+ * 打开文稿 ⇒ 先让装配层把右栏摆出来（2026-12-06 用户反馈）。
+ * 症状：右栏被折起后，从章节清单 / 工作台 / 检索开章，openDocTab 只换标签，
+ * 正文开在看不见的那一栏里，界面上只剩章节行亮着——读起来就是「页面打不开」。
+ * 这里钉 store 的职责：每次 openDocTab 都发一次信号，连点同一篇也算一次。
+ */
+describe("打开文稿时摆出右栏", () => {
+  afterEach(() => {
+    useBookStore().setRevealRightPaneOnDocOpen(null);
+  });
+
+  it("每次 openDocTab 都通知装配层，重复点同一篇也算", async () => {
+    await useBookStore().openBook("/book");
+    const reveal = vi.fn();
+    useBookStore().setRevealRightPaneOnDocOpen(reveal);
+
+    await useBookStore().openDocTab(CH);
+    expect(reveal).toHaveBeenCalledTimes(1);
+
+    // 同一篇再点一次：activeDocTab 没变，但右栏可能刚被收起，仍要摆回来。
+    await useBookStore().openDocTab(CH);
+    expect(reveal).toHaveBeenCalledTimes(2);
   });
 });

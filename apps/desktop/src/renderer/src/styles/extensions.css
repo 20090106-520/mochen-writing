@@ -145,9 +145,153 @@
   text-underline-offset: 3px;
 }
 
+/* 回执（2026-12-12 真机：用户只看到「丢了 20 个非文本文件」那一句，后面两段没了）。
+   【查证结论】这里**从来没有任何截断**——`.extensions-notice` 只有 margin/color，
+   父级 `.extensions-tools` 是 `flex: 0 0 auto`、无高度上限，模板里也没有 line-clamp。
+   当时那句话没上屏的原因是构建早于那段文案（技能包导入这一整个文件当时还没进包）。
+   【仍然要修的两点】① 回执里带 `\n` 分段（「说明点到的文件没写进来」必须另起一行），
+   默认 `white-space` 会把 `\n` 压成一个空格，两段粘成一大坨——`pre-line` 才分段。
+   ② 4 行封顶 + 自己滚：批量回执能到三四行，再长就把卡片顶出首屏。
+   刻意**不用** `-webkit-line-clamp`：clamp 会把尾巴裁掉且不给滚动，后半句就永远看不到。
+   失败原因另有完整去处（`.extensions-report-list`，不受这条高度限制）。 */
 .extensions-notice {
   margin: 0;
   color: var(--text-secondary);
+  white-space: pre-line;
+  max-height: calc(1.6em * 4);
+  overflow-y: auto;
+}
+
+/* DSH 插件那块的同一副回执（2026-12-14）。
+   刻意**不并进上面那条选择器列表**：`.extensions-notice` 的规则块是守卫按选择器逐字取的
+   （extensions-page-import-wiring.test.ts 钉着它 4 行封顶 + 自己滚），把两个选择器并成一行
+   会让那条取值落空。样式相同就照抄一遍，改一处时两处一起看。 */
+.dsh-plugins-notice {
+  margin: 0;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  max-height: calc(1.6em * 4);
+  overflow-y: auto;
+}
+
+/* 导入详情（2026-12-12）：批量那一次装了好几份，回执只给汇总，逐份的完整原因在这儿。
+   与回执同一列排（`.extensions-tools` 是 column flex），所以这里只管内部布局。 */
+.extensions-import-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.extensions-report-toggle {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: 0.857143rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.extensions-report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 一行一份：名字那行不许被挤没（它是「哪一份」的唯一线索），丢文件名另起一行。
+   2026-12-12 从横排改成竖排：一份现在有两行（首行说数量、次行说丢了哪几个）。 */
+.extensions-report-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.857143rem;
+  color: var(--text-secondary);
+}
+
+/* 失败那几份用 warning：它是「有一份没装上」，不是「整批坏了」——danger 会把人吓去查兼容性。 */
+.extensions-report-row.is-bad {
+  color: var(--warning);
+}
+
+.extensions-report-name {
+  font-weight: 600;
+}
+
+/* 丢掉的脚本名（2026-12-12）：这是用户真正想查的那一行，字小一号、颜色退后，
+   但不截断——`break-all` 让长路径自己折行，而不是靠省略号把名字吃掉。 */
+.extensions-report-dropped {
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+  word-break: break-all;
+}
+
+/* 每个被丢掉的名字都是一颗钮（2026-12-12）：点一下复制它。
+   刻意长得像**文字**而不是按钮——这一行是「哪几个文件」，不是一排操作；
+   下划线只在悬停时给，否则八颗下划线会把这个信息行读成一排链接。 */
+.extensions-report-copy {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.extensions-report-copy:hover {
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 复制失败那一句（2026-12-12）：用 warning 而不是 danger——名字还在上面，
+   它只是「没复制成」，不是这批导入出了新问题。 */
+.extensions-report-copynote {
+  width: 100%;
+  margin: 2px 0 0;
+  color: var(--warning);
+  font-size: 0.785714rem;
+}
+
+/* 「打开留档目录」（2026-12-12）：与「覆盖同名」同一族（都挨着导入回执），
+   但它**不写任何东西**——只是把系统窗口叫到前面来，所以用常规描边，不用 warning。 */
+.extensions-report-open {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border: 1px dashed var(--border, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.857143rem;
+  cursor: pointer;
+}
+
+/* 「覆盖同名」那颗钮（2026-12-12）：它是这一页唯一一颗**会替换已有文件**的钮，
+   所以不用 `.extension-btn` 的常规形（与「导入」并排会显得是同一次操作），
+   用 warning 描边单独一行，读起来是「这是一个有后果的重试」。 */
+.extensions-overwrite {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border: 1px dashed var(--warning);
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font: inherit;
+  font-size: 0.857143rem;
+  cursor: pointer;
+}
+
+.extensions-overwrite:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 /* 内容区自己滚。min-height: 0 不是可选的：flex 子项默认 min-height:auto = 内容高度，
@@ -178,6 +322,73 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* DSH 插件那一块（2026-12-14）：与上面那张「本仓插件」表分开画。
+   两套装的东西不一样——那一套是插件目录里的 client.js，这一套是 DSH profile 里的 bundle，
+   装完要重启应用才挂上。混在同一张网格里，用户会以为它们同一种生效方式。 */
+.dsh-plugins {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.dsh-plugins-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-primary);
+}
+
+.dsh-plugins-hint {
+  color: var(--text-secondary);
+  /* 字号必须跟着 --ui-font-size 缩放，且只能落在字号阶梯上（12px 那一档）。 */
+  font-size: 0.857143rem;
+  line-height: 1.5;
+}
+
+/* 安装框与搜索框同一副长相：它是同一类动作（递一句话给主进程），只是去向不同。 */
+.dsh-plugins-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+
+.dsh-plugins-form:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.dsh-plugins-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.dsh-plugins-submit {
+  padding: 4px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--neutral-solid);
+  color: var(--neutral-solid-contrast);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-plugins-submit:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 /* 推荐条（2026-10-17）：技能页顶上那条「这一轮也许用得上」。

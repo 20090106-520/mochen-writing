@@ -185,6 +185,12 @@
   white-space: nowrap;
 }
 
+/* 2026-12-12：这一条的目录已经不在了。行还在、书没了，得先在行上说实话，
+   不能等到点下去才用一句 notice 兜——那种「点了没反应」最容易被读成软件坏了。 */
+.book-library-progress.is-missing {
+  color: var(--danger);
+}
+
 .book-library-state {
   flex: none;
   margin-left: auto;

@@ -472,7 +472,18 @@ const ART_FILES: Record<Exclude<AppearanceArt, "none">, string> = {
   "valley-cabin-night": "skins/valley-cabin-night.jpg",
   "valley-cabin-day": "skins/valley-cabin-day.jpg",
   "sakura-stop-night": "skins/sakura-stop-night.jpg",
-  "sakura-stop-day": "skins/sakura-stop-day.jpg"
+  "sakura-stop-day": "skins/sakura-stop-day.jpg",
+  /* 【2026-12-15：EVA 八张自绘矢量签名画面】
+     来源是仓内脚本 `apps/desktop/scripts/gen-eva-svgs.mjs`（几何原创、无第三方素材），
+     所以 `license` 仍是 `MIT`；上游 `dsh-eva-skins` 的非 MIT 美术一像素都没搬。 */
+  "eva-asuka-night": "skins/eva-asuka-night.svg",
+  "eva-asuka-day": "skins/eva-asuka-day.svg",
+  "eva-rei-night": "skins/eva-rei-night.svg",
+  "eva-rei-day": "skins/eva-rei-day.svg",
+  "eva-shinji-night": "skins/eva-shinji-night.svg",
+  "eva-shinji-day": "skins/eva-shinji-day.svg",
+  "eva-mari-night": "skins/eva-mari-night.svg",
+  "eva-mari-day": "skins/eva-mari-day.svg"
 };
 
 /**

@@ -13,6 +13,8 @@
 /* 导入 TXT 对话框（2026-11-11 从组件 <style scoped> 收编）：紧跟 dialog.css，
    它覆写的 .import-chapter-title 焦点态要与对话框族那组环挨着，改一处能看见另一处。 */
 @import "./styles/import-txt.css";
+@import "./styles/chat-import.css";
+@import "./styles/ocr-import.css";
 @import "./styles/chapter-split-dialog.css";
 @import "./styles/publish-check.css";
 @import "./styles/bible-brief.css";
@@ -22,6 +24,9 @@
 /* 插件/技能整页（批次 5-㉛）。它顶掉了此前的 skill-browser.css 与 plugin-panel.css——
    那两份是给两个浮层的，浮层退役后一并删掉，这一页承接了它们全部的能力。 */
 @import "./styles/extensions.css";
+/* DSH 界面面板（2026-12-14）：插件页里那块内嵌视图的外框。紧跟 extensions.css——
+   两者改的是同一页的同一块。 */
+@import "./styles/dsh-ui.css";
 /* 皮肤广场（批次 5-㊴）。与 extensions.css 同款网格落点（2 / -1），
    所以紧挨着它 —— 两页改的是同一格，改一处忘了另一处会立刻看出来。 */
 @import "./styles/skin-gallery.css";
@@ -43,7 +48,13 @@
    （Toast 是瞬时露出，中心是全量回看），改一处能看见另一处。 */
 @import "./styles/notification-center.css";
 @import "./styles/theme-runtime.css";
+/* EVA 四套（2026-12-14）：驱动 html[data-skin] 与广场预览上的窗缘导轨/警示带。
+   紧跟 theme-runtime.css——它覆写的是同一个 .desktop-shell / .left-sidebar 那一族。 */
+@import "./styles/eva-skins.css";
 @import "./styles/interaction.css";
+/* 墨宸原生推理滑条（2026-12-14）：它覆写 .model-select-menu-row 那一族的视觉，
+   排在 interaction.css 之后，跟其他覆写菜单的规则同一条先后律。 */
+@import "./styles/effort-slider.css";
 @import "./styles/motion.css";
 /* 视图过渡排在 motion.css 之后：它那几段「关掉动效」要压得住 motion.css 的出场动画表。 */
 @import "./styles/view-transition.css";
@@ -98,6 +109,20 @@
 /* 行高阶梯（2026-11-11）：body 此前没有任何默认行高，四十来处文字吃 `normal`。
    放在 density 之前 —— 它与紧凑档只改内边距/高度，不抢同一条声明。 */
 @import "./styles/type-scale.css";
+/* 工作区表面打磨（2026-11-09 起累积）：只改栏头/对话流/编辑区的观感，不碰密度档那几条内边距。
+   2026-12-11 移到 density 之前——density 必须留作最后一条 @import（同特异性只由先后裁决），
+   而这份文件里的 `.conversation-header` padding 简写若要被窗控让位压住，本就不该排在最后。 */
+@import "./styles/workspace-surface-polish.css";
+/* 开机启动层（2026-12-14）：整窗 fixed overlay，只消费 --z-boot，不落进三栏网格。
+   排在 density 之前，守住「density 必须是最后一条 @import」那条守卫。 */
+@import "./styles/boot-splash.css";
+/* 壁纸层（2026-12-14）：用户自己那张图垫在最底下，三栏壳放行一档。
+   排在 theme-runtime.css 之后是必须的——它与插画皮肤那套「三栏放行」同特异性
+   （`html[data-x] .cls` 这一形），平手只由先后裁决；壁纸开着时该以壁纸这一档为准。
+   同样排在 density 之前，守住「density 必须是最后一条 @import」。 */
+@import "./styles/wallpaper.css";
+/* 外观页的「壁纸」一格（2026-12-14）：缩略图与状态行两枚新类，其余复用外观页既有类。 */
+@import "./styles/wallpaper-settings.css";
 @import "./styles/density.css";
 
 :root {
@@ -132,6 +157,12 @@
      （`extensions-page-wiring.test.ts`），改一处另一处就红。 */
   --left-rail-width: 32px;
   --right-pane-width: 400px;
+  /* 落在强调色上的文字（发送钮、头像圆点等）。全仓一直只读不定义，theme-token-guard
+     把它记为「消费了却没人定义」；默认皮肤下用了它的三处都兜底 #fff，这里补同一枚默认值。 */
+  --text-on-accent: #ffffff;
+  /* 无边框窗口右侧「—□×」的让位宽度：运行时由 App.vue 按平台写入（Windows 137px，其它 0px）。
+     CSS 侧先给 0px，任何没跑到那段脚本的场合（首帧、测试环境）都等价于「不让位」。 */
+  --window-controls-width: 0px;
   --center-pane-min: 320px;
   /* 中栏的正文列宽。**一个数两处读**：`.message-list` 的版心（conversation-pane.css）、
      输入卡的宽（`agent-pane.css` 的 `.composer-wrap` 两侧内边距帽）。两处必须是同一个数——
@@ -300,6 +331,9 @@
   --z-menu: 1000;
   --z-drawer: 1500;
   --z-toast: 9999;
+  /* 开机启动层（2026-12-14）：必须压住通知与全站提示（同为/低于 --z-toast）。
+     它只在应用启动那几秒存在，播完自己卸载，不参与任何面板互斥。 */
+  --z-boot: 10000;
   --surface-card: color-mix(
     in srgb,
     var(--theme-foreground, #1a1c1f) 2.8%,
@@ -591,6 +625,13 @@ html[data-platform="darwin"] .desktop-shell {
   left: 0;
   transform: translateY(-50%);
   -webkit-app-region: no-drag;
+}
+
+/* 右栏收起时右缘那枚（2026-12-06 用户反馈：「依旧是关了，没法打开，你没有做一个按钮」）。
+   落点镜像左缘，只换贴边方向；观感继续借 `.icon-button`，不写第二套。 */
+.pane-edge-toggle.is-right {
+  left: auto;
+  right: 0;
 }
 
 .desktop-shell.is-left-collapsed {

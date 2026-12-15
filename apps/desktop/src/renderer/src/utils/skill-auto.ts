@@ -30,6 +30,18 @@ import { rankSkills, type SkillCandidate, type SkillPick, type SkillPickScene } 
  */
 export const AUTO_SKILL_LIMIT = 3;
 
+/**
+ * 自动技能只服务于明确的写作请求。短问候、闲聊和确认语不应该因为
+ * 当前打开的是正文阶段，就被误判成需要审校的一轮。
+ */
+export function hasWritingIntent(text: string): boolean {
+  const value = text.trim().toLowerCase();
+  if (value.length < 2) return false;
+  return /写|续写|改写|重写|扩写|缩写|润色|修改|生成|创作|检查|审校|审核|分析|评估|看看|梳理|调整|优化|校对|降重|去味|人设|人物|情节|章节|文稿|段落|句子|伏笔|对白|校服|故事/.test(
+    value
+  );
+}
+
 export interface AutoSkillPlanArgs {
   candidates: readonly SkillCandidate[];
   scene: SkillPickScene;
@@ -69,6 +81,19 @@ export function autoSkillPlanOf(args: AutoSkillPlanArgs): AutoSkillPlan {
   const prevSet = new Set(previous);
   const blocked = new Set(args.blocked);
   const disabled = new Set(args.disabled);
+
+  // 没有明确写作意图时，自动技能不参与本轮。手动挂入的技能仍保留，
+  // 这里只禁止“自动推荐”改变上下文，避免“你好”被装配成审校任务。
+  if (!hasWritingIntent(args.scene.instruction)) {
+    const manual = args.pinned.filter((id) => !new Set(args.autoPinned).has(id));
+    return {
+      picks: [],
+      add: [],
+      drop: [...args.autoPinned],
+      autoPinned: [],
+      desired: manual
+    };
+  }
 
   const manual = args.pinned.filter((id) => !prevSet.has(id));
   const manualSet = new Set(manual);

@@ -62,7 +62,9 @@ describe("5-㉝ · 左栏恒定，右栏不跟，这一处占中栏+右栏一整
     expect(app).toContain(
       "<DocumentPane\n        v-if=\"!rightCollapsed && centerView === 'chat'\""
     );
-    expect(app).toContain("<CenterColumn\n        v-if=\"centerView === 'chat'\"");
+    // 2026-12-06：右栏展开钮迁去窗口右缘后，CenterColumn 不再接任何 prop/emit，
+    // prettier 把这一行压成了单行；用空白容忍的匹配，免得再因为折行变化红一次。
+    expect(app).toMatch(/<CenterColumn\s+v-if="centerView === 'chat'"/);
     /* 5-㊵ 改钉：这一条从 `<ExtensionsPage v-if="centerView !== 'skins'" />` 改成
        `v-else-if="centerView === 'skills' || centerView === 'plugins'"`。
 
@@ -88,7 +90,7 @@ describe("5-㉝ · 左栏恒定，右栏不跟，这一处占中栏+右栏一整
     );
   });
 
-  it("左栏恒定：它**不在**任何 v-else 里，设置视图下也在", () => {
+  it("左栏**不在**任何 v-else 里；设置整页时让位（2026-12-05）", () => {
     const app = templateSource("App.vue");
     expect(app).not.toContain("v-else-if=\"currentView === 'extensions'\"");
     /* 5-㊵ 改钉：`expect(app).not.toContain("<ExtensionsPage v-else-if")` 这条被删了。
@@ -120,8 +122,12 @@ describe("5-㉝ · 左栏恒定，右栏不跟，这一处占中栏+右栏一整
       leftSidebarAt < elseAt,
       "左栏必须排在那个 v-else 之前（v-else 只该管中栏与右栏的内容）"
     ).toBe(true);
-    expect(app).toContain('<LeftSidebar v-if="!leftCollapsed"');
-    // 设置视图仍然是 currentView 的唯一真身，只是它不再吃掉左栏。
+    // 2026-12-05：设置改为独立整页，左栏在设置视图里让位（用户裁定：
+    // 「旁边还有工作台、我的作品……不是单独的一个页面」）。
+    const sidebarTag = app.slice(leftSidebarAt, app.indexOf(">", leftSidebarAt));
+    expect(sidebarTag).toContain("currentView !== 'settings'");
+    expect(sidebarTag, "左栏仍然是「没收起就显示」的默认形状").toContain("!leftCollapsed");
+    // 设置视图仍然是 currentView 的唯一真身，只是这次它整页独占。
     expect(app).toContain(`<SettingsPage v-if="currentView === 'settings'" />`);
   });
 
@@ -134,26 +140,28 @@ describe("5-㉝ · 左栏恒定，右栏不跟，这一处占中栏+右栏一整
     expect(countNeedle('class="pane-resizer pane-resizer-right"', app)).toBe(1);
   });
 
-  it("三个内容页占同一格落点 `2 / -1`：设置 / 插件·技能 / 皮肤广场", () => {
-    // `1 / -1`（5-㉛ 整页那版）会把**左栏**也吃掉——用户指正「不是重新创建侧边栏还是有的」。
-    // 什么都不写（5-㉜ 那版）又成了「中栏一块 + 右栏一块」两个页面并排——
-    // 用户在截图上框住整片说「应该是一整个页面，不应该分两个页面」。
+  it("内容页落点：插件·技能 / 皮肤广场跳过左栏，设置独占整页（2026-12-05）", () => {
+    // 插件·技能与皮肤广场仍保留应用左栏，所以从第二列起算；
+    // `1 / -1`（5-㉛ 整页那版）会把左栏也吃掉，那两页的用户裁定仍是「侧边栏还是有的」。
     const page = ruleBlock(styleSource("extensions.css"), ".extensions-page");
     expect(page).toContain("grid-column: 2 / -1;");
     expect(page, "左栏会被吃掉").not.toContain("grid-column: 1 / -1");
     expect(page, "整屏写法也不该回来").not.toContain("100vw");
     // 中间那两列里 center 是 minmax(320px, 1fr)：grid item 不给 min-width: 0 就不肯缩到内容宽。
     expect(page).toContain("min-width: 0;");
-    // 5-㊱ 补：皮肤广场与设置中心必须落在**同一格**上。
-    // 三个内容页各写各的，就会有一个哪天漏掉 grid-row 而被排到第二行，
-    // 于是 shell 从「一行三列」变「两行三列」、左栏被压扁、后半截导航点不到
-    // （那次真机量测的完整记录在 `.extensions-page` 那段注释里）。
+    // 皮肤广场与插件·技能落在**同一格**上，且都必须写 grid-row：
+    // 漏掉就会有一个被排到第二行，于是 shell 从「一行三列」变「两行三列」、左栏被压扁、
+    // 后半截导航点不到（那次真机量测的完整记录在 `.extensions-page` 那段注释里）。
     const gallery = ruleBlock(styleSource("skin-gallery.css"), ".skin-gallery");
     expect(gallery).toContain("grid-column: 2 / -1;");
     expect(gallery).toContain("grid-row: 1;");
+    // 设置不同（2026-12-05 用户裁定）：打开设置时左栏整个让位，这一页从第一列吃满整行。
     const settings = ruleBlock(styleSource("settings-page.css"), ".settings-page");
-    expect(settings).toContain("grid-column: 2 / -1;");
-    expect(settings, "grid-row 漏了，左栏会被挤到第一行那一格").toContain("grid-row: 1;");
+    expect(settings).toContain("grid-column: 1 / -1;");
+    expect(settings, "旧落点会让设置只占中右两格，左栏继续并排").not.toContain(
+      "grid-column: 2 / -1"
+    );
+    expect(settings, "grid-row 漏了，页面会被挤到第二行").toContain("grid-row: 1;");
     expect(settings).toContain("min-width: 0;");
     // 「整页」那一版的遗留写法不许回来：它是 grid item 了，撑满视口宽会横向溢出。
     expect(settings, "整屏写法也不该回来").not.toContain("100vw");
@@ -224,7 +232,7 @@ describe("5-㉝ · 左栏恒定，右栏不跟，这一处占中栏+右栏一整
   });
 });
 
-describe("2026-10-17 · 左栏收起后「出得来」：抓手恒在 shell 上（四页都在）", () => {
+describe("2026-10-17 · 左栏收起后「出得来」：抓手在 shell 上（设置整页除外）", () => {
   /**
    * 真机取证（`.superpowers/tmp-app-probe.mjs`）：左栏在**非对话视图**收起后
    * `hasExpandBtn=false`、`leftSidebar=null`——广场页 / 设置页 / 技能页都出不来，
@@ -234,9 +242,13 @@ describe("2026-10-17 · 左栏收起后「出得来」：抓手恒在 shell 上�
    * 只在 `centerView === 'chat'` 渲染；`SettingsPage` 与 `ExtensionsPage` 都不渲染它
    * ⇒ 三页都没有入口。
    *
-   * 改法：抓手搬出中栏、恒挂 shell，只读 `leftCollapsed`（与 `currentView` / `centerView` 无涉）。
+   * 改法：抓手搬出中栏、挂 shell，按 `leftCollapsed` 显隐。
+   *
+   * 2026-12-05 补一条例外：设置页改成独立整页后左栏本就不在，
+   * 那里再挂「展开左侧栏」等于多出一个和设置无关的控制，所以要绑 `currentView !== 'settings'`。
+   * 其余内容页（插件·技能 / 皮肤广场）仍靠这枚抓手才出得来。
    */
-  it("App.vue：那枚抓手只读 leftCollapsed，且排在 v-else 之前", () => {
+  it("App.vue：那枚抓手按 leftCollapsed 显隐、设 excludes 设置页，且排在 v-else 之前", () => {
     const app = templateSource("App.vue");
     const tagAt = app.indexOf("<PaneEdgeToggle");
     expect(tagAt, "App.vue 里找不到那枚展开抓手").toBeGreaterThan(-1);
@@ -245,10 +257,10 @@ describe("2026-10-17 · 左栏收起后「出得来」：抓手恒在 shell 上�
     // v-else 里面的东西在设置视图下整个不渲染——抓手排在里面就回到「只在某一页」。
     expect(tagAt, "抓手必须排在 v-else 之前").toBeLessThan(elseAt);
     const tag = app.slice(tagAt, app.indexOf("/>", tagAt) + 2);
-    expect(tag, "抓手不是按 leftCollapsed 显隐").toContain('v-if="leftCollapsed"');
-    // 带上 centerView / currentView 就又变成「只在某一页」——那正是这次要修的缺陷。
+    expect(tag, "抓手不是按 leftCollapsed 显隐").toContain("leftCollapsed");
+    expect(tag, "设置整页里不该再出现展开左栏的抓手").toContain("currentView !== 'settings'");
+    // 除了设置这一条例外，不许再绑 centerView：那会退回「只在某一页」的旧缺陷。
     expect(tag, "抓手不该绑 centerView").not.toContain("centerView");
-    expect(tag, "抓手不该绑 currentView").not.toContain("currentView");
   });
 
   it("CenterColumn.vue：那枚「展开左侧栏」已撤，同一动作不留两份真身", () => {

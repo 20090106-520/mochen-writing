@@ -47,7 +47,10 @@ const EXCEPTIONS: Record<string, string> = {
     " .notification-center-control 上——也是**触发钮的祖先**，焦点在钮上时事件冒得到；" +
     "面板开着时焦点在面板内部，Esc 同样冒到 control 那格被收走。",
   OnboardingGuide:
-    "引导流程：只有上一步/下一步/完成，Esc 在这里的语义是「跳过」，与「收层」不是一回事（5-㊲ 裁定）。"
+    "引导流程：只有上一步/下一步/完成，Esc 在这里的语义是「跳过」，与「收层」不是一回事（5-㊲ 裁定）。",
+  BootSplash:
+    "开机动画（2026-12-14）：Esc 的语义就是「跳过整段」，层内只有跳过与静音两枚按钮，" +
+    "播完自己卸载；用 useModalFocus 会把焦点困在一个几秒后消失的层里，还会和随后的引导层抢焦点。"
 };
 
 const POPOVER_IMPORT = 'from "../composables/useComposerContextPopover"';

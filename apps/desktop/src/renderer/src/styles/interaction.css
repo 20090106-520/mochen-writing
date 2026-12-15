@@ -698,6 +698,24 @@
   line-height: 1.5;
 }
 
+/* 额度一行（2026-12-05）：与上面三行同形同高，但它是**只读读数**——不是按钮，
+   所以不继承 row 的 hover 底色与手型，免得用户以为能点。 */
+.model-select-menu-quota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  margin: 0;
+  padding: 7px 9px;
+  color: var(--text-soft);
+  font-size: 0.857143rem;
+}
+
+/* 拿不到数字（无接口 / 未获取 / 只给总额不给剩余）时弱化：它是一句状态，不是一个数。 */
+.model-select-menu-quota.is-muted .model-select-menu-value {
+  color: var(--text-faint);
+}
+
 /* 子菜单的头：左边一枚返回箭头（回到菜单本身），右边是这一屏的名字。 */
 .model-select-menu-head {
   display: flex;

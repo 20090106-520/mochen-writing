@@ -242,6 +242,18 @@ export const MODAL_DIALOGS: readonly ModalDialogSpec[] = [
   },
   { file: "components/ImportTxtDialog.vue", name: "导入 TXT 对话框", mustPassIsOpen: false },
   {
+    // 导入聊天记录（2026-12-15）：父组件 v-if 挂载 ⇒ 挂载即开，不传 isOpen。
+    file: "components/ChatImportDialog.vue",
+    name: "导入聊天记录对话框",
+    mustPassIsOpen: false
+  },
+  {
+    // 参考图 OCR 转设定（2026-12-15）：同样是父组件 v-if 挂载 ⇒ 挂载即开，不传 isOpen。
+    file: "components/OcrImportDialog.vue",
+    name: "参考图 OCR 转设定对话框",
+    mustPassIsOpen: false
+  },
+  {
     // 拆分本章（2026-12-01）：由章节树右键菜单 v-if 挂载 ⇒ 挂载即开，不传 isOpen。
     file: "components/ChapterSplitDialog.vue",
     name: "拆分本章对话框",
@@ -252,6 +264,12 @@ export const MODAL_DIALOGS: readonly ModalDialogSpec[] = [
     // 由父组件 v-if 挂载 ⇒ 挂载即开，不传 isOpen（与 NewBookDialog 同一支）。
     file: "components/DeleteBookConfirm.vue",
     name: "删除作品确认条",
+    mustPassIsOpen: false
+  },
+  {
+    // 作者范文库（2026-12-05）：从正文选段工具条 v-if 挂载 ⇒ 挂载即开，不传 isOpen。
+    file: "components/StyleSamplesDialog.vue",
+    name: "作者范文库对话框",
     mustPassIsOpen: false
   }
 ] as const;

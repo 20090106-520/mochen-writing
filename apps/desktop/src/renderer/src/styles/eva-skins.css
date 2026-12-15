@@ -1,0 +1,82 @@
+/* EVA 四套皮肤的原生构图（2026-12-14）。
+   只重画上游 client.js 里「驾驶舱导轨 + 警示带」的构图概念：
+   没有 DSH DOM、没有 --dsw-* 令牌、没有 intro 线稿与版权美术。
+   所有装饰只落在容器底与边框上，不进正文区，也不新增浮层。 */
+
+/* 每套自己的两条色。变量放在这里而不是 JS：插件换色只改一处样式表，
+   theme-token-guard 也认得出「定义 + 消费」都在 CSS 里。 */
+[data-skin^="eva-asuka"] {
+  --eva-rail: #b62026;
+  --eva-warn: #f06a22;
+}
+[data-skin^="eva-rei"] {
+  --eva-rail: #347fc3;
+  --eva-warn: #7fbce6;
+}
+[data-skin^="eva-shinji"] {
+  --eva-rail: #6c4e9e;
+  --eva-warn: #93da2e;
+}
+[data-skin^="eva-mari"] {
+  --eva-rail: #f0629e;
+  --eva-warn: #6fe39b;
+}
+
+/* 真窗口：窗缘两条警示带 + 标题栏下一条细导轨。
+   用 .desktop-shell 的 background-image 而不是伪元素——伪元素会浮到内容之上，
+   而这里要的只是「壳的底」；正文区仍读纯 --surface-*，字边缘不受影响。 */
+html[data-theme][data-skin^="eva-"] .desktop-shell {
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--eva-rail) 62%, transparent) 0 6px,
+      transparent 6px 13px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--eva-rail) 62%, transparent) 0 6px,
+      transparent 6px 13px
+    ),
+    linear-gradient(90deg, var(--eva-warn), var(--eva-rail), var(--eva-warn));
+  background-position:
+    left 0 top 160px,
+    right 0 top 160px,
+    left 0 top 0;
+  background-size:
+    6px calc(100% - 220px),
+    6px calc(100% - 220px),
+    100% 3px;
+  background-repeat: no-repeat;
+}
+
+/* 侧栏左缘那条装甲导轨：只加边框与内阴影，不换背景，
+   于是 `skinStyleVariables` 算出的玻璃 fill / blur 仍是唯一真身。 */
+html[data-theme][data-skin^="eva-"] .left-sidebar {
+  border-left: 3px solid var(--eva-rail);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--eva-warn) 58%, transparent);
+}
+
+/* 对话栏头那条彩色导轨：压在分隔线上，不占布局。 */
+html[data-theme][data-skin^="eva-"] .conversation-header {
+  border-top: 2px solid color-mix(in srgb, var(--eva-rail) 72%, transparent);
+}
+
+/* 广场卡片预览与整窗模型：同一套构图概念，但按「被预览的那套」上色，
+   不读 <html> 上当前生效的那一套。属性由 SkinGalleryPage.vue 现场绑。 */
+.skin-card-preview[data-skin^="eva-"]::before,
+.skin-window[data-skin^="eva-"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--eva-rail) 78%, transparent) 0 4px,
+    transparent 4px 9px
+  );
+  pointer-events: none;
+}
+
+.skin-card-preview[data-skin^="eva-"] {
+  position: relative;
+}

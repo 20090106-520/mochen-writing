@@ -19,7 +19,7 @@ import {
   type SlopHit
 } from "../utils/ai-slop";
 import { revealEditorLine } from "../utils/editor-reveal";
-import { bookStyleReadoutOf, chapterChipsOf } from "../utils/style-readout";
+import { bookStyleReadoutOf, chapterChipsOf, craftChipsOf } from "../utils/style-readout";
 import { threadKeyFor, useAgentStore } from "../stores/useAgentStore";
 import { useBookStore } from "../stores/useBookStore";
 import { useNotificationStore } from "../stores/useNotificationStore";
@@ -66,6 +66,8 @@ const strongHits = computed(() => hits.value.filter((h) => h.strength === "stron
 const suspectHits = computed(() => hits.value.filter((h) => h.strength === "suspect"));
 /** 本章腔调读数（2026-11-16）：与页脚同一份胶囊；复读台词只取前三条。 */
 const chips = computed(() => chapterChipsOf(book.draft));
+/** 机器味读数（2026-12-11）：模糊词/锚点、叙述密度、对白声音、段落错落。 */
+const craftChips = computed(() => craftChipsOf(book.draft));
 const repeatLines = computed(() => bookStyleReadoutOf([book.draft]).repeats.slice(0, 3));
 const docTitle = computed(
   () => book.docs.find((d) => d.relPath === book.activeDocTab)?.title ?? "这一篇"
@@ -259,6 +261,9 @@ function keydown(event: KeyboardEvent): void {
         <span v-if="repeatLines.length > 0" class="ai-slop-readout-repeat">
           复读台词：{{ repeatLines.map((r) => `「${r.line}」×${r.count}`).join(" · ") }}
         </span>
+        <!-- 机器味读数（2026-12-11）：模糊词/锚点、叙述密度、对白声音、段落错落。
+             与 check_vitality 同一份真身，只摆数；改稿时才知道往哪边使劲。 -->
+        <StyleReadoutChips :chips="craftChips" />
       </div>
 
       <!-- 本章清单（W-04 第一刀）：上面这句是「这一秒的扫描」，这一栏是「上次体检留下的结论」。

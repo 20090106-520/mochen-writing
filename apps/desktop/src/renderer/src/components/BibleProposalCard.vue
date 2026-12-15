@@ -60,6 +60,9 @@ function switchToFullAccess(): void {
 
     <p class="proposal-why">{{ view.proposal.why }}</p>
     <p v-if="view.proposal.content" class="bible-content">{{ view.proposal.content }}</p>
+    <!-- 人物语言指纹（2026-12-05）：批准后每一轮装配都会念给模型听，批之前得让作者看见它写了什么。 -->
+    <p v-if="view.proposal.voice" class="bible-fingerprint">说话：{{ view.proposal.voice }}</p>
+    <p v-if="view.proposal.taboo" class="bible-fingerprint">绝不会说：{{ view.proposal.taboo }}</p>
     <p v-if="view.message" class="proposal-message">{{ view.message }}</p>
 
     <!-- 批不了的两种档位各给一条真出路（走 store 落盘），不是一句安慰话。 -->
@@ -123,5 +126,12 @@ function switchToFullAccess(): void {
   white-space: pre-wrap;
   max-height: 220px;
   overflow: auto;
+}
+
+.bible-fingerprint {
+  margin: 6px 0 0;
+  color: var(--text-soft);
+  font-size: 0.857143rem;
+  line-height: 1.7;
 }
 </style>

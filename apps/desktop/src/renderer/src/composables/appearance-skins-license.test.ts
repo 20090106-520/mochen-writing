@@ -29,6 +29,8 @@ const ANIME_LICENSE_LITERAL = "未获再分发授权";
    不从被测代码 import——它哪天把许可改成第三个值，守卫要红，而不是跟着改继续全绿。 */
 const NATIVE_ORIGIN_LITERAL = "墨宸原生主题";
 const NATIVE_LICENSE_LITERAL = "本仓自有";
+/* EVA 八条（2026-12-14）：上游源码 MIT，改编时没搬 NOTICE 里非 MIT 的美术。 */
+const EVA_LICENSE_LITERAL = "MIT";
 /** 改编皮出处的固定前缀。**声明在这里，不从 appearanceSkins import**——
  *  出处那句将来可能再拆（2026-10-08 已经从一种自有皮拆到两种），
  *  而守卫要的判据是**形状**（带不带这个前缀），不是某一句具体的话。
@@ -46,7 +48,9 @@ const ALLOWED_UPSTREAM_REPOS = [
   "RevolutionLA/dsh-dream-skin",
   "ymh0000123/dsh-theme-endfield",
   "Ayase34/gal-view",
-  "elysia395/dsh-wallpaper-engine"
+  "elysia395/dsh-wallpaper-engine",
+  /* 2026-12-14 安装并核对过：MIT；NOTICE 排除的是 EVA 美术，本仓只搬色值。 */
+  "Iris-change/dsh-eva-skins"
 ];
 
 describe("皮肤表 · 出处与许可", () => {
@@ -70,9 +74,11 @@ describe("皮肤表 · 出处与许可", () => {
     for (const skin of appearanceSkins) {
       if (skin.origin.startsWith(ADAPTED_PREFIX)) {
         adaptedCount += 1;
-        expect(skin.license, `${skin.id} 是改编皮（出处「${skin.origin}」），许可却不是 MIT`).toBe(
-          "MIT"
-        );
+        const expected = skin.id.startsWith("eva-") ? EVA_LICENSE_LITERAL : "MIT";
+        expect(
+          skin.license,
+          `${skin.id} 是改编皮（出处「${skin.origin}」），许可却是 ${skin.license}`
+        ).toBe(expected);
       } else if (skin.origin === NATIVE_ORIGIN_LITERAL) {
         /* 原生系列（澄光 + 纸白）：本仓自有、没有整窗画，许可自然是「本仓自有」——
            它们不是 Pixiv 画面皮，不该背「未获再分发授权」那句。 */
@@ -101,7 +107,7 @@ describe("皮肤表 · 出处与许可", () => {
        **条目下架，数值与出处留在 `appearanceSkinVisual.ts`**，
        所以下面那个「改编那五条的出处形状」describe 改成钉「形状判据仍然成立」，
        而许可白名单 `ALLOWED_UPSTREAM_REPOS` 一条都不许删短。 */
-    expect(adaptedCount, "改编皮在 5-㊷ 已全部从广场下架，表里再出现就要重新核许可").toBe(0);
+    expect(adaptedCount, "EVA 四套 × 昼夜 8 条是用户点名要的改编皮；它们的上游许可已核验").toBe(8);
   });
 });
 
@@ -166,7 +172,7 @@ describe("改编皮出处的形状判据 · 表里没有也要能被验", () => 
        `glass: "standard"` 的，运行时照样要按上游值渲染），出处对账在
        `appearance-skin-visual.test.ts`。清单一删短，将来重新搬一条就要重新查许可，
        而「重新查」在实际执行里等于「没人查」。 */
-    expect(ALLOWED_UPSTREAM_REPOS).toHaveLength(5);
+    expect(ALLOWED_UPSTREAM_REPOS).toHaveLength(6);
     for (const repo of [
       "d-dev0101/open-sea-skin",
       "RevolutionLA/dsh-dream-skin",

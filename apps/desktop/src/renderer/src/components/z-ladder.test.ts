@@ -127,7 +127,10 @@ describe("层级表：21 档数值照抄历史（整屏面板归一后少两档�
       "--z-dialog": 100,
       "--z-menu": 1000,
       "--z-drawer": 1500,
-      "--z-toast": 9999
+      "--z-toast": 9999,
+      /* 2026-12-14：墨宸自己的开机启动层。它要在启动那几秒盖住一切（含通知），
+         播完自己卸载；不是「第十枚整屏面板」，所以单开一档而不是借 --z-drawer。 */
+      "--z-boot": 10000
     });
   });
 
@@ -141,12 +144,13 @@ describe("层级表：21 档数值照抄历史（整屏面板归一后少两档�
     }
   });
 
-  it("跨栏的全局档：浮层 < 对话框 < 菜单 < 整屏面板 < Toast", () => {
+  it("跨栏的全局档：浮层 < 对话框 < 菜单 < 整屏面板 < Toast < 开机启动层", () => {
     const t = zTable();
     expect(t["--z-popover"]).toBeLessThan(t["--z-dialog"] as number);
     expect(t["--z-dialog"]).toBeLessThan(t["--z-menu"] as number);
     expect(t["--z-menu"]).toBeLessThan(t["--z-drawer"] as number);
     expect(t["--z-drawer"]).toBeLessThan(t["--z-toast"] as number);
+    expect(t["--z-toast"]).toBeLessThan(t["--z-boot"] as number);
     expect(t["--z-guide"]).toBeLessThan(t["--z-dialog"] as number);
   });
 });
@@ -187,7 +191,7 @@ describe("消费点：CSS 与 Vue scoped 一律读 token，不许再写魔数", 
     }
   });
 
-  it("九枚整屏面板归一到同一档，不许再给某一枚单独抬层", () => {
+  it("十枚整屏面板归一到同一档，不许再给某一枚单独抬层", () => {
     const expected = [
       "ChapterInventoryPanel.vue",
       // 命令面板（2026-12-01）与整屏面板同一档：它盖住三栏，且要压住对话框。
@@ -196,6 +200,16 @@ describe("消费点：CSS 与 Vue scoped 一律读 token，不许再写魔数", 
       "export-dialog.css",
       // 回收站（2026-12-01）与其它整屏面板同一档遮罩。
       "trash-panel.css",
+      // 场景卡抽屉（2026-12-11）：样式从组件搬到独立表，2026-12-11 一并登记进互斥表。
+      "scene-card-panel.css",
+      // 灵感卡面板（2026-12-15）：样式外挂成独立表，与其余整屏面板同档 --z-drawer。
+      "inspiration-card-panel.css",
+      // 开写前取齐 / 九阶段流程 / 审校考据（2026-12-15）：三张新面板同档 --z-drawer。
+      "prewrite-panel.css",
+      "workflow-panel.css",
+      "critique-panel.css",
+      // 设定记忆复核（2026-12-15）：同一档遮罩，同进互斥表。
+      "setting-memory-panel.css",
       "NotesPanel.vue",
       "OutlinePanel.vue",
       "PromptTemplatePanel.vue",

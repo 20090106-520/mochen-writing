@@ -196,6 +196,8 @@ const emit = defineEmits<{
   "open-palette": [];
   "run-command": [command: SlashCommand];
   "open-mention": [];
+  // 提示词增强（2026-12-15）：父级读本章承接口/伏笔/人物/用语规范后原地改写草稿。
+  "enhance-prompt": [];
   // 自动技能常驻首行，点击就地展开自己的卡片；声明只为 CHIP_EMIT 穷尽表有真身。
   "open-auto-skills": [];
 }>();
@@ -603,6 +605,18 @@ function stop(): void {
               @click="emit('open-mention')"
             >
               <AppIcon name="plus" :size="16" />
+            </button>
+            <!-- 提示词一键增强（2026-12-15）：把承接口/伏笔/人物/用语规范补进当前提问；
+                 空草稿或生成中不可用（不做无米之炊）。 -->
+            <button
+              class="round-tool-button"
+              type="button"
+              aria-label="增强提示词"
+              title="把本章承接口、伏笔、人物与用语规范补进当前提问"
+              :disabled="running || draft.trim() === ''"
+              @click="emit('enhance-prompt')"
+            >
+              <AppIcon name="wand" :size="16" />
             </button>
             <button
               v-for="chip in chipsLeft"

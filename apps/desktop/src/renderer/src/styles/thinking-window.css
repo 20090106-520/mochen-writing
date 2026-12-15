@@ -15,13 +15,20 @@
  */
 .thinking-window {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
   padding: 10px 2px 10px 34px;
   color: var(--text-secondary);
   font-size: 0.928571rem;
   /* 与流式光标同一族的入场：短、只动 4px，不与第一段正文抢注意力。 */
   animation: thinking-window-in 180ms var(--ease-out-soft);
+}
+
+/* 第一行：呼吸点 + 「正在想…」 + 秒数。 */
+.thinking-window-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .thinking-window-dots {
@@ -58,6 +65,20 @@
   color: var(--text-tertiary);
   font-size: 0.857143rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* 第二行：轮播旁白（2026-12-15）。
+   左边距 26px = 三枚点（3×4px + 2×3px 缝 = 18px）+ 第一行的 8px 间距，让旁白的字头
+   与「正在想」的字头对齐，而不是缩进到点下面。min-height 先占住一行：第一句到点
+   出现时不会把下面的输入卡顶一下，换句时长短不一也不会让行高忽大忽小。 */
+.thinking-window-rotator {
+  margin: 0;
+  padding-left: 26px;
+  min-height: 1.35em;
+  color: var(--text-tertiary);
+  font-size: 0.857143rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 @keyframes thinking-window-breathe {

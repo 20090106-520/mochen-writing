@@ -1,0 +1,136 @@
+/* 壁纸层（2026-12-14）。
+   ─────────────────────────────────────────────────────────────────────────
+   一句话：用户自己那张图垫在整窗最底下，三栏壳放行一档让图透出来，
+   **正文阅读区一律不放行**——理由与插画皮肤那条硬约束同一句：
+   背景一动，字的边缘就在抖，而这是长时间写作时实打实的疲劳源。
+
+   两层的分工：
+   · `.wallpaper-layer`  —— 定位与裁剪。`z-index: var(--z-under)` 让它待在内容之下；
+     `overflow: hidden` 把模糊溢出的那一圈裁掉（不然它会糊到窗口外的桌面上）。
+   · `.wallpaper-image`  —— 真正的图。`inset` 负出去 blur 的两倍：
+     模糊的数学是把每个像素和邻居平均，边缘那一圈因此会**变半透明**；
+     不多铺一圈，四周就透出一条底色的缝（真机上是一条灰边，很难看但不明显到能被当成 bug 报）。
+
+   模糊与压暗都挂在 `.wallpaper-image` 的 `filter` 上，不挂在父层：
+   父层带 `filter` 会把它自己的定位包含块改成"自己的内容盒"，负 inset 那一圈就失效了。
+
+   数值全来自 `utils/wallpaper.ts` 写进 <html> 的三枚变量；
+   这里给的是兜底（`--wp-blur: 0px` / `--wp-dim: 0`），也是 theme-token-guard 认的那个"定义"。 */
+
+/* 三枚变量必须落在 `:root` 而不是 `.wallpaper-layer` 上（2026-12-15 真机抓到的坑）。
+   写在 `.wallpaper-layer` 上时，它们是**这个元素自己**的声明——继承链上比 <html>
+   的行内值更近，于是 `utils/wallpaper.ts` 用 setProperty 写进来的 blur / dim / 图
+   全被这三行兜底值盖掉，现象是"图在 DOM 里、屏幕上一个像素都没有"。
+   放 `:root`：行内 style 优先级高于样式表，运行时值赢；没写过时兜底值仍然在，
+   theme-token-guard 也仍然认得这个"定义"。 */
+:root {
+  --wp-blur: 0px;
+  --wp-dim: 0;
+  --wp-image: none;
+}
+
+.wallpaper-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-under);
+  overflow: hidden;
+  /* 底图不是控件：点击一律穿透到界面。 */
+  pointer-events: none;
+  /* 首帧出现与换图都淡进来。满屏的图硬切很跳，而这一层本来就该"在那儿"而不是"冒出来"。 */
+  animation: wallpaper-fade-in 420ms ease-out both;
+}
+
+.wallpaper-image {
+  position: absolute;
+  /* blur 的两倍负边：见上面那段"边缘变半透明"。 */
+  inset: calc(var(--wp-blur) * -2);
+  background-image: var(--wp-image, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  filter: blur(var(--wp-blur)) brightness(calc(1 - var(--wp-dim)));
+}
+
+/* 动态壁纸（2026-12-15）：极慢的呼吸 + 微推，让贴着的图不是一张死照片。
+   幅度压得很小（缩放 1.05→1.11、位移不到 1%）：三栏壳的字压在图上时不会晃到读不下去，
+   而整窗看得出"图在慢慢动"。动画挂在 `.wallpaper-image` 上（不是父层），
+   与 blur/dim 同一个元素，不新开层。
+   「减少动效」两条通路都挡住：下面的 OS 级媒体查询，以及 motion.css 的
+   `html[data-reduced-motion="true"]` 总闸（它把动画时长压到 0.01ms）。 */
+html[data-wallpaper="on"] .wallpaper-image {
+  animation: wallpaper-drift 44s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes wallpaper-drift {
+  from {
+    transform: scale(1.05) translate3d(-0.6%, -0.4%, 0);
+  }
+  to {
+    transform: scale(1.11) translate3d(0.6%, 0.4%, 0);
+  }
+}
+
+@keyframes wallpaper-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 「减少动效」下不淡入、也不漂移：这一层在开机画面之后才贴上，淡一次可能是剥掉用户耐心的一秒。 */
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper-layer {
+    animation: none;
+  }
+  html[data-wallpaper="on"] .wallpaper-image {
+    animation: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   `isolation` 是负 z-index 的前提，不是装饰。
+   没有它，`.wallpaper-layer` 会落到根层叠上下文里，被 `.desktop-shell` 那层纯色
+   `background: var(--surface-main)` 盖在下面——现象是"选了壁纸但什么都没变"。 */
+html[data-wallpaper="on"] .desktop-shell {
+  isolation: isolate;
+}
+
+/* 三栏壳放行一档（76%）。档位与插画皮肤那套**同值**：两套做法要解决的是同一件事
+   （图在底下、字在上面、还得读得清），没有理由各定一个数。
+   名单里刻意没有 `.document-editor` / `.message-markdown`——它们是正文本身，
+   `appearance-skins.test.ts` 那条反向断言钉的是插画，这里由 wallpaper-wiring 一并钉。
+
+   【两条 2026-12-15 真机改出来的硬要求】
+   ① 选择器必须写到 `html[data-wallpaper="on"][data-theme] .x` 这个长度（三个 class 级），
+      不能图省事用 `:where(...)` 把后半截的特异性清零。基线那几条是
+      `html[data-theme] .left-sidebar`（0,2,1）与 `html[data-skin-art]:not(...) .settings-page`
+      （0,3,1）；`html[data-wallpaper="on"] :where(...)` 只有 (0,1,1)，**一条也盖不住**——
+      现象是左栏照旧实心（截图里一整条粉板，壁纸在那 285px 里一个像素都看不见）。
+      写成 (0,3,1) 并与插画皮肤那组同分，靠「wallpaper.css 排在后面」裁决；这是
+      wallpaper-wiring.test.ts「样式表顺序」那条守卫存在的理由。
+   ② 左栏 `.left-sidebar` 必须在这份名单里。插画皮肤下它是全画透出来的那一条，
+      而壁纸这一套里它带着自己的实底（`workspace-surface-polish.css`：sidebar-surface
+      94% + surface-main），不加进来就是「右边有点颜色、左边一块死板」。 */
+html[data-wallpaper="on"][data-theme] .conversation-pane,
+html[data-wallpaper="on"][data-theme] .conversation-header,
+html[data-wallpaper="on"][data-theme] .conversation-scroll,
+html[data-wallpaper="on"][data-theme] .editor-pane,
+html[data-wallpaper="on"][data-theme] .extensions-page,
+html[data-wallpaper="on"][data-theme] .left-sidebar {
+  background-color: color-mix(in srgb, var(--surface-main) 76%, transparent);
+}
+
+/* 设置页自己一档（84%）：它是表单，标签与长句说明直接排在页面上，没有卡片接住文字。
+   与插画皮肤下设置页取 92% 是同一个道理，只是壁纸比插画更"个人"，图露得多一点更符合预期。 */
+html[data-wallpaper="on"][data-theme] .settings-page {
+  background-color: color-mix(in srgb, var(--surface-main) 84%, transparent);
+}
+
+/* 皮肤广场 84%：卡面上压着卡说明与 10.5px 的卡脚出处那一族小字，
+   而壁纸最暗的那块通常正好落在卡位底下——与插画皮肤下那一档同一个数、同一个理由。 */
+html[data-wallpaper="on"][data-theme] .skin-gallery {
+  background-color: color-mix(in srgb, var(--surface-main) 84%, transparent);
+}

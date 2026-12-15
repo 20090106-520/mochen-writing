@@ -1035,3 +1035,145 @@
 .provider-advanced-body .provider-field:last-child {
   margin-bottom: 2px;
 }
+
+/* ── 作者范文库对话框（2026-12-05）──────────────────────────────────────
+   对话框族样式不进 .vue（dialog-chrome 守卫）；前缀统一挂在 .style-samples-dialog 下。 */
+.style-samples-dialog {
+  --dialog-width: 720px;
+}
+
+.style-samples-dialog .sample-list {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.style-samples-dialog .sample-row {
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  background: var(--surface-main);
+}
+
+.style-samples-dialog .sample-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.style-samples-dialog .sample-kind {
+  padding: 1px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  font-weight: 560;
+}
+
+.style-samples-dialog .sample-source,
+.style-samples-dialog .sample-size {
+  opacity: 0.78;
+}
+
+.style-samples-dialog .sample-text {
+  margin: 8px 0 10px;
+  line-height: 1.72;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-primary);
+}
+
+.style-samples-dialog .sample-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.style-samples-dialog .sample-count {
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.style-samples-dialog .sample-delete {
+  min-height: 30px;
+  padding: 0 12px;
+}
+
+.style-samples-dialog .sample-delete.is-pending {
+  border-color: #e0556e;
+  color: #e0556e;
+}
+
+.style-samples-dialog .sample-empty {
+  margin-top: 14px;
+  padding: 22px 18px;
+  border: 1px dashed var(--line-soft);
+  border-radius: var(--radius-panel);
+  text-align: center;
+  color: var(--text-tertiary);
+}
+
+.style-samples-dialog .sample-error,
+.style-samples-dialog .sample-note {
+  margin: 10px 0 0;
+  font-size: 0.857143rem;
+}
+
+.style-samples-dialog .sample-error {
+  color: #e0556e;
+}
+
+.style-samples-dialog .sample-import {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  background: var(--surface-main);
+}
+
+.style-samples-dialog .sample-import-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.style-samples-dialog .sample-import-input {
+  width: 100%;
+  min-height: 74px;
+  padding: 8px 10px;
+  border: 1px solid var(--theme-line);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-family: var(--editor-font);
+  font-size: 0.857143rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.style-samples-dialog .sample-import-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.style-samples-dialog .sample-import-count {
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.style-samples-dialog .sample-import-button {
+  min-height: 30px;
+  padding: 0 12px;
+}
+
+.style-samples-dialog .sample-import-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

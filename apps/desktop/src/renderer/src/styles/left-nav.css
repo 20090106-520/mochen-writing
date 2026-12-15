@@ -222,6 +222,10 @@ html[data-platform="darwin"] .sidebar-brand-row {
   font-size: 0.857143rem;
   text-align: left;
   cursor: pointer;
+  /* 滚到底时最后一枚要完整露出、点得着（2026-12-13）：「扩展」组的子项贴在滚动区下沿时
+     会被 `.sidebar-scroll` 的底边切掉小半行。这条管的是「滚进来的那一行距滚动口留多少」，
+     与 `.sidebar-scroll` 的 padding-bottom（管「内容末尾留多少空地」）分工，不是同一件事。 */
+  scroll-margin-block: 10px;
 }
 
 /* 扩展组（2026-11-27）：三个二级入口原来各占一条一级行，左栏一级入口到九条，
@@ -430,7 +434,13 @@ html[data-platform="darwin"] .sidebar-brand-row {
   overflow-y: auto;
   /* Keep title widths stable when expanded trees start or stop scrolling. */
   scrollbar-gutter: stable;
-  padding-bottom: 12px;
+  /* 底部滚动余量（2026-12-13）：原先 12px，最后一枚子项（「扩展」组的皮肤广场）滚到底时
+     仍贴着滚动口下沿，真机上看着「有半截在框外」，点下去常常落空。24px ≈ 一行行高，
+     滚到尽头时最后一枚上下都有空地，读得清也点得准。
+     **只加 padding-bottom，不加 scroll-padding-bottom**：后者只在 scrollIntoView / 焦点滚动时
+     收窄滚动口，不改变「内容末尾还剩多少空地」——而这里的症状正是内容没有余量。
+     两条一起写等于把同一份间距算两遍，还会让将来调值的人不知道该改哪一条。 */
+  padding-bottom: 24px;
   overscroll-behavior: contain;
 }
 

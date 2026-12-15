@@ -56,6 +56,21 @@ export function fallbackOutlineCandidates(docs: readonly DocRef[], chapterTitle:
 }
 
 /**
+ * 写后跨章复读的对照范围（2026-12-05）：当前章之前的至多 lookback 章。
+ * 只往前看，不拿后面尚未写的章来比；第一章没有对照，返回空数组。
+ */
+export function previousChapterDocs(
+  docs: readonly DocRef[],
+  activeRelPath: string,
+  lookback = 4
+): DocRef[] {
+  const chapters = docs.filter((doc) => doc.kind === "chapter");
+  const index = chapters.findIndex((doc) => doc.relPath === activeRelPath);
+  if (index <= 0) return [];
+  return chapters.slice(Math.max(0, index - lookback), index);
+}
+
+/**
  * 把候选文稿读回来并解析成章表。
  *
  * 四种「没有数据」的情形都在这里收成空表，不抛：
@@ -280,3 +295,62 @@ export const NO_FORESHADOWS_TEXT = "伏笔台账里还没有登记过条目。";
 export const NO_PENDING_FORESHADOWS_TEXT = "没有待回收的伏笔。";
 export const FORESHADOW_LOADING_TEXT = "正在读伏笔台账…";
 export const OUTLINE_LOADING_TEXT = "正在找本章章纲…";
+
+/**
+ * 上一章收尾（2026-12-14）。
+ *
+ * 【补这一格的理由】「本章参考」原来五块都是**本章 / 台账**的视角：章纲、出场人物、
+ * 人物嗓音、待回收伏笔、跨章复读。可落笔第一句话要接的恰恰是**上一章最后一句**，
+ * 它原先只能在正文里来回翻——`siweina/dsh-novel-writer` 的「上一章承接口」正是这件事。
+ * 墨宸的零件全都现成（`previousChapterDocs` + `readDoc`），缺的只是这条摘录。
+ *
+ * 【为什么只取结尾三句、一百二十字】参考带是随手可查的一截，不是第二份正文：
+ * 三句足以看出语气、悬念与最后一个动作；再多会把正文顶下去，写作时反而碍事。
+ * 宁可截短，也不把半章正文搬进右栏——那还会造成「读到的是盘上旧稿」的错觉。
+ */
+export const TAIL_SENTENCE_LIMIT = 3;
+export const TAIL_CHAR_LIMIT = 120;
+
+/** 收尾摘录的五种落点：没开章 / 第一章 / 正在读 / 读出来了 / 读不出来或为空。 */
+export type ChapterTailStatus = "idle" | "loading" | "none" | "ok" | "empty" | "unreadable";
+
+/**
+ * 从一章正文里摘出结尾几句。
+ *
+ * 三个处理都是为了让摘录像「接着上一句说」，而不是像一份被截断的文件：
+ * - 压成一行：Markdown 空行、`---` 分隔线、行首缩进都不属于收尾；
+ * - 句末标点连同紧跟的收引号/收括号算同一句（「他说：『走吧。』」不能再切一刀）；
+ * - 超长时**从前面截**并加省略号——收尾的价值在最后那一口气，砍尾巴等于砍没。
+ */
+export function chapterTail(
+  text: string,
+  sentenceLimit = TAIL_SENTENCE_LIMIT,
+  charLimit = TAIL_CHAR_LIMIT
+): string {
+  // 文稿文件以 `---` / `title: …` / `---` 的档案头开头（编辑器里也看得到这几行）。
+  // 它是元数据，不是句子：不剥掉的话，一个**还没写正文**的上一章会把
+  // 「title: 第二章 来客」当成收尾摆到人眼前——比显示「上一章是空的」更糟。
+  const body = text.replace(/^\uFEFF?\s*---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, "");
+  const flat = body
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !/^([-*_]\s*){3,}$/.test(line))
+    .join("");
+  if (flat === "") return "";
+
+  const sentences: string[] = flat.match(/[^。！？!?…]*[。！？!?…]+[”’」』）)]*/g) ?? [];
+  const rest = flat.slice(sentences.join("").length);
+  if (rest.trim() !== "") sentences.push(rest);
+
+  const count = Math.max(1, Math.floor(sentenceLimit));
+  const tail = sentences.slice(-count).join("").trim();
+  if (tail === "") return "";
+  const limit = Math.max(1, Math.floor(charLimit));
+  return tail.length <= limit ? tail : `…${tail.slice(-limit)}`;
+}
+
+export const NO_PREVIOUS_CHAPTER_TEXT = "这是第一章，前面没有可接的上文。";
+export const TAIL_LOADING_TEXT = "正在读上一章收尾…";
+export const TAIL_EMPTY_TEXT = "上一章正文是空的，接不上话头。";
+export const TAIL_UNREADABLE_TEXT = "上一章正文没读出来；去正文里自己看一眼收尾。";

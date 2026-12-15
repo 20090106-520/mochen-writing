@@ -4,7 +4,13 @@
  * 以及绕开书级停用的硬闸。下面逐条把边界钉死。
  */
 import { describe, expect, it } from "vitest";
-import { AUTO_SKILL_LIMIT, autoSkillPlanOf, preloadSkillIdOf, sameSkillIds } from "./skill-auto";
+import {
+  AUTO_SKILL_LIMIT,
+  autoSkillPlanOf,
+  hasWritingIntent,
+  preloadSkillIdOf,
+  sameSkillIds
+} from "./skill-auto";
 import type { SkillCandidate, SkillPick } from "./skill-pick";
 import type { AutoSkillPlanArgs } from "./skill-auto";
 
@@ -29,6 +35,17 @@ const args = (over: Partial<AutoSkillPlanArgs> = {}): AutoSkillPlanArgs => ({
 });
 
 describe("autoSkillPlanOf · 只增删自己加的", () => {
+  it("短问候不触发自动写作技能", () => {
+    expect(hasWritingIntent("你好")).toBe(false);
+    const plan = autoSkillPlanOf(args({ scene: { ...scene, instruction: "你好" } }));
+    expect(plan.picks).toEqual([]);
+    expect(plan.desired).toEqual([]);
+  });
+
+  it("明确写作请求才触发自动写作技能", () => {
+    expect(hasWritingIntent("帮我看看这段伏笔")).toBe(true);
+  });
+
   it("命中的技能进 add 与 desired，理由直接来自 rankSkills", () => {
     const plan = autoSkillPlanOf(args());
     expect(plan.picks.map((p) => p.id)).toEqual(["a", "b"]);

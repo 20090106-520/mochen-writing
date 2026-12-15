@@ -3,6 +3,7 @@ import { createPinia } from "pinia";
 import App from "./App.vue";
 import { useNotificationStore } from "./stores/useNotificationStore";
 import { useBookStore } from "./stores/useBookStore";
+import { useOnboardingStore } from "./stores/useOnboardingStore";
 import { restoreLastSession } from "./utils/session-restore";
 import "./styles.css";
 
@@ -66,7 +67,16 @@ void restoreLastSession(
       },
       docs: () => book.docs,
       chapterOrder: () => book.meta?.chapterOrder ?? [],
-      openDoc: (relPath: string) => book.openDocTab(relPath)
+      openDoc: (relPath: string) => book.openDocTab(relPath),
+      /**
+       * 接回一本书 ⇒ 这位作者显然不是第一次用，收掉首启欢迎语（2026-12-13）。
+       * 只 dismiss 不 complete：这是「这一次别挡道」，不是替用户宣布引导已学完；
+       * 左栏「?」走 reopen，与 completed 的取值无关，两种状态都能再打开。
+       */
+      onRestored: () => {
+        const onboarding = useOnboardingStore(pinia);
+        if (onboarding.showGuide) onboarding.dismiss();
+      }
     };
   })()
 );

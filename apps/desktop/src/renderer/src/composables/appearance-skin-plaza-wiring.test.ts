@@ -113,7 +113,10 @@ describe("皮肤广场页 · 接线（.vue 零类型检查，只能读源码）"
       /v-if="!rightCollapsed && centerView === 'chat'"\s*\n\s*class="pane-resizer pane-resizer-right"/
     );
     // 皮肤广场换的是中栏那一格，CenterColumn 仍只在中栏是 chat 时在。
-    expect(app).toContain(`<CenterColumn\n        v-if="centerView === 'chat'"`);
+    // 2026-12-14：改成空白不敏感的写法。CenterColumn 的 `:right-collapsed` /
+    // `@toggle-right` 两条 props 已搬去窗口右缘那枚 PaneEdgeToggle（2026-12-06），
+    // 标签于是从多行塌成一行、prettier 不再折行；钉住换行等于钉住格式而不是行为。
+    expect(app).toMatch(/<CenterColumn\s+v-if="centerView === 'chat'"/);
   });
 
   /**
@@ -410,7 +413,7 @@ describe("皮肤广场页 · 接线（.vue 零类型检查，只能读源码）"
   it("候选皮肤的五层 token 只落在预览块上，卡片本体不跟着换底", () => {
     const markup = templateSource(PAGE);
     expect(markup).toMatch(
-      /class="skin-card-preview" :style="\{ \.\.\.previewStyle\(skin\), \.\.\.previewTone\(skin\) \}/
+      /class="skin-card-preview"[^>]* :style="\{ \.\.\.previewStyle\(skin\), \.\.\.previewTone\(skin\) \}/
     );
     /* 反向断言才是这条的重点：token 一旦回到 `<li>`，上面那两条照样绿
        （预览块还带着它自己那份），但卡面的底又变成候选那套的了。 */
@@ -522,8 +525,9 @@ describe("视觉四层的消费 · 硬约束：背景与图案不落正文区", 
        和一条约 286px 的边能露出来。
        这与 5-㊵ 修掉的「画了等于没画」是同一族坑：DOM 上背景层六层俱全、控制台零报错，
        只有肉眼知道少了东西；而这次盖住画的正是**预览皮肤的那一页**自己。
-       `.extensions-page`、`.settings-page` 与它同构（都是 `grid-column: 2 / -1; grid-row: 1`
-       的整页，见 skin-gallery.css:7 / extensions.css:39 / settings-page.css:28 各自的
+       `.extensions-page`、`.settings-page` 与它同构（都是 `grid-row: 1` 的整页；
+       设置页 2026-12-05 起独立整页、写 `grid-column: 1 / -1`，另两张仍 `2 / -1`，
+       见 skin-gallery.css:7 / extensions.css:39 / settings-page.css:28 各自的
        `background: var(--surface-main)`），所以三张一起进名单，不留「这页放行那页不放行」的
        第二套规矩。
        可读性不比正文那一档差：页面放行 76% 之后，卡面还压着 `--surface-raised` 40%，

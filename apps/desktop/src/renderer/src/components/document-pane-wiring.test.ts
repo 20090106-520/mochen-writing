@@ -568,3 +568,53 @@ describe("页脚本章目标：没设目标时不挂单位", () => {
     expect(tpl).not.toMatch(/\n\s*字<span v-if="quota.label"/);
   });
 });
+
+/**
+ * AI 审稿入口（2026-12-11 评审→修订闭环第一版）。
+ * 入口在审稿下拉里，点一次只发一轮：审稿档案 + 单稿 + 当前章。
+ * 指令正文只住 utils/review-request.ts，组件里出现同一句就是第二份抄写。
+ */
+describe("DocumentPane · AI 审稿入口（2026-12-11）", () => {
+  it("下拉里有 AI 审稿这一项，且提示语说清它查什么", () => {
+    const tools = typeScriptSource("utils/review-tools.ts");
+    expect(tools).toContain('id: "ai-review"');
+    expect(tools).toContain('label: "AI 审稿"');
+    expect(tools).toContain("逻辑、人物、节奏、连续性");
+  });
+
+  it("点它只发一轮审稿档案；采样档固定 1，书级档案不被写回", () => {
+    expect(paneScript).toContain(
+      'id === "ai-review" || id === "ai-recheck" || id === "auto-revise"'
+    );
+    expect(paneScript).toContain("startAiReview(id)");
+    // 发轮逻辑在 composable（DocumentPane 已贴行数上限），形状仍钉在源码里。
+    const start = typeScriptSource("composables/useAiReview.ts");
+    expect(start).toContain('profileId: "reviewer"');
+    expect(start).toContain("sampleCount: 1");
+    // 全部采纳并写盘后才自动复审；有一条被拒就不追问（作者的分歧优先）。
+    expect(start).toContain("watch(statusesOf, settle)");
+    expect(start).toContain('status !== "written"');
+    expect(start).toContain("已自动交给审稿 AI 复核");
+    // 自动修订：同一份审稿档案连跑，自动采纳走 decide 同一道闸，结论行才停。
+    expect(start).toContain("const AUTO_REVISE_TURNS = 3");
+    expect(start).toContain('agent.decide(id, "accept-once", "")');
+    expect(start).toContain("reviewVerdictOf(lastMessageText(agent, key))");
+    expect(start).toContain("两轮后仍需处理");
+    // 指令的唯一真身在 utils：组件里再写一遍就是两套口径。
+    expect(paneScript).not.toContain("请以本书审稿编辑");
+    expect(start).not.toContain("请以本书审稿编辑");
+    const request = typeScriptSource("utils/review-request.ts");
+    expect(request).toContain("propose_patch");
+    expect(request).toContain("最多挑 5 处");
+    expect(request).toContain("逻辑与因果");
+    expect(request).toContain("人物口吻");
+    expect(request).toContain("节奏与重复");
+    expect(request).toContain("连续性");
+    // 复审只查上一轮的问题，不重新挑毛病：这是两轮的分工，不是同一句提示词。
+    expect(request).toContain("请复查上一轮审稿提出的修改");
+    expect(request).toContain("解决了就写「已解决」");
+    expect(request).toContain("最多 3 条");
+    expect(request).toContain("结论：通过");
+    expect(request).toContain("结论：仍需处理");
+  });
+});

@@ -33,5 +33,6 @@
 }
 
 .titlebar-inset-right {
-  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  /* Electron 里 env(titlebar-area-*) 不生效；宽度由 App.vue 运行时写到 --window-controls-width。 */
+  padding-right: var(--window-controls-width, 0px);
 }

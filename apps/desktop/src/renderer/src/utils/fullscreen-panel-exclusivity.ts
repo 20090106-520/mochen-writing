@@ -11,6 +11,11 @@
  * 任一枚打开时，把其它开着的收掉，只留刚开的那一枚。层级数值随之归一到一档。
  * 判定留在这里做纯函数（能单测），App.vue 只负责把结果应用到各枚状态上——
  * 与各处「判定真身归纯函数、装配层只接线」的规矩同一形状。
+ * 【2026-12-11 补第十枚】场景卡抽屉（`SceneCardPanel`）一直用 `--z-drawer` 的遮罩，
+ * 却不在本登记表里：它与笔记/搜索同时开时就回到「两枚同档、后写的赢」的老 bug。
+ * 用法与其余九枚相同（都带遮罩、都困焦点），所以并进来一起互斥。
+ * 【2026-12-15 补第十一枚】灵感卡面板（`InspirationCardPanel`）同款遮罩、同档 `--z-drawer`，
+ * 立案当天就登记进来：入口在左栏「更多」组，和场景卡并排，两枚同时开着时的 bug 不该有第二次。
  */
 export const FULLSCREEN_PANEL_KEYS = [
   "search",
@@ -22,7 +27,13 @@ export const FULLSCREEN_PANEL_KEYS = [
   "wordCount",
   "chapterStatus",
   "export",
-  "trash"
+  "trash",
+  "sceneCards",
+  "inspirationCards",
+  "prewrite",
+  "workflow",
+  "critique",
+  "settingMemory"
 ] as const;
 
 export type FullscreenPanelKey = (typeof FULLSCREEN_PANEL_KEYS)[number];

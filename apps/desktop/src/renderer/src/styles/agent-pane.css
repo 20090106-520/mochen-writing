@@ -898,9 +898,13 @@ html[data-platform="darwin"] .conversation-pane {
 .message-action {
   /* 文字盒仍是 4/6（12px 字 × 1.4 ≈ 17 + 8），但外框抬到 28px：
      消息操作条常贴着正文，24px 高时鼠标要瞄两次；只加 min-height、不改左右 padding，
-     所以按钮文字与正文的左缘仍对齐。 */
+     所以按钮文字与正文的左缘仍对齐。
+     2026-12-06：复制改成图标钮（用户裁定参考主流聊天软件）⇒ 补 min-width 与居中，
+     图标钮是 28×28 的方形命中区；文字钮（失败条的「再问一次」）不受影响。 */
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 28px;
   min-height: 28px;
   padding: 4px 6px;
   border: none;

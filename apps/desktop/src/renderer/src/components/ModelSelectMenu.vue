@@ -4,10 +4,12 @@ export type ModelMenuSection = "menu" | "models" | "levels";
 
 <script setup lang="ts">
 import { computed, watch } from "vue";
-import type { ThinkingLevel } from "@mochen/contracts";
+import type { QuotaResult, ThinkingLevel } from "@mochen/contracts";
 import { THINKING_LEVEL_COMPACT_LABELS } from "@mochen/contracts";
 import AppIcon from "./AppIcon.vue";
+import EffortSlider from "./EffortSlider.vue";
 import { useListHighlight } from "../composables/useListHighlight";
+import { quotaViewOf } from "../utils/quota-text";
 
 const props = defineProps<{
   model: string;
@@ -16,6 +18,8 @@ const props = defineProps<{
   section: ModelMenuSection;
   capabilityWriting: boolean;
   error: string;
+  quota: QuotaResult | null;
+  quotaLoading: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -31,6 +35,8 @@ const modelLabel = computed(() => (props.model === "" ? "未配置模型" : prop
 const levelLabel = computed(() =>
   levelsEmpty.value ? "不适用" : THINKING_LEVEL_COMPACT_LABELS[props.level]
 );
+/** 额度一行：数字、单位、「拿不到」的说法全部由 quota-text 判定，这里只摆。 */
+const quotaView = computed(() => quotaViewOf(props.quota, props.quotaLoading));
 
 /**
  * 推理强度子菜单的键盘导航（2026-11-24）：同一族合成器第二实例，**不另写一套判定**
@@ -109,7 +115,7 @@ function onSubmenuKeydown(event: KeyboardEvent): void {
       <AppIcon class="model-select-menu-chevron" name="chevron" :size="11" />
     </button>
     <button
-      class="model-select-menu-row"
+      class="model-select-menu-row is-effort"
       :class="{ 'is-open': props.section === 'levels' }"
       type="button"
       :disabled="levelsEmpty"
@@ -121,10 +127,24 @@ function onSubmenuKeydown(event: KeyboardEvent): void {
       <span class="model-select-menu-value">{{ levelLabel }}</span>
       <AppIcon v-if="!levelsEmpty" class="model-select-menu-chevron" name="chevron" :size="11" />
     </button>
+    <!-- 墨宸原生推理滑条（2026-12-14，移植 dsh-codex-effort-slider）：
+         只挂在首屏「推理强度」那一行下面；选档仍走 pick-level → 模型档案那条既有链路，
+         不碰 DSH 内核、不嵌 DSH 网页。 -->
+    <EffortSlider
+      v-if="props.section === 'menu' && !levelsEmpty"
+      :levels="props.levels"
+      :level="props.level"
+      @pick="(level: ThinkingLevel) => emit('pick-level', level)"
+    />
     <button class="model-select-menu-row" type="button" @click="emit('open-settings')">
       <span class="model-select-menu-name">自定义模型</span>
       <span class="model-select-menu-value"></span>
     </button>
+    <!-- 额度只读：不是按钮（点了没有任何动作），所以不摆成 row，避免用户以为能点。 -->
+    <p class="model-select-menu-quota" :class="{ 'is-muted': quotaView.muted }">
+      <span class="model-select-menu-name">额度</span>
+      <span class="model-select-menu-value" :title="quotaView.hint">{{ quotaView.text }}</span>
+    </p>
     <p v-if="props.error && props.section !== 'models'" class="model-select-error" role="alert">
       {{ props.error }}
     </p>

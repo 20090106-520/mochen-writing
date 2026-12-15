@@ -19,6 +19,8 @@ const sidebarTpl = templateSource("components/LeftSidebar.vue");
 const helpScript = scriptSource("components/SidebarHelpButton.vue");
 const helpTpl = templateSource("components/SidebarHelpButton.vue");
 const onboardingStore = typeScriptSource("stores/useOnboardingStore.ts");
+const rendererMain = typeScriptSource("main.ts");
+const sessionRestore = typeScriptSource("utils/session-restore.ts");
 
 describe("引导不许教人去点不存在的东西", () => {
   it("品牌名统一「墨宸 AI」：引导里不许再叫「深渊写作」", () => {
@@ -51,5 +53,20 @@ describe("引导不许教人去点不存在的东西", () => {
   it("reopen 不许是死函数：全仓得有生产调用方（此前只有 store 自己导出，没人调）", () => {
     expect(helpScript).toContain("onboarding.reopen()");
     expect(onboardingStore).toContain("reopen,");
+  });
+
+  /**
+   * 2026-12-13：真机上左栏已经开着作品，中间还盖着「准备开始你的第一本书吧」。
+   * 判据只有一条——**这次启动接回了书**，所以回执必须发在「开书失败就 return」之后；
+   * 接线层只收不判完成（dismiss，不是 complete），左栏「?」仍能 reopen。
+   */
+  it("接回上次的书 ⇒ 首启欢迎语退场（回执在开书成功后才发，接线只 dismiss 不 complete）", () => {
+    expect(sessionRestore).toContain("deps.onRestored?.()");
+    expect(sessionRestore.indexOf("deps.onRestored?.()")).toBeGreaterThan(
+      sessionRestore.indexOf("if (!opened)")
+    );
+    expect(rendererMain).toContain("onRestored");
+    expect(rendererMain).toContain("onboarding.dismiss()");
+    expect(rendererMain).not.toContain("onboarding.complete()");
   });
 });

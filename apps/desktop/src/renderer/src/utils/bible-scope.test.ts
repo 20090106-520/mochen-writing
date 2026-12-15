@@ -64,6 +64,18 @@ describe("① 档位筛法：五档，其中「已归档」是独立的一档", 
     expect(entriesForScope("timeline", sources).map((e) => e.id)).toEqual(["e_gate"]);
   });
 
+  it("作者立场单独一档：只筛 stance（它不靠「本章提到」才生效，所以不能混进别的档）", () => {
+    const stance = entry({
+      id: "e_stance",
+      type: "stance",
+      title: "对权力的看法",
+      content: "谁都在抢那把椅子，我只想写抢椅子的人怎么变成椅子。"
+    });
+    const withStance: BibleSources = { active: [...active, stance], archived: [old] };
+    expect(entriesForScope("stance", withStance).map((e) => e.id)).toEqual(["e_stance"]);
+    expect(entriesForScope("character", withStance).map((e) => e.id)).toEqual(["e_ye", "e_su"]);
+  });
+
   it("「已归档」那一档只给归档件，且不再按类型二次筛（三种类型都要能取回）", () => {
     const archivedOnly = entry({
       id: "e_old_char",
@@ -75,13 +87,14 @@ describe("① 档位筛法：五档，其中「已归档」是独立的一档", 
     expect(entriesForScope("archived", withTwo).map((e) => e.id)).toEqual(["e_old", "e_old_char"]);
   });
 
-  it("档位表六档、顺序是「全部 人物 地点 物品 时间线 已归档」，每档都有非空标签", () => {
+  it("档位表七档、顺序是「全部 人物 地点 物品 时间线 作者立场 已归档」，每档都有非空标签", () => {
     expect(BIBLE_SCOPES.map((s) => s.id)).toEqual([
       "all",
       "character",
       "location",
       "item",
       "timeline",
+      "stance",
       "archived"
     ]);
     for (const s of BIBLE_SCOPES) expect(s.label.trim()).not.toBe("");
@@ -90,16 +103,25 @@ describe("① 档位筛法：五档，其中「已归档」是独立的一档", 
   });
 
   it("档位 id 与 BibleScope 联合是同一批（加一档必须两处一起改）", () => {
-    const ids: BibleScope[] = ["all", "character", "location", "item", "timeline", "archived"];
+    const ids: BibleScope[] = [
+      "all",
+      "character",
+      "location",
+      "item",
+      "timeline",
+      "stance",
+      "archived"
+    ];
     expect(BIBLE_SCOPES.map((s) => s.id as BibleScope).sort()).toEqual([...ids].sort());
   });
 
-  it("新建类型只给四档类型，不带「全部 / 已归档」", () => {
+  it("新建类型只给五档类型，不带「全部 / 已归档」", () => {
     expect(BIBLE_CREATABLE_TYPES.map((t) => t.id)).toEqual([
       "character",
       "location",
       "item",
-      "timeline"
+      "timeline",
+      "stance"
     ]);
   });
 });
@@ -162,7 +184,15 @@ describe("③ 空态：库里真没有时说的是「怎么开始」，不是三
   });
 
   it("每条分岔出来的两行都不是空串（空态不能只有一行字）", () => {
-    const scopes: BibleScope[] = ["all", "character", "location", "item", "timeline", "archived"];
+    const scopes: BibleScope[] = [
+      "all",
+      "character",
+      "location",
+      "item",
+      "timeline",
+      "stance",
+      "archived"
+    ];
     for (const scope of scopes) {
       for (const libraryEmpty of [true, false]) {
         for (const query of ["", "  ", "人物"]) {

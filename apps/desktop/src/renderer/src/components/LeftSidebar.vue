@@ -121,9 +121,9 @@ const workdirFallback = computed(() => {
   return listed ? null : open;
 });
 
-// 底部齿轮这个入口：唯一真身（showSettings 是唯一路径）。2026-10-05 裁定导航区不再有「设置」行
-// （理由后来修正过：设置中心改占中栏+右栏两格后左栏照常在，「整页卸载」那句已不成立；现行理由=
-// 与底部齿轮重复，且设置视图的指示器是齿轮自己——它此时不在 nav-row 里，没有 is-active 互斥参与）。
+// 底部齿轮这个入口：唯一真身（showSettings 是唯一路径）。2026-10-05 裁定导航区不再有「设置」行。
+// 2026-12-05 设置改为独立整页：打开设置时左栏整个让位（App.vue 里 `currentView !== 'settings'`），
+// 导航区那份「设置」行更没有存在的位置；返回工作台走设置侧栏顶部那颗按钮。
 function openSettingsOverlay(): void {
   layout.showSettings();
 }

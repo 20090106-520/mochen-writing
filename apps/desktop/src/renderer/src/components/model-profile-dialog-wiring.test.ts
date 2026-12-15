@@ -303,6 +303,33 @@ describe("ModelProfileDialog · 本机模型（Ollama，2026-10-05 批次 5-②�
   });
 });
 
+describe("ModelProfileDialog · Our Free Model 本地网关（2026-12-13）", () => {
+  it("端点与文案都从 contracts 取，组件里不写死端口（铁律 6）", () => {
+    const script = scriptOf();
+    expect(script).toContain("OFM_BASE_URL");
+    expect(script).toContain("OFM_FILL_LABEL");
+    expect(script).toContain("OFM_KEY_NOTE");
+    // 反向钉：端口一旦在组件里再写一遍，就有两份会各自漂移的网关地址
+    expect(script).not.toContain("18900");
+  });
+
+  it("一键填入：地址摆好 + 清掉不相干的旧密钥 + 立刻拉一次名单", () => {
+    const script = scriptOf();
+    expect(script).toContain("function fillOfm()");
+    expect(script).toContain("baseURL.value = OFM_BASE_URL;");
+    expect(script).toContain('apiKey.value = "";');
+    expect(script).toContain("fetchNow();");
+  });
+
+  it("按钮在模板里；密钥说明按地址切，网关那一档给的是「不需要密钥」", () => {
+    const markup = markupOf();
+    expect(markup).toContain('@click="fillOfm"');
+    expect(markup).toContain("{{ OFM_FILL_LABEL }}");
+    expect(markup).toContain("{{ OFM_KEY_NOTE }}");
+    expect(markup).toContain("isOfmGateway");
+  });
+});
+
 describe("ModelProfileDialog · 保存这条线", () => {
   it("空模型名不让点保存（disabled 判定真实出现，不是恒可点）", () => {
     expect(markupOf()).toContain(

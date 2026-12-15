@@ -107,6 +107,7 @@ import {
   NATIVE_SKIN_LICENSE,
   NATIVE_SKIN_ORIGIN
 } from "./appearanceSkinLabels";
+import { evaSkins } from "./appearanceEvaSkins";
 /* 2026-10-08 第二刀：`appearanceTones.ts`（十套素面配色底版）整份删除，
    于是这里只剩皮肤表自己。**三色的形状类型 `SkinTone` 搬进本文件**——
    它本来就是「一套配色的三色」，此前住在那份底版表里只是因为十条素面皮住在那儿。
@@ -649,7 +650,11 @@ export const appearanceSkins: AppearanceSkin[] = [
     grid: "none",
     art: "none",
     ornament: "none"
-  }
+  },
+
+  /* 2026-12-14：EVA 四套 × 昼夜，独立成表（见 appearanceEvaSkins.ts）。
+     出厂默认仍是第一套 xi-day，这里只追加；筛选档由 usedValues 派生，自动认出新增值。 */
+  ...evaSkins
 ];
 
 /**

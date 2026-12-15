@@ -1,0 +1,245 @@
+/* 开写前取齐面板样式（2026-12-15）。
+   与灵感卡同族：整屏浮层、--z-drawer 一档、外框读 panel-kit token；
+   圆角只落阶梯，字号只落十四档，颜色只用主题变量。 */
+
+.prewrite-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, #000 42%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+.prewrite-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(920px, 94vw);
+  max-height: min(88vh, 860px);
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  background: var(--dropdown-bg);
+  box-shadow: var(--shadow-panel);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.prewrite-panel button,
+.prewrite-panel textarea {
+  font-family: inherit;
+}
+
+.prewrite-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 12px;
+}
+
+.prewrite-heading {
+  min-width: 0;
+}
+
+.prewrite-heading h3 {
+  margin: 0;
+  font-size: 1.142857rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.prewrite-heading p {
+  margin: 4px 0 0;
+  font-size: 0.857143rem;
+  color: var(--text-muted);
+}
+
+.prewrite-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.prewrite-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-h-sm);
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text-primary);
+  font-size: var(--control-font-sm);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.prewrite-apply:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.prewrite-apply:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.prewrite-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.prewrite-close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.prewrite-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prewrite-context {
+  margin: 0;
+  font-size: 0.857143rem;
+  color: var(--text-secondary);
+}
+
+.prewrite-card {
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface-card);
+}
+
+.prewrite-card h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-size: 0.928571rem;
+  font-weight: 600;
+}
+
+.prewrite-card h4 em {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.785714rem;
+  color: var(--text-muted);
+}
+
+.prewrite-tail {
+  margin: 0;
+  font-size: 0.928571rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.prewrite-tail.is-placeholder,
+.prewrite-empty {
+  color: var(--text-muted);
+  font-size: 0.857143rem;
+}
+
+.prewrite-empty {
+  margin: 0;
+}
+
+.prewrite-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prewrite-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.857143rem;
+  line-height: 1.5;
+}
+
+.prewrite-list strong {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.prewrite-list span {
+  color: var(--text-secondary);
+}
+
+.prewrite-warn {
+  margin: 8px 0 0;
+  font-size: 0.785714rem;
+  color: var(--text-muted);
+}
+
+.prewrite-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 10px;
+}
+
+.prewrite-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.785714rem;
+  color: var(--text-secondary);
+}
+
+.prewrite-field textarea {
+  resize: vertical;
+  min-height: 3.2em;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+  font-size: 0.857143rem;
+  line-height: 1.5;
+  outline: none;
+}
+
+.prewrite-field textarea:focus {
+  border-color: var(--accent);
+}
+
+.prewrite-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.785714rem;
+  color: var(--text-muted);
+}

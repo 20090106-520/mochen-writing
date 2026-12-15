@@ -41,9 +41,7 @@ describe("公用件：可拖区 + 右侧让位", () => {
 
   it("让位公式是相消式 fallback：不支持 titlebar-area-* 时加 0，不推走内容", () => {
     const rule = ruleBlock(CHROME, ".titlebar-inset-right");
-    expect(rule).toContain(
-      "calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))"
-    );
+    expect(rule).toContain("var(--window-controls-width, 0px)");
     // 反向：不许写成固定的 138px / 137px —— 那是把某一台机器的缩放写死进样式。
     expect(rule).not.toMatch(/\d{3}px/);
   });

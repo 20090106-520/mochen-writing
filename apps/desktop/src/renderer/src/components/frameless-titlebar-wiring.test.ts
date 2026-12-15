@@ -9,7 +9,14 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ruleBlock, scopedStyleSource, styleSource, vueSource } from "../utils/vue-source-reader";
+import {
+  ruleBlock,
+  scopedStyleSource,
+  scriptSource,
+  styleSource,
+  templateSource,
+  vueSource
+} from "../utils/vue-source-reader";
 
 const mainSource = readFileSync(
   fileURLToPath(new URL("../../../main/index.ts", import.meta.url)),
@@ -63,12 +70,12 @@ describe("main · 无边框窗口开关与 overlay 配色接线", () => {
   });
 });
 
-describe("CSS · 窗控区让位与顶部拖动区（让位 = env 相消式 fallback，不支持时退回原 padding）", () => {
+describe("CSS · 窗控区让位与顶部拖动区（宽度读运行时 --window-controls-width）", () => {
   it("editor-header 常驻最右列：右侧让出窗控区；drag 与按钮 no-drag 既有接线不回退", () => {
     const header = compact(topLevelBlock(styleSource("editor-pane.css"), ".editor-header"));
-    expect(header).toContain(
-      "padding-right:calc(9px+100vw-env(titlebar-area-x,0px)-env(titlebar-area-width,100vw))"
-    );
+    // Electron 不提供 window-controls-overlay，env(titlebar-area-*) 落 fallback（实测只剩 9px），
+    // 栏头动作区会压进 —□×。宽度改由 App.vue 运行时写到 --window-controls-width。
+    expect(header).toContain("padding-right:calc(9px+var(--window-controls-width,0px))");
     expect(header).toContain("-webkit-app-region:drag");
     expect(styleSource("editor-pane.css")).toContain(".editor-header button");
   });
@@ -80,9 +87,45 @@ describe("CSS · 窗控区让位与顶部拖动区（让位 = env 相消式 fall
         ".is-right-collapsed .conversation-header"
       )
     );
-    expect(header).toContain(
-      "padding-right:calc(10px+100vw-env(titlebar-area-x,0px)-env(titlebar-area-width,100vw))"
+    expect(header).toContain("padding-right:calc(10px+var(--window-controls-width,0px))");
+  });
+
+  it("窗控宽度由 App.vue 运行时写变量：Windows 137px，其它平台 0（不能信 env 的 fallback）", () => {
+    const app = scriptSource("App.vue");
+    expect(app).toContain("document.documentElement.style.setProperty(");
+    expect(app).toContain('"--window-controls-width"');
+    expect(app).toContain('/Windows/i.test(navigator.userAgent) ? "137px" : "0px"');
+  });
+
+  it("对话栏头的让位要压过 surface-polish 的 padding 简写（真机上被重置回 10px 的回归点）", () => {
+    // workspace-surface-polish.css 用 `html[data-theme] ... .conversation-header { padding: ... }`
+    // 把 padding-right 整片重置。特异性不够的让位规则一律输给它——2026-12-06 真机实测
+    // computed padding-right 仍是 10px，＋ 新建对话正好落在最小化按钮下面。
+    const css = styleSource("workspace-surface-polish.css");
+    // 折叠空白再比：prettier 会把这条长选择器折成多行，逐字子串会随格式化误报（规则本身没变）。
+    expect(css.replace(/\s+/g, " ")).toContain(
+      "html[data-theme] .desktop-shell.is-right-collapsed .conversation-pane:not(.is-welcome) .conversation-header"
     );
+    expect(css).toContain("padding-right: calc(10px + var(--window-controls-width, 0px));");
+    // 窗控让位吃掉 137px 后，标签要在更宽的一档就退场，否则 321–480 这一档会再次溢出。
+    const paneCss = styleSource("conversation-pane.css");
+    expect(paneCss).toContain("@container conversation (max-width: 480px)");
+    expect(paneCss).toContain(".is-right-collapsed .header-text-button-label");
+  });
+
+  it("右栏收起时右缘有一枚可见的展开钮（2026-12-06 用户：关了没按钮）", () => {
+    // 用户原话：「依旧是关了，没法打开，你没有做一个按钮」。
+    // 这枚与左缘同族：同一个 PaneEdgeToggle、同一套 icon-button 观感，只是贴右边。
+    // 头部那一枚已撤（它和 —□× 抢位置），这是右栏收起后唯一的可见出口。
+    expect(scriptSource("components/PaneEdgeToggle.vue")).toContain('side?: "left" | "right"');
+    expect(templateSource("components/PaneEdgeToggle.vue")).toContain("panel-right");
+    const app = templateSource("App.vue");
+    expect(app).toContain('side="right"');
+    expect(app).toContain("rightCollapsed && centerView === 'chat'");
+    const shell = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+    const right = ruleBlock(shell, ".pane-edge-toggle.is-right");
+    expect(right).toContain("left: auto;");
+    expect(right).toContain("right: 0;");
   });
 
   it("设置页盖过整个窗口：大标题这片空白是拖动区；左栏品牌行 drag 不回退", () => {
@@ -107,8 +150,6 @@ describe("CSS · 右贴边全高抽屉的头部给窗控区让位", () => {
   ])("%s 的 %s 带 env(titlebar-area-*) 相消式让位", (file, selector) => {
     const source = file.endsWith(".css") ? vueSource(file) : scopedStyleSource(file);
     const block = compact(ruleBlock(source, selector));
-    expect(block).toContain(
-      "padding-right:calc(16px+100vw-env(titlebar-area-x,0px)-env(titlebar-area-width,100vw))"
-    );
+    expect(block).toContain("padding-right:calc(16px+var(--window-controls-width,0px))");
   });
 });

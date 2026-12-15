@@ -408,6 +408,9 @@ export function applyAppearanceThemeToDocument(input: {
   }
   root.dataset.skinSurface = theme.surface;
   root.dataset.skinArt = theme.art;
+  /* EVA 那四套的窗缘导轨/警示带要认「当前是哪一套皮肤」（2026-12-14）。
+     四层 token 只说质感，说不出号机身份；这里把 id 挂上，样式表只读不写。 */
+  root.dataset.skin = theme.skin;
 
   root.style.setProperty("--accent", theme.accent);
   root.style.setProperty("--accent-contrast", readableAccentText(theme.accent));

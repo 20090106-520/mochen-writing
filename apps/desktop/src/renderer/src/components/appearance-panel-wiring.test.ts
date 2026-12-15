@@ -439,3 +439,63 @@ describe("双列字号行：标签贴左、控件贴格右缘（2026-11-11 真�
     expect(select).toContain("min-width: 96px");
   });
 });
+
+/**
+ * 开机动画三档（2026-12-14）。
+ *
+ * 【为什么单开一格而不挂在「减少动效」上】那一档是 motion.css 的总闸：打开它，
+ * 全仓的弹层、菜单、卡片一起静下来。用户只是不想每次开应用都看八秒片头，
+ * 让他用总闸换片头，代价完全不对等。所以这一格自己读自己写，判据的只在 utils/boot-splash。
+ */
+describe("AppearancePanel · 开机动画（2026-12-14 新增）", () => {
+  it("三档都摆出来，且写到 utils/boot-splash 那一个键上", () => {
+    const script = scriptSource(PANEL);
+    const markup = templateSource(PANEL);
+    expect(script).toContain('from "../utils/boot-splash"');
+    expect(script).toMatch(/bootPolicy\(bootPreferenceStorage\(\)\)/);
+    expect(script).toMatch(
+      /function setBootPlan[\s\S]{0,160}saveBootPolicy\(bootPreferenceStorage\(\), next\)/
+    );
+    expect(markup).toContain("开机动画");
+    expect(markup).toMatch(/:value="bootPlan"[\s\S]{0,80}@change="setBootPlan\(\$event\)"/);
+    for (const value of ["session", "daily", "off"]) {
+      expect(markup, `少了 ${value} 这一档`).toContain(`<option value="${value}"`);
+    }
+  });
+
+  it("恢复默认外观时一并回到「每次启动」（它同样不住 appearance:save）", () => {
+    const script = scriptSource(PANEL);
+    expect(script).toMatch(
+      /resetAppearance[\s\S]{0,700}saveBootPolicy\(bootPreferenceStorage\(\), "session"\)/
+    );
+  });
+});
+
+/**
+ * 开机主题（2026-12-15）：三套可挑选，偏好写进 utils/boot-themes 自己的键，
+ * 恢复默认时回到档案授权档。
+ */
+describe("AppearancePanel · 开机主题（2026-12-15 新增）", () => {
+  it("三套主题从 utils/boot-themes 的清单渲染出来，选择落到同一个偏好入口", () => {
+    const script = scriptSource(PANEL);
+    const markup = templateSource(PANEL);
+    expect(script).toContain('from "../utils/boot-themes"');
+    expect(script).toMatch(/bootTheme\(bootPreferenceStorage\(\)\)/);
+    expect(script).toContain("bootThemeChoices()");
+    expect(script).toMatch(
+      /function setBootTheme[\s\S]{0,160}saveBootTheme\(bootPreferenceStorage\(\), next\)/
+    );
+    expect(markup).toContain("开机主题");
+    expect(markup).toMatch(
+      /:value="bootThemeChoice"[\s\S]{0,100}@change="setBootTheme\(\$event\)"/
+    );
+    expect(markup).toContain('v-for="one in themeChoices"');
+  });
+
+  it("恢复默认外观时主题一并回到 dossier", () => {
+    const script = scriptSource(PANEL);
+    expect(script).toMatch(
+      /resetAppearance[\s\S]{0,900}saveBootTheme\(bootPreferenceStorage\(\), "dossier"\)/
+    );
+  });
+});

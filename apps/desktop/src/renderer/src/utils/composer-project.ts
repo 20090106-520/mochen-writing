@@ -80,7 +80,11 @@ export function projectPickOptions(input: {
     options.push({
       id: `${PROJECT_BOOK_PREFIX}${entry.rootPath}`,
       label: bookDisplayTitle(entry.title, entry.rootPath),
-      detail: shortenRootPath(entry.rootPath),
+      // 2026-12-12：目录已经没了的书，副标题先说「目录不在了」——名单里它仍旧可点
+      // （目录被挪回来就能开），但不能长得和一本好端端在盘上的书一样。
+      detail: entry.missing
+        ? `目录不在了：${shortenRootPath(entry.rootPath)}`
+        : shortenRootPath(entry.rootPath),
       icon: "book",
       current: entry.rootPath === input.currentRoot,
       disabled: input.busy

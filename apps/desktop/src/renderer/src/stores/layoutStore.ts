@@ -110,20 +110,15 @@ export function shouldAutoCollapseRightPane(viewportWidth: number): boolean {
 /**
  * 没打开作品时，右栏该收起来（2026-10-11）。
  *
- * 依据不是审美偏好，是**那��格在那个状态下根本没有内容**：
- * 未打开作品时右栏摆出来的是一排图标 + 一组页签 + 一排格式钮 + 一句
- * 「在左栏点一篇文稿就能在这儿写」——约 460px、占窗口 1/3，全部是死的，
- * 而它每一条都在对用户说「我这儿有事」。用户第一眼看到的是一块用不了的板子，
- * 而不是主功能。收起后中栏拿到全部宽度。
+ * 依据不是审美偏好，是**那一格在那个状态下根本没有内容**：未打开作品时右栏摆出来的是一排图标
+ * + 一组页签 + 一排格式钮 + 一句「在左栏点一篇文稿就能在这儿写」——约 460px、占窗口 1/3，全部是死的，
+ * 而它每一条都在对用户说「我这儿有事」。收起后中栏拿到全部宽度。
  *
- * 【为什么不是「永久隐藏」】写作时右栏要回来。所以它挂在与窄窗折叠**同一条**通路里，
- * 复用同一对边界：只收不展（打开作品时不擅自推回来——那会改掉用户眼前的视图，
- * 由用户自己点开）、手动优先（用户手动折过就交权）。
+ * 【为什么不是「永久隐藏」】写作时右栏要回来。所以它挂在与窄窗折叠**同一条**通路里，复用同一对边界：
+ * 只收不展（打开作品时不擅自推回来——那会改掉用户眼前的视图，由他自己点开）、手动优先（折过就交权）。
  *
- * 【判据的真身在 book.hasBook】那是渲染层「有没有打开作品」的单一 getter
- * （useBookStore 的 getters，已被 5 个读点统一使用）。这里不另写一份 meta 判据。
- *
- * 纯函数是为了能单测——和上面那条窄窗判据同一个理由。
+ * 【判据的真身在 book.hasBook】渲染层「有没有打开作品」的单一 getter（useBookStore 的 getters，
+ * 已被 5 个读点统一使用），这里不另写一份 meta 判据。纯函数是为了能单测，理由同上一条。
  */
 export function shouldAutoCollapseRightPaneWithoutBook(
   viewportWidth: number,
@@ -166,10 +161,8 @@ function initialRightPanePreferences(): RightPanePreferences {
 }
 
 /**
- * 开合态的落盘读入口（2026-11-20 · 主线第一刀）。
- *
- * 读不到就当"什么都没动过"——那时右栏那一枚仍由自动策略按视口宽度决定，
- * 左栏那一枚是默认展开。与既有纪律一致：读不出来不许假装记得。
+ * 开合态的落盘读入口（2026-11-20 · 主线第一刀）：读不到就当"什么都没动过"——那时右栏那一枚
+ * 仍由自动策略按视口宽度决定，左栏那一枚是默认展开。与既有纪律一致：读不出来不许假装记得。
  */
 function initialPaneLayoutPreferences(): PaneLayoutPreferences {
   const currentWindow = runtimeWindow();
@@ -209,11 +202,16 @@ export const useLayoutStore = defineStore("layout", () => {
   const settingsTab = ref<SettingsTab>("model");
   /** 「新建作品」对话框的唯一开合真身：左栏与工作台降级区都开它，不再各持一份布尔。 */
   const newBookOpen = ref(false);
-  /**
-   * 「通知中心」浮层的唯一开合真身（2026-11-20 通知整修 A2+C5）。
-   * 触发钮住中栏头部（NotificationCenter），但 Toast 的「+N」徽章在 App.vue 那一层，
-   * 它也要开同一张面板——开合真身住 store，两个入口指着同一份布尔，不开第二份。
-   */
+  // 左栏「扩展」组开合真身（2026-12-13）：展开态是「用户停在哪」而非临时 UI 细节——组件切页会重建，
+  // 局部 ref 归零就成了「点了没反应」；不默认展开。现场症状与取舍见 `ExtensionsNavRow.vue` 头注释。
+  const extensionsOpen = ref(false);
+  const setExtensionsOpen = (open: boolean): void => {
+    extensionsOpen.value = open;
+  };
+  const toggleExtensions = (): void => setExtensionsOpen(!extensionsOpen.value);
+
+  /** 「通知中心」浮层的唯一开合真身（2026-11-20 通知整修 A2+C5）：触发钮住中栏头部，但 Toast 的「+N」
+      徽章在 App.vue 那一层——开合真身住 store，两个入口指着同一份布尔，不开第二份。 */
   const notificationCenterOpen = ref(false);
   function openNotificationCenter(): void {
     notificationCenterOpen.value = true;
@@ -280,12 +278,10 @@ export const useLayoutStore = defineStore("layout", () => {
   /**
    * 走本 store 的开合态（App 层持有，避免浮层互制）。
    *
-   * 【为什么只剩两枚】2026-10-15 收口：原先这里列着六枚，其中 `search` / `notes` / `templates`
-   * 的可见态其实由 App.vue 自己的 `searchOpen` / `notesOpen` / `tplPanelOpen` 三个局部 ref 持有，
-   * 同一件事因此在两处各存一份；`versionHistory` 更彻底——它指向的面板 `VersionHistoryPanel.vue`
-   * 全仓无人 import、写快照的 `createSnapshot` 也零调用，是整族死代码（详见第六十三节）。
-   * 判据不是「我觉得它多余」，而是**没有任何模板读过这四个键**：新守卫住在
-   * `components/dead-panel-entry.test.ts`，它会当场红。
+   * 2026-10-15 收口：原先这里列着六枚，`search` / `notes` / `templates` 的可见态其实由 App.vue
+   * 自己的三个局部 ref 持有（同一件事不存两份）；`versionHistory` 更彻底——它指向的面板
+   * `VersionHistoryPanel.vue` 全仓无人 import，是整族死代码（详见第六十三节）。留下这四个键的判据
+   * 不是「我觉得它多余」，而是**没有任何模板读过别的**：守卫住在 `components/dead-panel-entry.test.ts`。
    */
   const panelVisibility = ref({
     wordCount: false,
@@ -718,9 +714,8 @@ export const useLayoutStore = defineStore("layout", () => {
     void nextTick(reconcilePaneWidths);
   });
 
-  // shell 挂上之后补判一次：store 创建那一刻 desktopShell 还是 null，只能退回 innerWidth，
-  // 而 Electron 缩放下 innerWidth 可能明显大于真实布局宽度（真机：1280 vs 877）。
-  // 这条 watch 让「按真实宽度」这条判据真的有机会生效，而不只是写在注释里。
+  // shell 挂上之后补判一次：store 创建那一刻 desktopShell 还是 null，只能退回 innerWidth（Electron
+  // 缩放下它可能明显大于真实布局宽度，真机 1280 vs 877）。这条 watch 让「按真实宽度」真的有机会生效。
   watch(desktopShell, (shell) => {
     if (shell) void nextTick(reconcilePaneWidths);
   });
@@ -732,6 +727,9 @@ export const useLayoutStore = defineStore("layout", () => {
     centerView,
     settingsTab,
     newBookOpen,
+    extensionsOpen,
+    toggleExtensions,
+    setExtensionsOpen,
     notificationCenterOpen,
     importTxtOpen,
     importTxtTarget,

@@ -35,12 +35,18 @@ const B = "global:skill-b";
 
 /** 打开书 + 铺一张两枚都命中「正文 / chapter」的技能表，让 refreshSkills 走完整条 sync。
  *  光 openChapter 不会列技能表（真机上也是 refreshSkills 才列），漏掉这一步整组用例
- *  都会对着空表跑，绿灯比红光更坏。 */
+ *  都会对着空表跑，绿灯比红光更坏。
+ *
+ *  最后那句草稿也是现场的一部分：2026-11-12 起 `autoSkillPlanOf` 加了
+ *  「没有明确写作意图就不自动挂入」的闸（见 utils/skill-auto.ts 的 hasWritingIntent），
+ *  而真机上 sync 本来就是被用户敲字带起来的。不给这句话，这一组测的就成了
+ *  「空输入框不挂技能」——与它要钉的人工干预闭环不是一回事。 */
 async function ready() {
   listSkills.mockImplementation(async () => [ref("skill-a"), ref("skill-b")]);
   await openChapter();
   const agent = useAgentStore();
   await agent.refreshSkills();
+  agent.setDraft(CH, "帮我看看这一章的节奏");
   return agent;
 }
 

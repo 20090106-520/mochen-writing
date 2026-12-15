@@ -43,6 +43,7 @@ import {
   APPEARANCE_GRID_LABELS,
   APPEARANCE_SURFACE_LABELS,
   ANIME_ART_ORIGIN,
+  EVA_SKIN_ORIGIN,
   NATIVE_SKIN_ORIGIN,
   APPEARANCE_ORNAMENT_LABELS,
   SKIN_ART_FILTERS,
@@ -83,10 +84,10 @@ describe("皮肤表 · 形状", () => {
      数字继续钉死——加一套就红一次，逼人回来看下面那条入场判据还成不成立，
      并且**顺手把素材守卫那份也认一遍**：新加的每一档都得有真文件在盘上
      （appearance-skin-assets.test.ts），不是把名字加进枚举就算有了画。 */
-  it("十八条皮肤，id 与名字都不重", () => {
-    // 2026-12-01：「纸白 · 中性」作为可选项加进来，按广场规范昼夜成对（day + night），
-    // 总数 16→18（出厂仍是 xi-day，不动）。
-    expect(appearanceSkins).toHaveLength(18);
+  it("二十六条皮肤，id 与名字都不重", () => {
+    // 2026-12-01：纸白成对，总数 16→18；2026-12-14：EVA 四套 × 昼夜 8 条，18→26。
+    // 追加在表尾，出厂仍是 xi-day，不动。
+    expect(appearanceSkins).toHaveLength(26);
     const ids = appearanceSkins.map((one) => one.id);
     const labels = appearanceSkins.map((one) => one.label);
     expect(new Set(ids).size).toBe(ids.length);
@@ -110,18 +111,34 @@ describe("皮肤表 · 形状", () => {
        原生澄光（xi-day / xi-night）走干净纸面 + 液态玻璃，不压整窗插画；
        2026-12-01 用户又点名保留「纸白 · 中性 / 夜读」，同属原生、同样无画。
        例外**只有这两个系列**——第三族无画皮出现时下面这条立刻红，
-       「例外」不会悄悄扩张成新的素面族（那正是上面那段历史里用户两次否掉的东西）。 */
+       「例外」不会悄悄扩张成新的素面族（那正是上面那段历史里用户两次否掉的东西）。
+
+       2026-12-15：EVA 八条**退出无画例外**。它们此前只有纯 CSS 导轨 + 警示带，
+       四台机体的卡片区分度偏低；现在每台机体 × 昼夜各有一张仓内自绘矢量签名画面
+       （`art` 不再是 `none`）。所以 `artless` 只剩原生那一族。 */
     expect(
       appearanceSkins.filter((skin) => skin.origin === NATIVE_SKIN_ORIGIN).map((skin) => skin.id),
       "原生无画皮只能有澄光与纸白两个系列，多一族就是素面族复活"
     ).toEqual(["xi-day", "xi-night", "paper-white-day", "paper-white-night"]);
+    expect(
+      appearanceSkins.filter((skin) => skin.origin === EVA_SKIN_ORIGIN).map((skin) => skin.id),
+      "EVA 是用户点名要的原生改编族，八条一个不少"
+    ).toHaveLength(8);
     for (const skin of appearanceSkins) {
-      if (skin.origin === NATIVE_SKIN_ORIGIN) {
-        expect(skin.art, `${skin.id} 是原生澄光：干净纸面，不压整窗插画`).toBe("none");
+      const artless = skin.origin === NATIVE_SKIN_ORIGIN;
+      if (artless) {
+        expect(skin.art, `${skin.id} 不压整窗插画`).toBe("none");
       } else {
         expect(skin.art, `${skin.id} 没有画面，不该进皮肤广场`).not.toBe("none");
       }
       expect(APPEARANCE_ART_LABELS[skin.art], `${skin.id} 的画面档没有中文名`).toBeTruthy();
+    }
+    /* EVA 八条的画必须**各自不同**，且昼夜成对：底下一并钉住，
+       防「八条挂同一个 id」这种能过上面所有断言、却让卡片更没区分度的写法。 */
+    const eva = appearanceSkins.filter((skin) => skin.origin === EVA_SKIN_ORIGIN);
+    expect(new Set(eva.map((skin) => skin.art)).size, "EVA 八条画面撞了车").toBe(8);
+    for (const skin of eva) {
+      expect(skin.art, `${skin.id} 的签名画面档名没跟皮肤走`).toBe(skin.id);
     }
     /* 筛选档里的「无画面」是**真实在用的一档**（2026-11-20 澄光刀）：
        出厂就是无画的澄光，用户要能按这一档直接筛出干净纸面的两套。
@@ -134,9 +151,10 @@ describe("皮肤表 · 形状", () => {
      挂件层的素材尺寸/路径真伪由 appearance-skin-assets.test.ts 量，这里只钉表本身。 */
   it("带画皮肤必须挂着一枚挂件；原生澄光两套不挂（与画面同一条例外）", () => {
     for (const skin of appearanceSkins) {
-      if (skin.origin === NATIVE_SKIN_ORIGIN) {
-        // 澄光的窗角留空：干净纸面 + 液态玻璃是主角，挂件在这种皮上只是噪声。
-        expect(skin.ornament, `${skin.id} 是原生澄光：窗角留空`).toBe("none");
+      if (skin.origin === NATIVE_SKIN_ORIGIN || skin.origin === EVA_SKIN_ORIGIN) {
+        // 澄光的窗角留空：干净纸面 + 液态玻璃是主角；EVA 的角色身份由整窗签名画与窗缘导轨承担，
+        // 窗角不再挂一枚 Twemoji 小件（2026-12-15 补画面后仍维持这一条）。
+        expect(skin.ornament, `${skin.id} 的窗角留空`).toBe("none");
       } else {
         expect(skin.ornament, `${skin.id} 没挂挂件，不该进皮肤广场`).not.toBe("none");
       }
@@ -169,12 +187,18 @@ describe("皮肤表 · 形状", () => {
       /* 2026-11-20 澄光刀：出处从「只有一句」改成「两族各一句」——
          原生两套（无画、本仓自有）与带画那一族（Pixiv 插画）。
          判据没松：每套仍只能是它那一族的那一句，第三种出处出现照样红。 */
-      if (skin.origin === NATIVE_SKIN_ORIGIN) continue;
+      if (skin.origin === NATIVE_SKIN_ORIGIN || skin.origin === EVA_SKIN_ORIGIN) continue;
       expect(skin.origin, `${skin.id} 的出处不是那一句画面出处`).toBe(ANIME_ART_ORIGIN);
     }
-    // 原生那两套也必须真的标着原生出处——「continue」不是「这两套没人管」。
+    for (const skin of appearanceSkins.filter((one) => one.origin === EVA_SKIN_ORIGIN)) {
+      expect(skin.id.startsWith("eva-"), `${skin.id} 没挂在 EVA 名下`).toBe(true);
+    }
+    // 无画那几族也必须真的标着自己那一族——「continue」不是「这几族没人管」。
     for (const skin of appearanceSkins.filter((one) => one.art === "none")) {
-      expect(skin.origin, `${skin.id} 无画却不是原生澄光`).toBe(NATIVE_SKIN_ORIGIN);
+      expect(
+        [NATIVE_SKIN_ORIGIN, EVA_SKIN_ORIGIN],
+        `${skin.id} 无画却不属于任何被允许的无画族`
+      ).toContain(skin.origin);
     }
   });
 
@@ -295,8 +319,10 @@ describe("素面那一族 · 已整族删除，不许复活", () => {
          把例外名单钉成 xi-day / xi-night 的断言）。这里钉的是同一件事的另一半：
          无画 ⇒ 必须是原生，别的一律不许回到广场。 */
       expect(
-        skin.art !== "none" || skin.origin === NATIVE_SKIN_ORIGIN,
-        `${skin.id} 没有画面、又不是原生澄光，却又回到了广场`
+        skin.art !== "none" ||
+          skin.origin === NATIVE_SKIN_ORIGIN ||
+          skin.origin === EVA_SKIN_ORIGIN,
+        `${skin.id} 没有画面、又不属于允许的无画族，却又回到了广场`
       ).toBe(true);
       expect(
         retired_tone_ids,
@@ -397,7 +423,7 @@ describe("上游层档名 · 现在只为「老 JSON 解析得动」而存在", 
      全部由皮肤表在上屏时直接消费。**上一段「只为让老 JSON 解析得动而存在」的理由前半仍然成立**
      （枚举与数值表不许删：删了老 JSON 整份退默认，那两条守卫在上面、不动），
      只是「没有皮肤在用」这半句被这一刀改掉了 —— 两条守卫各改各的那一半。 */
-  it("这些档名现在真的上了屏：十六套的四层铺开在 contracts 的枚举上", () => {
+  it("这些档名现在真的上了屏：二十六套的四层铺开在 contracts 的枚举上", () => {
     expect(appearanceSkins.length, "广场空了 —— 下面这几条会全绿而一条不测").toBeGreaterThan(0);
     const used = [
       ...new Set(
@@ -406,13 +432,17 @@ describe("上游层档名 · 现在只为「老 JSON 解析得动」而存在", 
     ].sort();
     /* 逐条列出八套真正用到的层取值。**改动它就是一红**：这张清单与皮肤表是同一件事的两处写法，
        红的位置就在这里，逼人回来看「八套是不是又互相抄了」（上面那条三元组守卫另钉一遍）。
-       【backdrop 为什么只有两个值】它压在整窗画底下、上屏时看不见 —— 第三刀那版留下的理由
-       仍成立，见上面「第五刀」那段注释。 */
-    expect(used, "十六套的层取值变了 —— 上面「上游档名只为解析而留」的口径要跟着改").toEqual([
+       【backdrop 为什么从两个值扩到五个】带画的那十四条仍按「昼 aurora / 夜 abyss」，
+       因为画不透、这一层看不见；2026-12-14 加的 EVA 八条用了 ember / midnight / nebula
+       那三档（2026-12-15 给它们补上签名画面后，这三档仍留在表里），所以这一清单随之扩。 */
+    expect(used, "二十六套的层取值变了 —— 上面「上游档名只为解析而留」的口径要跟着改").toEqual([
       "abyss",
       "aurora",
       "dialogue",
+      "ember",
       "industrial",
+      "midnight",
+      "nebula",
       "none",
       "plain",
       "regions",

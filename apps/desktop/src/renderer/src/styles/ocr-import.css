@@ -1,0 +1,103 @@
+/* 参考图 OCR 转设定对话框的样式（2026-12-15）。
+   外框/头/动作区读 dialog.css 的通用 .workspace-dialog 族；这里只摆 OCR 导入自己的几格。
+   字号只落十四档、圆角只落阶梯、颜色只用主题变量；不写 outline: none（焦点环归全局）。 */
+
+.ocr-import-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ocr-import-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.ocr-import-meta {
+  margin: 0 0 6px;
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.ocr-import-note {
+  margin: 0 0 10px;
+  font-size: 0.785714rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ocr-import-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+  font-size: 0.785714rem;
+  color: var(--text-tertiary);
+}
+
+.ocr-import-input,
+.ocr-import-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--theme-line);
+  border-radius: 8px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.857143rem;
+  line-height: 1.55;
+}
+
+.ocr-import-textarea {
+  resize: vertical;
+  min-height: 8em;
+}
+
+.ocr-import-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ocr-import-kind {
+  padding: 4px 10px;
+  border: 1px solid var(--theme-line);
+  border-radius: 999px;
+  background: var(--surface-main);
+  color: var(--text-secondary);
+  font-size: 0.785714rem;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.ocr-import-kind:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--text-primary);
+}
+
+.ocr-import-kind.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ocr-import-summary {
+  margin: 0 0 10px;
+  font-size: 0.785714rem;
+  color: var(--text-secondary);
+}
+
+.ocr-import-done {
+  margin: 0 0 6px;
+  font-size: 0.785714rem;
+  color: var(--accent);
+}

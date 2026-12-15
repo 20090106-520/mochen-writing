@@ -20,6 +20,7 @@ import {
 } from "../utils/material-card";
 import { useBookStore } from "../stores/useBookStore";
 import { useLayoutStore } from "../stores/layoutStore";
+import { useMaterialStore } from "../stores/useMaterialStore";
 import { threadKeyFor, useAgentStore } from "../stores/useAgentStore";
 
 const props = defineProps<{ anchor: HTMLElement }>();
@@ -28,6 +29,7 @@ const emit = defineEmits<{ close: [] }>();
 const book = useBookStore();
 const layout = useLayoutStore();
 const agent = useAgentStore();
+const material = useMaterialStore();
 const panel = ref<HTMLElement>();
 
 const { style, close, tab } = useComposerContextPopover(
@@ -209,6 +211,54 @@ function importInto(): void {
   layout.openImportTxt("material");
 }
 
+/* ── 上传文件 / 文件夹（2026-12-13） ─────────────────────────────────────── */
+
+/**
+ * 上传的两档（文件多选 / 文件夹递归）。**选文件框与选目录框都在主进程弹**——
+ * 渲染层一个路径都不递（这是沙箱的意义）；这里只负责喊一声、把回执摆出来。
+ *
+ * 三格状态住在 `useMaterialStore` 里而不是这里：一弹系统选文件框，本组件就因浮层失焦被
+ * `v-if` 卸掉，进度与回执若住在组件里会当场消失（真机里点完文件回来只剩一张空界面）。
+ */
+const uploading = computed(() => material.uploading);
+const uploadNote = computed(() => material.uploadNote);
+const uploadSkipped = computed(() => material.uploadSkipped);
+
+/**
+ * 跑一次上传。
+ *
+ * 【为什么收尾一律走 store 的 finishUpload】它会顺手把浮层放回来——弹过系统文件框之后
+ * 浮层已经自己收起了，不这么做用户永远看不到「收了几篇」。
+ * 【为什么取消不发红】`canceled` 是用户自己点了取消——正常操作，与「读不到」分开。
+ * 【为什么先刷树再说话】新素材要出现在清单里；说话的顺序放在刷新之后，
+ * 免得界面上一句「已上传 3 篇」而下面清单还是空的。
+ */
+async function upload(mode: "files" | "folder"): Promise<void> {
+  if (material.uploading !== "" || !book.hasBook) return;
+  material.beginUpload(mode);
+  added.value = "";
+  try {
+    const result =
+      mode === "files"
+        ? await window.mochen.uploadMaterialsFiles()
+        : await window.mochen.uploadMaterialsFolder();
+    const skipped = result.skipped ?? [];
+    if (!result.ok) {
+      material.finishUpload(result.reason === "canceled" ? "" : result.message, skipped);
+      return;
+    }
+    await book.refreshDocs();
+    material.finishUpload(
+      `已上传 ${result.created.length} 篇到素材库：${result.created
+        .map((one) => `「${one.title}」`)
+        .join("、")}`,
+      skipped
+    );
+  } catch {
+    material.finishUpload("上传没接上——主进程那边没回话，稍后再试一次。", []);
+  }
+}
+
 /**
  * 让 AI 整理入库：预填一句指令，**不自动发送**（发送权在用户手里，
  * 与去 AI 味 / 书稿体检 / 左栏检查同一条纪律）。落库那一步仍受 write_doc 的逐条审批。
@@ -263,6 +313,10 @@ function keydown(event: KeyboardEvent): void {
         素材是给 AI 读的参考材料（设定、资料、灵感），落在 <code>materials/</code> 下。
         写稿时它们会一起进上下文，模型据此保持前后一致。
       </p>
+      <p class="material-panel-note">
+        上传认 <code>txt / md / docx</code>；PDF、图片这类解不出字的会原样收进
+        <code>materials/attachments/</code>，并写一张说明卡（模型读不到里面的字）。
+      </p>
 
       <!-- 从网上搜（2026-10-24）：本面板的第二条入口——不绕对话，搜到的直接落成素材卡。 -->
       <div class="material-search">
@@ -289,6 +343,18 @@ function keydown(event: KeyboardEvent): void {
       <div class="material-panel-body">
         <p v-if="searchNote !== ''" class="material-panel-empty">{{ searchNote }}</p>
         <p v-if="added !== ''" class="material-panel-note">{{ added }}</p>
+        <!-- 上传的回执（2026-12-13）：成了一句总数，没成的逐条摆原因——不藏、不吞。 -->
+        <p v-if="uploadNote !== ''" class="material-panel-note">{{ uploadNote }}</p>
+        <ul v-if="uploadSkipped.length > 0" class="material-panel-list">
+          <li
+            v-for="(skip, index) in uploadSkipped"
+            :key="`${skip.name}#${index}`"
+            class="material-hit"
+          >
+            <span class="material-hit-title">{{ skip.name }}</span>
+            <span class="material-hit-snippet">{{ skip.reason }}</span>
+          </li>
+        </ul>
 
         <!-- 搜索结果与素材清单**并存**：搜到东西不该把「我的素材」整块顶掉，
              加进去的那一张也不该要用户点「收起」才看得见。 -->
@@ -346,6 +412,25 @@ function keydown(event: KeyboardEvent): void {
       </div>
 
       <footer class="material-panel-actions">
+        <!-- 上传（2026-12-13）：两档都无参——框在主进程弹，这里连一个路径都递不进去。 -->
+        <button
+          class="material-action"
+          type="button"
+          :disabled="!book.hasBook || uploading !== ''"
+          @click="void upload('files')"
+        >
+          <AppIcon name="attach" :size="14" />
+          {{ uploading === "files" ? "上传中…" : "上传文件…" }}
+        </button>
+        <button
+          class="material-action"
+          type="button"
+          :disabled="!book.hasBook || uploading !== ''"
+          @click="void upload('folder')"
+        >
+          <AppIcon name="folder" :size="14" />
+          {{ uploading === "folder" ? "扫描中…" : "上传文件夹…" }}
+        </button>
         <button class="material-action" type="button" @click="importInto">
           <AppIcon name="plus" :size="14" />
           导入文本到素材库

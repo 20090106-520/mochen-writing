@@ -53,16 +53,16 @@ const flat = (text: string): string => text.replace(/\s+/g, " ");
 function voiceRoundButton(): string {
   const tags = tagAttributes(templateSource(COMPOSER), "round-tool-button");
   const wired = tags.filter((attrs) => attrs.includes(':disabled="voice.button.disabled"'));
-  expect(tags.length, "圆钮三枚（＋、麦克风、更多）").toBe(3);
+  expect(tags.length, "圆钮四枚（＋、提示词增强、麦克风、更多）").toBe(4);
   expect(wired.length, "接了 voice 判定的圆钮必须恰好一枚").toBe(1);
   return wired[0] ?? "";
 }
 
-/** 不接 voice 的圆钮（`＋` 与「更多」）：它们各自的入口不许被顺手接到语音上去。 */
+/** 不接 voice 的圆钮（`＋`、提示词增强与「更多」）：它们各自的入口不许被顺手接到语音上去。 */
 function mentionRoundButton(): string {
   const tags = tagAttributes(templateSource(COMPOSER), "round-tool-button");
   const other = tags.filter((attrs) => !attrs.includes(':disabled="voice.button.disabled"'));
-  expect(other.length, "除麦克风外另两枚圆钮（＋ 与更多）").toBe(2);
+  expect(other.length, "除麦克风外另三枚圆钮（＋、提示词增强、更多）").toBe(3);
   // DOM 序里 `＋` 是第一枚；「更多」在左组末尾，不能把它当成引用素材入口。
   expect(other[0]).toContain('aria-label="引用素材"');
   return other[0] ?? "";

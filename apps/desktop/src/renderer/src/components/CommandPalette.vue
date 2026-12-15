@@ -158,6 +158,64 @@ const commands: Entry[] = [
       layout.setPaneCollapsed("right", false);
       material.toggle();
     }
+  },
+  {
+    // 灵感卡（2026-12-15）：入口在左栏「更多」组，这里给键盘留一条近路（Ctrl+K →「灵感」）。
+    // 走的是同一条事件通路，App.vue 那头只认 `mochen:open-inspiration-cards` 一个写者。
+    id: "cmd:inspiration-cards",
+    label: "灵感卡",
+    hint: "描写卡 · 桥段卡：挑一张填进输入框",
+    group: "命令",
+    keywords: "inspiration cards 灵感 描写 桥段",
+    run: () => window.dispatchEvent(new Event("mochen:open-inspiration-cards"))
+  },
+  {
+    id: "cmd:prewrite",
+    label: "开写前取齐",
+    hint: "承接口 · 伏笔 · 人物卡 · 用语规范",
+    group: "命令",
+    keywords: "prewrite 开写前 取齐 承接口 用语规范",
+    run: () => window.dispatchEvent(new Event("mochen:open-prewrite"))
+  },
+  {
+    id: "cmd:workflow",
+    label: "九阶段创作流程",
+    hint: "门禁式推进：立意 → 定稿",
+    group: "命令",
+    keywords: "workflow 流程 九阶段 门禁 大纲",
+    run: () => window.dispatchEvent(new Event("mochen:open-workflow"))
+  },
+  {
+    id: "cmd:critique",
+    label: "审校 · 考据",
+    hint: "本地读数 · 去 AI 味 · 待考线索",
+    group: "命令",
+    keywords: "critique review 审校 考据 校对 考据清单",
+    run: () => window.dispatchEvent(new Event("mochen:open-critique"))
+  },
+  {
+    id: "cmd:setting-memory",
+    label: "设定记忆复核",
+    hint: "久未出场 / 从未出现的设定",
+    group: "命令",
+    keywords: "memory setting 记忆 设定 遗忘 出场 复核",
+    run: () => window.dispatchEvent(new Event("mochen:open-setting-memory"))
+  },
+  {
+    id: "cmd:import-chat",
+    label: "导入聊天记录",
+    hint: "旧对话 → 素材库",
+    group: "命令",
+    keywords: "chat import 聊天 对话 导入 微信 qq json",
+    run: () => window.dispatchEvent(new Event("mochen:open-chat-import"))
+  },
+  {
+    id: "cmd:ocr-import",
+    label: "参考图转设定",
+    hint: "参考图 OCR → 设定描述",
+    group: "命令",
+    keywords: "ocr image 截图 识图 识别 参考图 设定",
+    run: () => window.dispatchEvent(new Event("mochen:open-ocr-import"))
   }
 ];
 

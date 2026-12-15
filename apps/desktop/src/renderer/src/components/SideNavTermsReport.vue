@@ -17,7 +17,7 @@
      八类检查的判定仍在 utils/doc-checkup 与 contracts，本组件只做「逐篇拉全文 → 各算一遍 → 摆出来」；
      展示名仍读 contracts 里的 *_LABELS，界面不另抄一份。拆的是文件，不是判定。 -->
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useBookStore } from "../stores/useBookStore";
 import { useAgentStore } from "../stores/useAgentStore";
 import { useLayoutStore } from "../stores/layoutStore";
@@ -62,6 +62,7 @@ import {
   type ReadoutRow
 } from "../utils/style-readout";
 import type { BookDoc } from "../types/book-doc";
+import { revealEditorLine } from "../utils/editor-reveal";
 
 /**
  * `open` 就是父组件那一格 v-else-if 的判据真身（notice.kind === "terms"）。
@@ -94,7 +95,7 @@ const chapterReadouts = ref<ChapterReadoutRow[]>([]);
 const styleRows = ref<ChapterStyleRow[]>([]);
 /** 本书常态那一句话（样本不足时是「立不起基线」的实话）。 */
 const styleHead = ref("");
-/** 本书腔调档案（2026-11-16）：九行只摆数不判定，样本门槛与体检同一份。 */
+/** 本书腔调档案（2026-11-16；2026-12-11 补质感／密度／声音四行）：十四行只摆数不判定，样本门槛与体检同一份。 */
 const styleReadoutRows = ref<ReadoutRow[]>([]);
 const styleReadoutNote = ref("");
 const styleReadoutChars = ref(0);
@@ -240,13 +241,18 @@ function spreadLabel(spread: number | null): string {
  * 体检条目点击直达：打开对应文稿——章节进标签、其余浏览，
  * 与 SearchPanel.jumpToHit 同一条路。对话框顺手收掉，别挡着看正文。
  */
-function openCheckupDoc(docIndex: number): void {
+async function openCheckupDoc(docIndex: number, line?: number): Promise<void> {
   const doc = checkupDocs.value[docIndex];
   if (doc === undefined) return;
   const ref = book.refOf(doc.relPath);
   if (ref === null) return;
-  if (ref.kind === "chapter") void book.openDocTab(doc.relPath);
-  else book.browse(ref);
+  if (ref.kind === "chapter") {
+    await book.openDocTab(doc.relPath);
+    if (line !== undefined && line > 0) {
+      await nextTick();
+      revealEditorLine(line);
+    }
+  } else book.browse(ref);
   emit("close");
 }
 
@@ -590,6 +596,50 @@ function openCharacterCard(name: string): void {
         这一节**只摆数、不作判据**：突发度越大越错落、虚词密度越低越像被删平、短句占比越高越像电报体——
         改不改由你看着数拍板。熵与字多样性**不上这张表**：它们随字数变长而偏高，逐章并排是拿不同长度的章比长短，会误读成「长章更活」。
         「—」是样本太短算不出（不足 10 句），不是没有。
+      </p>
+
+      <p v-if="chapterReadouts.length > 0" class="stats-section-head">
+        逐章质感／密度／声音读数（{{ chapterReadouts.length }}）
+      </p>
+      <table v-if="chapterReadouts.length > 0" class="stats-table">
+        <thead>
+          <tr>
+            <th scope="col">章</th>
+            <th scope="col" class="num">段落突发度</th>
+            <th scope="col" class="num">模糊词密度</th>
+            <th scope="col" class="num">锚点密度</th>
+            <th scope="col" class="num">解释起手密度</th>
+            <th scope="col" class="num">连接词密度</th>
+            <th scope="col" class="num">对白叙述句长差</th>
+            <th scope="col" class="num">对白书面词密度</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="row in chapterReadouts"
+            :key="row.docIndex"
+            class="is-openable"
+            :title="`点开《${docLabel(row.docIndex)}》查看`"
+            @click="openCheckupDoc(row.docIndex)"
+          >
+            <td>{{ docLabel(row.docIndex) }}</td>
+            <td class="num">{{ row.paragraphBurstiness ?? "—" }}</td>
+            <td class="num">{{ row.vaguePerThousand ?? "—" }}</td>
+            <td class="num">{{ row.anchorPerThousand ?? "—" }}</td>
+            <td class="num">{{ row.explanatoryPerThousand ?? "—" }}</td>
+            <td class="num">{{ row.connectivePerThousand ?? "—" }}</td>
+            <td class="num">{{ row.sentenceLengthGap ?? "—" }}</td>
+            <td class="num">{{ row.quotedWrittenPerThousand ?? "—" }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-if="chapterReadouts.length > 0" class="stats-note">
+        与 `check_vitality`
+        的读数同一份真身，**只有数、没有及格线**：段落突发度越大越错落（段段等长是机器味的形状之一）；
+        模糊词密度越高越抽象，锚点密度越高越具体（两枚方向相反，别捏成一个「具体性总分」）；解释起手与连接词两枚的分母是**引号外的叙述**
+        ——对白里的「所以／然后」是活人说话的样子，量进去读数就跟着对话占比走；对白叙述句长差接近 0
+        说明对白和叙述一个腔，
+        对白书面词密度高则是叙述腔漏进了人物嘴里。密度随题材浮动大，只和这本书自己的稿子比。
       </p>
 
       <p class="stats-note">

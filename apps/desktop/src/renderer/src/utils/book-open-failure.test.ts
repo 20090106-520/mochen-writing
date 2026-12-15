@@ -19,7 +19,9 @@ describe("openFailureText", () => {
         "Error invoking remote method 'book:open': Error: ENOENT: no such file or directory, open 'D:\\旧盘\\我的书\\book.json'"
       )
     );
-    expect(text).toBe("找不到这本书的目录——可能被移动、改名或删掉了。");
+    // 2026-12-12：光说「找不到」不够，得给下一步——真机上用户连点了三次就是因为没有下一步。
+    expect(text).toContain("找不到这本书的目录");
+    expect(text).toContain("打开作品目录");
     expect(text).not.toContain("ENOENT");
     expect(text).not.toContain("Error invoking");
   });

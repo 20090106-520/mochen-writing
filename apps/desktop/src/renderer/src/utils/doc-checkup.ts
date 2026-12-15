@@ -13,8 +13,9 @@
  *    人物不塌房的第一道启发式防线。
  * ⑧ 高频词口头禅榜：全书双字组合 TOP 榜——不是「疑似」判定，是给你自己看的镜子：
  *    「瞬间」「当即」「目光」用了多少次，一目了然（判线交给你）。
- * ⑨ 逐章活性／退化读数（2026-10-20）：前八类之外的一张**纯读数表**——逐章摆出尺度无关的
- *    活性／退化四枚读数（突发度／虚词密度／短句占比／平均句长），**不判定、不排序、不设线**
+ * ⑨ 逐章活性／退化读数（2026-10-20，2026-12-11 扩到质感／密度／声音）：前八类之外的**纯读数表**——
+ *    逐章摆出尺度无关的十一枚读数（句长与段落突发度／虚词密度／短句占比／平均句长／模糊词与
+ *    锚点密度／解释起手与连接词密度／对白叙述句长差与对白书面连接词密度），**不判定、不排序、不设线**
  *    （真身住 contracts 的 text-vitality / text-degeneration，这里只挑长度可比的那几枚）。
  *
  * 全部是启发式判定：报「疑似」，最终判断永远交给人。零依赖——
@@ -30,6 +31,9 @@ import {
   splitFrontmatter,
   degenerationOf,
   vitalityOf,
+  densityOf,
+  dialogueVoiceOf,
+  textureOf,
   styleProfileOf,
   styleDriftOf,
   STYLE_PROFILE_PUNCTUATION,
@@ -554,8 +558,9 @@ export function topPhrases(contents: string[]): PhraseRow[] {
 /* ────────────────────────── ⑨ 逐章活性／退化读数（2026-10-20） ────────────────────────── */
 
 /**
- * 一章的活性／退化读数行——**只有数，没有判读**（照 §一百三十五／§一百三十九 的「只摆数」范式）。
+ * 一章的活性／退化／质感／密度／声音读数行——**只有数，没有判读**（照 §一百三十五／§一百三十九 的「只摆数」范式）。
  * 判定真身在 contracts：活性三枚住 `text-vitality.ts`，退化三枚住 `text-degeneration.ts`，
+ * 质感三枚住 `text-texture.ts`，密度两枚住 `text-density.ts`，声音两枚住 `dialogue-voice.ts`；
  * 这里只挑出**长度可比的那几枚**摆出来，不重算一枚公式。
  */
 export interface ChapterReadoutRow {
@@ -570,18 +575,40 @@ export interface ChapterReadoutRow {
   shortSentenceRatio: number | null;
   /** 退化·平均句长（字，取自 `sentenceRhythmOf` 的真身）；不足句数为 null。 */
   meanSentenceLength: number | null;
+  /** 质感·段落长度突发度（尺度无关，越大越错落）；不足段数为 null。 */
+  paragraphBurstiness: number | null;
+  /** 质感·模糊限定词密度（每千字，越高越抽象）；无字为 null。 */
+  vaguePerThousand: number | null;
+  /** 质感·身体与数字锚点密度（每千字，越高越具体）；无字为 null。 */
+  anchorPerThousand: number | null;
+  /** 密度·解释性起手密度（每千字**叙述**，越高越像替读者把话说白）；叙述为空为 null。 */
+  explanatoryPerThousand: number | null;
+  /** 密度·交代性连接词密度（每千字**叙述**，越高越像把每步关系都铺出来）；叙述为空为 null。 */
+  connectivePerThousand: number | null;
+  /** 声音·对白与叙述句长差（字，对白减叙述，尺度无关）；任一侧样本不足为 null。 */
+  sentenceLengthGap: number | null;
+  /** 声音·对白书面连接词密度（每千字**对白**，越高越像叙述腔漏进人物嘴里）；对白为空为 null。 */
+  quotedWrittenPerThousand: number | null;
 }
 
 /**
  * 逐章取活性／退化读数，**按章序原样返回**。
  *
- * 【为什么只上这四枚、把熵与字多样性挡在门外】`ngramEntropy`（字符 n-gram 熵）与
+ * 【为什么只上这十一枚、把熵与字多样性挡在门外】`ngramEntropy`（字符 n-gram 熵）与
  * `diversity`（字多样性）都**随文本变长而偏高**（样本越多，罕见 n-gram／字越容易被采到，
  * 见 §一百三十五 写进 `text-vitality.ts` 的固有偏差）。多稿面板是「同一篇稿的不同版本」，
  * 字数接近，相对比较站得住；而**逐章并排是拿不同长度的章比长短**——长章天然熵高、短章天然
- * 字多样性低，把它们摆上这张表就是误用（读者会读成「长章更活」）。所以只收四枚**尺度无关／
- * 密度／比例／均值**的读数：`burstiness` / `particlePerThousand` / `shortSentenceRatio` /
- * `meanSentenceLength`。`charCount` 只当参照列，不参与判读。
+ * 字多样性低，把它们摆上这张表就是误用（读者会读成「长章更活」）。所以只收**尺度无关／
+ * 密度／比例／均值**的读数：活性一枚 `burstiness`，退化三枚（`particlePerThousand` /
+ * `shortSentenceRatio` / `meanSentenceLength`），质感三枚（`paragraphBurstiness` /
+ * `vaguePerThousand` / `anchorPerThousand`，2026-12-11 补），密度两枚
+ * （`explanatoryPerThousand` / `connectivePerThousand`，同上），声音两枚
+ * （`sentenceLengthGap` / `quotedWrittenPerThousand`，同上）——**后七枚与 `check_vitality`
+ * 的读数同一份真身**，界面这里不重算一枚公式。`charCount` 只当参照列，不参与判读。
+ *
+ * 【密度与声音两族的分母不同，别再混】密度两枚只量**引号外的叙述**（对白里的「所以／然后」
+ * 是活人说话的样子，量进去读数就跟着对话占比走）；声音两枚只量**引号内的对白**。
+ * 两族并列摆着看才成立：叙述里越少解释起手、对白里越少书面连接词，才是把话说住的样子。
  *
  * 【为什么不排序、不封顶】排序即排行（把「最碎／最平」的顶到最前），那是机器判定，本刀不做；
  * 既有按序返回的先例是 `trackCharacterAppearances`（角色出场表，全量不封顶）。本表不排序，
@@ -594,13 +621,23 @@ export function chapterReadoutRows(
   return chapters.map(({ docIndex, content }) => {
     const vitality = vitalityOf(content);
     const degeneration = degenerationOf(content);
+    const texture = textureOf(content);
+    const density = densityOf(content);
+    const voice = dialogueVoiceOf(content);
     return {
       docIndex,
       charCount: vitality.charCount,
       burstiness: vitality.burstiness,
       particlePerThousand: degeneration.particlePerThousand,
       shortSentenceRatio: degeneration.shortSentenceRatio,
-      meanSentenceLength: degeneration.meanSentenceLength
+      meanSentenceLength: degeneration.meanSentenceLength,
+      paragraphBurstiness: texture.paragraphBurstiness,
+      vaguePerThousand: texture.vaguePerThousand,
+      anchorPerThousand: texture.anchorPerThousand,
+      explanatoryPerThousand: density.explanatoryPerThousand,
+      connectivePerThousand: density.connectivePerThousand,
+      sentenceLengthGap: voice.sentenceLengthGap,
+      quotedWrittenPerThousand: voice.quotedWrittenPerThousand
     };
   });
 }

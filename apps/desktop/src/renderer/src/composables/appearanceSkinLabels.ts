@@ -84,6 +84,15 @@ export const ANIME_ART_LICENSE = "未获再分发授权";
 export const NATIVE_SKIN_ORIGIN = "墨宸原生主题";
 export const NATIVE_SKIN_LICENSE = "本仓自有";
 
+/**
+ * EVA 四套（2026-12-14）：从 `Iris-change/dsh-eva-skins` 的调色板改编成墨宸原生 token。
+ * 只搬 CSS 色值与「驾驶舱导轨 / 警示带」的构图概念，不搬它的 client.js、不挂 DSH DOM，
+ * 也不复制它 NOTICE 里声明非 MIT 的 EVA 美术素材（线稿、intro 页面、语音）。
+ * 上游源码 MIT，所以改编皮的许可仍是 MIT；EVA 角色与美术权利归各自权利人。
+ */
+export const EVA_SKIN_ORIGIN = "改编自 Iris-change/dsh-eva-skins 的 EVA 四套配色";
+export const EVA_SKIN_LICENSE = "MIT";
+
 /* ── 中文档名 ────────────────────────────────────────────────────────────
    筛选按钮上摆的是这几个词。**真身在这一份**，皮肤广场的模板只 v-for 引用，
    不在模板里写第二遍（写了就会有一处改了另一处没改）。
@@ -152,7 +161,16 @@ export const APPEARANCE_ART_LABELS: Record<AppearanceArt, string> = {
   "valley-cabin-night": "幽谷夜岚",
   "valley-cabin-day": "幽谷昼光",
   "sakura-stop-night": "樱站夜樱",
-  "sakura-stop-day": "樱站昼樱"
+  "sakura-stop-day": "樱站昼樱",
+  /* 【2026-12-15：EVA 八档签名画面】档名 = 机体 + 昼夜，与皮肤表 `eva-<机体>-<昼夜>` 一一对应。 */
+  "eva-asuka-night": "二号机夜袭",
+  "eva-asuka-day": "二号机昼装",
+  "eva-rei-night": "零号机夜瞳",
+  "eva-rei-day": "零号机昼瞳",
+  "eva-shinji-night": "初号机夜角",
+  "eva-shinji-day": "初号机昼角",
+  "eva-mari-night": "八号机夜轨",
+  "eva-mari-day": "八号机昼轨"
 };
 
 /** 挂件层的中文档名（2026-10-17 第六刀）。`none` 那一档写「无挂件」——

@@ -1,0 +1,82 @@
+/* DSH 界面（2026-12-14）。
+   插件页里那块「打开 DSH 界面」的面板：里面 `dsh-ui-panel-frame` 那一格由主进程的
+   `WebContentsView` 摆上去盖住（原生层永远在 DOM 之上），所以这里只管面板与头部怎么排。
+
+   【为什么从头写一份而不复用对话框】这个面板铺满整个窗口（除顶部窗控区），
+   不是居中的一张卡片；套 `.dialog-*` 的宽度与居中规则要覆写的比新写的多。 */
+
+.dsh-ui-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dsh-ui-open {
+  padding: 4px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-ui-open:hover {
+  border-color: var(--focus);
+}
+
+.dsh-ui-hint {
+  color: var(--text-secondary);
+  /* 字号跟着 --ui-font-size 缩放，只落在字号阶梯上（12px 那一档）。 */
+  font-size: 0.857143rem;
+  line-height: 1.5;
+}
+
+/* 顶部 50px 是窗控叠加区（`titleBarOverlay` 的高度，见 main/index.ts）：面板从它下面开始，
+   否则「收起」那颗钮会被系统窗控盖住。 */
+.dsh-ui-panel {
+  position: fixed;
+  inset: 50px 0 0 0;
+  z-index: var(--z-dialog);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-raised);
+}
+
+.dsh-ui-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-primary);
+}
+
+.dsh-ui-panel-hint {
+  flex: 1 1 auto;
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+  line-height: 1.5;
+}
+
+.dsh-ui-panel-close {
+  padding: 2px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-ui-panel-close:hover {
+  border-color: var(--focus);
+}
+
+/* 这一格被原生视图盖住：它只负责告诉页面「剩下多少地方」。 */
+.dsh-ui-panel-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+}
