@@ -391,14 +391,20 @@ export function hasFrontmatter(text: string): boolean {
   return /^\s*---\r?\n/.test(text);
 }
 
-/** YAML 标量里不能出现换行；引号只在与内容冲突时才加，保持上游/用户写法原样。 */
+/**
+ * YAML 单行标量只在真会出问题的地方加引号：值首字符是 YAML 保留指示符
+ * （`- ? : , [ ] { } # & * ! | > ' " % @ \``），或值里出现「冒号＋空格」「空格＋井号」。
+ *
+ * 2026-12-15 改：原先用字符白名单，结果 `→`、`「」`、`+` 这类技能说明里常见的符号
+ * 都会触发加引号，SkillHub 上整句说明被包成 `"……"`；而 `parseFrontmatter` 只按
+ * 第一个「: 」切、不剥引号，界面上就带着一对引号显示。改成只判 YAML 真会出问题的边界，
+ * 其余标点原样写——「保持上游写法原样」本来就是这一格的约定。
+ */
 function yamlScalar(value: string): string {
   const one = value.replace(/\r?\n/g, " ").trim();
-  return /^[A-Za-z0-9\u4e00-\u9fa5（）【】《》〈〉、，。：；！？“”‘’…—～·\s/._\-,;:!?()[\]"']*$/.test(
-    one
-  )
-    ? one
-    : `"${one.replace(/"/g, '\\"')}"`;
+  const needsQuote =
+    one === "" || /^[-?:,[\]{}#&*!|>'"%@`]/.test(one) || /:\s/.test(one) || /\s#/.test(one);
+  return needsQuote ? `"${one.replace(/"/g, '\\"')}"` : one;
 }
 
 /**

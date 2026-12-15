@@ -172,6 +172,30 @@ describe("composeSkillMd：写出来的形状与 scanSkills 真读的那几格�
     });
     expect(text).toContain("description: 只有名字");
   });
+
+  it("常见标点（箭头、直角引号、加号、括号）原样写，不整句包引号", () => {
+    const text = composeSkillMd({
+      displayName: "网文扫榜",
+      description: "全网扫榜 + 题材推荐（「去掉」)→去AI味",
+      stages: [],
+      appliesTo: [],
+      body: "正文"
+    });
+    expect(text).toContain("description: 全网扫榜 + 题材推荐（「去掉」)→去AI味");
+    expect(text).not.toContain('description: "');
+  });
+
+  it("真会破坏 YAML 的写法（冒号＋空格 / 开头是保留符）才加引号", () => {
+    const text = composeSkillMd({
+      displayName: ": 开头是冒号",
+      description: "有冒号: 空格",
+      stages: [],
+      appliesTo: [],
+      body: "正文"
+    });
+    expect(text).toContain('name: ": 开头是冒号"');
+    expect(text).toContain('description: "有冒号: 空格"');
+  });
 });
 
 describe("内置源：只有坐标，没有正文", () => {
