@@ -132,7 +132,8 @@ export async function runWindowsOcr(
           {
             windowsHide: true,
             stdio: ["ignore", "ignore", "pipe"],
-            env: { ...process.env, MOCHEN_OCR_IN: imagePath, MOCHEN_OCR_OUT: outPath }
+            // WinRT 的 GetFileFromPathAsync 只认绝对路径（真机试过：相对路径会让 Await 抛 AggregateException）。
+            env: { ...process.env, MOCHEN_OCR_IN: path.resolve(imagePath), MOCHEN_OCR_OUT: outPath }
           }
         );
       } catch (err) {
