@@ -73,6 +73,7 @@ import { buildContextPack, SKILL_HINT, SKILL_HINT_WITH_PRELOAD } from "./system-
 import { loadStyleSamples } from "./style-samples.js";
 // 大纲兜底（2026-12-05）：上下文没带大纲时，从盘上读回卷纲给章级任务单用。
 import { loadOutlineTexts } from "./outline-fallback.js";
+import { latestZhuqueReading, type ZhuqueReading } from "./zhuque-reading.js";
 
 // UNBOUND 取自 contracts（与渲染层 utils/agent-thread.ts 那份同值只是巧合）——这里不再另立一份。
 // 四轮改六轮（2026-11-26）：`read_doc` 一次只递 6000 字，两万字的长章光读就要四轮，
@@ -118,6 +119,11 @@ export interface AgentServiceDeps {
   skillDisabled?: ((id: string) => boolean) | undefined;
   /** 插件运行时（2026-10-07 批次 5-㉘）。不给 ⇒ 没有插件工具，行为与插件之前逐字一致。 */
   plugins?: PluginTools | undefined;
+  /**
+   * 朱雀 AI 味检测读数（2026-12-16）：默认取主进程缓存里当前这本书最近一次的检测结果
+   * （`zhuque-reading.ts`）。测试可注入；不给 / 返回 null ⇒ 系统提示里没有这一段。
+   */
+  zhuqueReport?: (() => ZhuqueReading | null) | undefined;
 }
 
 export interface AgentService {
@@ -528,7 +534,8 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
           outlineTexts,
           webSearchEnabled: input.webSearchEnabled,
           bookCounts: bookCountsOf(current.docs), // 判据与理由见 bookCountsOf / PromptContext
-          project: current.meta.project // W-07：提示词文案由 prompt-assembly 一处生成
+          project: current.meta.project, // W-07：提示词文案由 prompt-assembly 一处生成
+          zhuqueReport: (deps.zhuqueReport ?? latestZhuqueReading)() // 朱雀检测读数（2026-12-16）：没有就是 null
         };
         // 档案的写入范围写进提示词：它是上限不是授权，模型自己先知道能碰哪些目录。
         const prompt = `${deps.promptFor(context)}\n${writeScopeSentence(profile)}`;

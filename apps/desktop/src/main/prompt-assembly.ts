@@ -40,6 +40,9 @@ import {
 } from "./prompt-craft.js";
 // 感官通道读数（2026-11-16 拆到 prompt-sense-channels.ts，理由见那边的文件头）。
 import { senseChannelSentence } from "./prompt-sense-channels.js";
+// 朱雀 AI 味检测读数（2026-12-16）：软件刚测过的结果进系统提示，模型才能「直接读到并改」。
+import { zhuqueReportBlock } from "./prompt-zhuque.js";
+import type { ZhuqueReading } from "./zhuque-reading.js";
 // 对白段落形态（2026-11-16 拆到 prompt-dialogue-paragraph.ts，理由见那边）。
 import { dialogueParagraphSentence } from "./prompt-dialogue-paragraph.js";
 // 对白复读（2026-11-16 拆到 prompt-dialogue-repeat.ts，理由见那边）。
@@ -145,6 +148,12 @@ export interface PromptContext {
    * 卷纲 / 大纲正文。上下文已带大纲时为空数组，不会出现两份候选。
    */
   outlineTexts?: readonly string[] | undefined;
+  /**
+   * 朱雀 AI 味检测读数（2026-12-16）：软件内的检测页刚测出的一份结果，按书根缓存在主进程
+   * （`zhuque-reading.ts`）。可选：没测过 / 换了一本书 / 测的是示例文本时整段不出现，
+   * 提示词与没有这一格时逐字一致。
+   */
+  zhuqueReport?: ZhuqueReading | null | undefined;
 }
 
 /**
@@ -607,6 +616,9 @@ export function defaultPromptFor(context: PromptContext): string {
   // 只给 revise 档；当前章太短或只有一段时 polishSpotSection 自己返回空串，不注入空段。
   const polishSpots =
     context.profile.craftTier === "revise" ? polishSpotSection(activeDraftText) : "";
+  // 朱雀检测读数：只给写正文 / 改稿的档案（世界观、总编、角色档案不搬这份读数）。
+  const zhuqueBlock =
+    context.profile.craftTier === "none" ? "" : zhuqueReportBlock(context.zhuqueReport);
   return [
     "你是墨宸 AI 的写作智能体，在用户本地的一本书上工作，能直接操控这本书的资料库。",
     // 档案先说：人设与写入范围上限都出自它（spec §5.1）。
@@ -637,6 +649,9 @@ export function defaultPromptFor(context: PromptContext): string {
     ...craftSectionsFor(context.profile.craftTier),
     // 写后精修（2026-12-05）：紧跟在改稿七段之后，把这一轮要动的三处原样摆出来。
     ...(polishSpots === "" ? [] : [polishSpots]),
+    // 朱雀检测读数（2026-12-16）：软件刚测出的结论与问题片段摆在这里，用户说「按朱雀结果改」
+    // 时模型不必再问一份；没测过则整段不出现。
+    ...(zhuqueBlock === "" ? [] : [zhuqueBlock]),
     // 本书套话回流（三段）：这一轮上下文里已用滥的写法点名避开。没命中就不加这段。
     ...(bookFlavor === "" ? [] : [bookFlavor]),
     // 各章开头防套路（四段）：已有起手式点名摆出，新内容换进法。少于两章不加。

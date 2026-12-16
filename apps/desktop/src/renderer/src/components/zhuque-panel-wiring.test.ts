@@ -22,6 +22,10 @@ const panelTpl = templateSource("components/ZhuquePanel.vue");
 const panelCss = read("./zhuque-panel.css");
 const storeSrc = read("../stores/useZhuqueStore.ts");
 const mainSrc = read("../../../main/zhuque-detector.ts");
+const readingSrc = read("../../../main/zhuque-reading.ts");
+const agentSrc = read("../../../main/agent-service.ts");
+const assemblySrc = read("../../../main/prompt-assembly.ts");
+const promptUtilSrc = read("../utils/zhuque-prompt.ts");
 const channelsSrc = read("../../../../../../packages/contracts/src/ipc-channels.ts");
 
 describe("入口与挂载", () => {
@@ -65,7 +69,8 @@ describe("面板与内嵌视图", () => {
     expect(panelScript).toContain("zhuque.readUi()");
     expect(panelScript).toContain("setInterval");
     expect(panelScript).toContain("stopPolling");
-    expect(panelScript).toContain('seg.level === "ai"');
+    expect(promptUtilSrc).toContain('seg.level === "ai"');
+    expect(promptUtilSrc).toContain('seg.level === "suspect"');
   });
 
   it("store 只调四条内嵌通道，不碰 URL", () => {
@@ -101,5 +106,26 @@ describe("主进程：WebContentsView 内嵌，不再另开窗", () => {
     expect(channelsSrc).toContain('zhuqueUiClose: "zhuque:ui-close"');
     expect(channelsSrc).toContain('zhuqueUiRead: "zhuque:ui-read"');
     expect(channelsSrc).not.toContain("app:open-zhuque-detector");
+  });
+});
+
+describe("对话里的 AI 能直接读到检测结果并改（2026-12-16）", () => {
+  it("主进程把可用读数按书根缓存，对话装配系统提示时取回", () => {
+    expect(readingSrc).toContain("rememberZhuqueReading");
+    expect(readingSrc).toContain("latestZhuqueReading");
+    expect(readingSrc).toContain("installedChannelTrustDeps()?.currentBookRoot()");
+    expect(mainSrc).toContain("rememberZhuqueReading(result.report, new Date().toISOString())");
+    expect(agentSrc).toContain("deps.zhuqueReport ?? latestZhuqueReading");
+    expect(assemblySrc).toContain("zhuqueReportBlock(context.zhuqueReport)");
+  });
+
+  it("面板有「交给 AI 改」按钮：只预填不自动发送，随面板收起回到对话", () => {
+    expect(panelTpl).toContain("zhuque-ask-ai");
+    expect(panelTpl).toContain("handToAi()");
+    expect(panelScript).toContain("zhuqueFixPrompt(");
+    expect(panelScript).toContain("agent.prefillComposer(");
+    expect(panelScript).toContain('emit("close")');
+    expect(panelScript).toContain("canHandToAi");
+    expect(panelScript).not.toContain("startTurn");
   });
 });

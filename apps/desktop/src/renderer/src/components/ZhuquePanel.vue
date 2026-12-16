@@ -13,11 +13,18 @@ import type { DshUiRect, ZhuqueSegment, ZhuqueVerdictLevel } from "@mochen/contr
 import AppIcon from "./AppIcon.vue";
 import { useModalFocus } from "../composables/useModalFocus";
 import { useZhuqueStore } from "../stores/useZhuqueStore";
+import { threadKeyFor, useAgentStore } from "../stores/useAgentStore";
+import { useBookStore } from "../stores/useBookStore";
+import { useNotificationStore } from "../stores/useNotificationStore";
+import { zhuqueFixPrompt, zhuqueProblemSegments } from "../utils/zhuque-prompt";
 
 const props = defineProps<{ visible: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const zhuque = useZhuqueStore();
+const book = useBookStore();
+const agent = useAgentStore();
+const notify = useNotificationStore();
 
 const root = ref<HTMLElement>();
 useModalFocus({
@@ -113,9 +120,38 @@ const LEVEL_TEXT: Record<ZhuqueVerdictLevel, string> = {
 };
 
 /** 问题片段：被朱雀标成「AI 生成」或「疑似 AI」的段。人工段不算问题，不列。 */
-const problems = computed<ZhuqueSegment[]>(() =>
-  (zhuque.report?.segments ?? []).filter((seg) => seg.level === "ai" || seg.level === "suspect")
-);
+const problems = computed<ZhuqueSegment[]>(() => zhuqueProblemSegments(zhuque.report));
+
+/** 能不能把这份读数交给对话里的 AI 去改：得是真测出来的一份（不是示例文本、不在检测中）。 */
+const canHandToAi = computed(() => {
+  const current = zhuque.report;
+  return (
+    current !== null &&
+    current.ready &&
+    current.hasResult &&
+    !current.processing &&
+    !current.isExample
+  );
+});
+
+/**
+ * 把读数与问题片段预填进输入框，然后收起面板回到对话——**只预填、不自动发送**，
+ * 与「去 AI 味清单」「审校读数」同一条口径：发送权留在用户手里。
+ * 系统提示里另有主进程缓存的同一份读数（`zhuque-reading.ts`），模型不看这段字也读得到。
+ */
+function handToAi(): void {
+  const current = zhuque.report;
+  const rel = book.activeDocTab;
+  if (current === null || rel === null) return;
+  const title = book.docs.find((doc) => doc.relPath === rel)?.title ?? "当前文稿";
+  agent.prefillComposer(threadKeyFor(rel), zhuqueFixPrompt(current, title));
+  notify.notify({
+    title: "去 AI 味",
+    message: "朱雀检测的问题片段已填进输入框，你看过再发送。",
+    level: "info"
+  });
+  emit("close");
+}
 
 /** 当前展开全文的是哪一段（order）；null = 都只露两行。 */
 const expanded = ref<number | null>(null);
@@ -261,6 +297,10 @@ function confidenceText(value: number): string {
                 </ol>
                 <p v-else class="zhuque-readout-ok">没有揪出 AI 痕迹重的片段。</p>
               </section>
+
+              <button v-if="canHandToAi" class="zhuque-ask-ai" type="button" @click="handToAi()">
+                交给 AI 改这些片段
+              </button>
 
               <footer class="zhuque-readout-foot">
                 <span>被检测文本 {{ report.chars }} 字</span>

@@ -3,6 +3,7 @@ import { IPC_CHANNELS, type DshUiOpenResult, type ZhuqueReadResult } from "@moch
 import { handleTrusted } from "./ipc-guard.js";
 import { isZhuqueNavigationAllowed, ZHUQUE_DETECTOR_URL } from "./zhuque-navigation.js";
 import { ZHUQUE_PROBE_SCRIPT, zhuqueReadResultOf } from "./zhuque-read.js";
+import { rememberZhuqueReading } from "./zhuque-reading.js";
 import { installRemoteWindowGuards } from "./window-guards.js";
 
 /**
@@ -193,7 +194,13 @@ export function installZhuqueDetectorIpc(handle: Handler, win: BrowserWindow): v
     }
     try {
       const raw: unknown = await current.webContents.executeJavaScript(ZHUQUE_PROBE_SCRIPT);
-      return zhuqueReadResultOf(raw);
+      const result = zhuqueReadResultOf(raw);
+      // 可用的读数留给对话：面板收起后系统提示仍能读到这份结果（示例文本 / 没测完的不收，
+      // 按书根分账住在 zhuque-reading.ts）。
+      if (result.ok && result.report !== null) {
+        rememberZhuqueReading(result.report, new Date().toISOString());
+      }
+      return result;
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       return { ok: false, message: `没读出朱雀检测结果：${reason}`, report: null };

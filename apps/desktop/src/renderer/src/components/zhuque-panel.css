@@ -397,6 +397,29 @@
   line-height: 1.6;
 }
 
+/* 交给 AI 改：主按钮，与免费模型面板的强调色同一套 token。 */
+.zhuque-ask-ai {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--text-on-accent, #fff);
+  font-size: 0.857143rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zhuque-ask-ai:hover {
+  filter: brightness(1.06);
+}
+
+.zhuque-ask-ai:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .zhuque-readout-foot {
   display: flex;
   flex: 0 0 auto;
