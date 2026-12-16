@@ -277,3 +277,18 @@ Apache License 2.0 的要求集中记录在本文件，许可证原文见仓库�
 - [pangu](https://github.com/vinta/pangu.js)：MIT。中英混排空格（`apps/desktop/src/renderer/src/utils/typeset.ts`）。
 - [pinyin-pro](https://github.com/zh-lx/pinyin-pro)：MIT。命令面板的拼音检索关键字（`apps/desktop/src/renderer/src/utils/pinyin-keywords.ts`）。
 - [nzh](https://github.com/cnwhy/nzh)：BSD-2-Clause。数字转中文（`apps/desktop/src/renderer/src/utils/number-to-chinese.ts`）；BSD-2 要求随分发保留上游版权声明，许可证字段与作者见 `node_modules/nzh/package.json`。
+
+## 内置字体
+
+- **Inter**（2026-11-10 打包）：`apps/desktop/src/renderer/src/assets/fonts/InterVariable.woff2`，
+  可变字重 100–900 + 光学字号轴，SIL Open Font License 1.1；声明见 `styles/fonts.css`。
+  现在排在界面字体栈第二位（MiSans 缺字时兜西文）。
+- **MiSans**（2026-12-16 打包，界面默认字体，用户原话「我这个软件的字体整体都不好看」）：
+  `apps/desktop/src/renderer/src/assets/fonts/misans/MiSans.*.woff2`（98 片 unicode-range
+  切片，可变字重，共约 5.5MB），取自 npm 包 `misans-vf@1.0.0`（MiSans 4.009，小米官方
+  web 分发分片，字体文件未改动）；声明见 `styles/mi-sans.css`，字体栈见
+  `packages/contracts/src/appearance.ts` 的 `APPEARANCE_UI_FONT_STACKS.system`。
+  版权归小米科技有限责任公司，按《MiSans 字体知识产权许可协议》免费商用，协议要求在
+  软件中注明使用了 MiSans 字体——已写在设置中心「关于」的「字体」一条，协议原文随字体
+  放在同目录 `LICENSE-MiSans.txt` 与 `LICENSE-MiSans.pdf`。
+  **不得改编字体本身、不得把字体文件单独再分发或售卖**（随应用整体分发不受限）。

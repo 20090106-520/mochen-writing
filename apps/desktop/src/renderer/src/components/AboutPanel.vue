@@ -27,6 +27,11 @@ const FACTS: ReadonlyArray<{ term: string; detail: string }> = [
   {
     term: "密钥",
     detail: "密钥明文只进主进程落盘，渲染层永远读不回已存的明文，也不会随文稿写进任何文件。"
+  },
+  {
+    term: "字体",
+    detail:
+      "界面使用内置的 MiSans 字体（© 小米科技有限责任公司，按《MiSans 字体知识产权许可协议》免费商用）；正文字体与归属说明见仓库 docs/ATTRIBUTION.md。"
   }
 ];
 
