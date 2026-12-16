@@ -212,7 +212,9 @@ describe("createRendererApi", () => {
     await api.providerVerify("c-1");
     await api.openProviderKeyPage("mimo");
     await api.openWebSource("https://baike.so.com/doc/5586742.html");
-    await api.openZhuqueDetector();
+    await api.openZhuqueUi({ x: 30, y: 40, width: 900, height: 640 });
+    await api.moveZhuqueUi({ x: 32, y: 42, width: 900, height: 640 });
+    await api.closeZhuqueUi();
     await api.profileUpsert(profileDraft);
     await api.profileRemove("m-1");
     await api.profileEnable("m-1", true);
@@ -293,8 +295,8 @@ describe("createRendererApi", () => {
     await api.skillHubInstallPlan("dsh-market", "dsh-market");
 
     // 2026-12-05 起 82 条；此后逐批新增（技能拆分两边合起来数）：2026-12-13 → 91、12-14 → 98、
-    // 12-15 壁纸三条与参考图 OCR 一条 → 105。本轮免费模型两枚 → 107，这里 83。
-    expect(calls.length).toBe(83);
+    // 12-15 壁纸三条与参考图 OCR 一条 → 105；免费模型两枚 → 107；朱雀内嵌三条换掉一条 → 85。
+    expect(calls.length).toBe(85);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
     expect(calls.map((call) => call.channel)).toEqual([
@@ -340,8 +342,9 @@ describe("createRendererApi", () => {
       // 主进程按 http/https 白名单放行。它紧挨着上一条不是巧合——两条口径刻意相反，
       // 理由写在 main/web-source-link.ts 的文件头注释里，改之前先读那段。
       "app:open-web-source",
-      // 朱雀检测窗（2026-12-13）：不收 URL，只递「打开」——地址写死在 main/zhuque-navigation.ts。
-      "app:open-zhuque-detector",
+      "zhuque:ui-open",
+      "zhuque:ui-move",
+      "zhuque:ui-close",
       "provider:profile-upsert",
       "provider:profile-remove",
       "provider:profile-enable",
@@ -356,7 +359,6 @@ describe("createRendererApi", () => {
       "ocr:pick",
       "changes:list",
       "changes:read",
-      // 逐行对比（2026-10-13）：与上面两条一样不许从 IPC_CHANNELS 派生。
       "changes:diff",
       "changes:restore",
       // 保留上限三枚的字面通道（2026-10-06 批次 5-⑧）——不许从 IPC_CHANNELS 派生：
@@ -369,17 +371,13 @@ describe("createRendererApi", () => {
       "agent:event",
       // 握手去的这条是主进程→渲染层的推送：preload 里它只能被 on，不占 invoke 的位置。
       "app:flush-quit-request",
-      // 整书备份三条（2026-10-10）。同样不许从 IPC_CHANNELS 派生，理由同上。
       "book-backup:create",
       "book-backup:list",
       "book-backup:restore",
-      // 整本备份文件两条（2026-12-02）。同样不许从 IPC_CHANNELS 派生，理由同上。
       "book-archive:export",
       "book-archive:restore",
-      // TXT 导入两条（2026-10-11）。同样不许从 IPC_CHANNELS 派生，理由同上。
       "import:pick-preview",
       "import:commit",
-      // 全书替换（2026-10-15）。同样不许从 IPC_CHANNELS 派生，理由同上。
       "book:replace-all",
       // WebDAV 六条（2026-10-15）。同样不许从 IPC_CHANNELS 派生，理由同上。
       "webdav:config-get",
@@ -452,7 +450,8 @@ describe("createRendererApi", () => {
       ["mimo"],
       // 来源 URL 原样递出去，一个字都不许在 preload 里改写（主进程的白名单只认原串）。
       ["https://baike.so.com/doc/5586742.html"],
-      // 朱雀检测窗无参：地址在主进程，渲染层递不进东西。
+      [{ x: 30, y: 40, width: 900, height: 640 }],
+      [{ x: 32, y: 42, width: 900, height: 640 }],
       [],
       [profileDraft],
       ["m-1"],
@@ -547,6 +546,7 @@ describe("createRendererApi", () => {
       "changesRetentionSave",
       // DSH 界面收起（2026-12-14）：只关掉主进程那块内嵌视图，进点名册钉住方法面。
       "closeDshUi",
+      "closeZhuqueUi",
       "contextPreview",
       // 网页转技能（2026-11-10）：进点名册与其它技能通道同一规矩——多一枚就是多开的口子。
       "convertWebpageSkill",
@@ -613,6 +613,7 @@ describe("createRendererApi", () => {
       "materialsSearch",
       // DSH 界面挪位置（2026-12-14）：只递一块矩形，进点名册钉住方法面。
       "moveDshUi",
+      "moveZhuqueUi",
       "notify",
       "onAgentEvent",
       // 退出握手两枚（2026-10-09 P0-6）：去的那枚只能订阅、回的那枚只能 invoke，
@@ -625,8 +626,7 @@ describe("createRendererApi", () => {
       // 留档两条（2026-12-13）：打开目录、把上一版恢复回来——都无参；少一枚那颗钮点不动。
       "openSkillBackupDir",
       "openWebSource",
-      // 朱雀检测（2026-12-13）：开一扇不带 preload 的窗，方法面只此一枚。
-      "openZhuqueDetector",
+      "openZhuqueUi",
       "pickBookDirectory",
       "pickDraft",
       // 参考图 OCR（2026-12-15）：无参、只读用户刚选的那张图；进点名册钉住方法面。

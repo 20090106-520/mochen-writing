@@ -69,6 +69,8 @@ import CritiquePanel from "./components/CritiquePanel.vue";
 import SettingMemoryPanel from "./components/SettingMemoryPanel.vue";
 // 免费模型（2026-12-16）：开关 + 内嵌的 Our Free Model 页面，入口在左栏「更多」组。
 import FreeModelPanel from "./components/FreeModelPanel.vue";
+// 朱雀 AI 文本检测（2026-12-16）：从独立窗改成主窗口里的内嵌面板，入口在左栏「扩展 · AI 味检测」。
+import ZhuquePanel from "./components/ZhuquePanel.vue";
 // 导入聊天记录（2026-12-15）：父级 v-if 挂载的对话框，走 `mochen:open-chat-import` 事件。
 import ChatImportDialog from "./components/ChatImportDialog.vue";
 // 参考图 OCR 转设定（2026-12-15）：父级 v-if 挂载的对话框，走 `mochen:open-ocr-import` 事件。
@@ -98,6 +100,7 @@ const workflowOpen = ref(false);
 const critiqueOpen = ref(false);
 const settingMemoryOpen = ref(false);
 const freeModelOpen = ref(false);
+const zhuqueOpen = ref(false);
 const chatImportOpen = ref(false);
 const ocrImportOpen = ref(false);
 // 皮肤广场的浏览态（筛选 / 整窗预览 / 并排对比）。这里只读它**预览中了哪一套**，
@@ -249,7 +252,8 @@ const fullscreenFlags = computed<FullscreenFlags>(() => ({
   workflow: workflowOpen.value,
   critique: critiqueOpen.value,
   settingMemory: settingMemoryOpen.value,
-  freeModel: freeModelOpen.value
+  freeModel: freeModelOpen.value,
+  zhuque: zhuqueOpen.value
 }));
 
 function closeFullscreenPanel(key: FullscreenPanelKey): void {
@@ -305,6 +309,9 @@ function closeFullscreenPanel(key: FullscreenPanelKey): void {
     case "freeModel":
       freeModelOpen.value = false;
       return;
+    case "zhuque":
+      zhuqueOpen.value = false;
+      return;
     default: {
       const unhandled: never = key;
       return unhandled;
@@ -354,6 +361,10 @@ const openSettingMemory = (): void => {
 };
 const openFreeModel = (): void => {
   freeModelOpen.value = true;
+};
+/** 朱雀检测（2026-12-16 改为内嵌面板）：入口只派发这一枚事件，开合与互斥都在这儿。 */
+const openZhuque = (): void => {
+  zhuqueOpen.value = true;
 };
 const openChatImport = (): void => {
   chatImportOpen.value = true;
@@ -421,6 +432,7 @@ onMounted(() => {
   window.addEventListener("mochen:open-critique", openCritique);
   window.addEventListener("mochen:open-setting-memory", openSettingMemory);
   window.addEventListener("mochen:open-free-model", openFreeModel);
+  window.addEventListener("mochen:open-zhuque", openZhuque);
   window.addEventListener("mochen:open-chat-import", openChatImport);
   window.addEventListener("mochen:open-ocr-import", openOcrImport);
   applyTheme();
@@ -488,6 +500,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("mochen:open-critique", openCritique);
   window.removeEventListener("mochen:open-setting-memory", openSettingMemory);
   window.removeEventListener("mochen:open-free-model", openFreeModel);
+  window.removeEventListener("mochen:open-zhuque", openZhuque);
   window.removeEventListener("mochen:open-chat-import", openChatImport);
   window.removeEventListener("mochen:open-ocr-import", openOcrImport);
   schemeQuery?.removeEventListener("change", applyTheme);
@@ -727,6 +740,7 @@ function onGuideApply(text: string, title: string): void {
       @apply="onGuideApply"
     />
     <FreeModelPanel :visible="freeModelOpen" @close="freeModelOpen = false" />
+    <ZhuquePanel :visible="zhuqueOpen" @close="zhuqueOpen = false" />
     <NotificationToast />
     <!-- 全站提示层：挂在通知之后（两者同用 --z-toast，同档时后画者在上）。
          恒挂、无 v-if：它自己靠事件委托接管 DOM 上的 title，不随视图切换重建。 -->

@@ -115,7 +115,8 @@ describe("App.vue 装配层 · 九枚都在同一份快照里", () => {
       "WorkflowPanel",
       "CritiquePanel",
       "SettingMemoryPanel",
-      "FreeModelPanel"
+      "FreeModelPanel",
+      "ZhuquePanel"
     ]) {
       expect(appSource, `${component} 没挂在 App.vue`).toContain(`<${component}`);
     }

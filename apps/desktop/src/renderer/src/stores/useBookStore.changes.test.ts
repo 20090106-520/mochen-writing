@@ -146,8 +146,14 @@ const api = {
   openWebSource: vi.fn(async () => {
     throw new Error("不该点开搜索来源");
   }),
-  openZhuqueDetector: vi.fn(async () => {
-    throw new Error("不该打开朱雀检测窗");
+  openZhuqueUi: vi.fn(async () => {
+    throw new Error("不该打开朱雀检测");
+  }),
+  moveZhuqueUi: vi.fn(async () => {
+    throw new Error("不该挪动朱雀检测");
+  }),
+  closeZhuqueUi: vi.fn(async () => {
+    throw new Error("不该收起朱雀检测");
   }),
   listModels: vi.fn(async () => {
     throw new Error("不该拉模型");

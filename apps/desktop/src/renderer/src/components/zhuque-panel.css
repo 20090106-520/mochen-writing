@@ -1,0 +1,104 @@
+/* 朱雀 AI 文本检测面板（2026-12-16）。
+   与免费模型面板同族：--z-drawer 一档、外框读 panel-kit token；字号只落十四档，颜色只用主题变量。 */
+
+.zhuque-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, #000 42%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+.zhuque-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 94vw);
+  height: min(90vh, 880px);
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  background: var(--dropdown-bg);
+  box-shadow: var(--shadow-panel);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.zhuque-panel button {
+  font-family: inherit;
+}
+
+.zhuque-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 12px;
+}
+
+.zhuque-heading {
+  min-width: 0;
+}
+
+.zhuque-heading h3 {
+  margin: 0;
+  font-size: 1.142857rem;
+  font-weight: 600;
+}
+
+.zhuque-heading p {
+  margin: 4px 0 0;
+  font-size: 0.857143rem;
+  color: var(--text-muted);
+}
+
+.zhuque-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.zhuque-close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.zhuque-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 20px 18px;
+}
+
+.zhuque-frame {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface-main);
+  overflow: hidden;
+}
+
+.zhuque-hint {
+  margin: 0;
+  padding: 24px 16px;
+  font-size: 0.928571rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.6;
+}

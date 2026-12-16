@@ -14,10 +14,7 @@ import {
 } from "@mochen/contracts";
 import { profilesOfConnection, useProviderStore } from "./useProviderStore";
 import { SKILL_API_STUBS } from "./skill-api-stub";
-/**
- * 连接视图（2026-10-06 批次 5-⑤ 起）：**地址与密钥不再是全局一份**，
- * 每家供应商一条连接，档案挂在某条连接上。modelLabel / configured 从「启用中的档案」派生。
- */
+/** 连接视图（2026-10-06 批次 5-⑤ 起）：地址与密钥不再是全局一份，档案挂在连接上，modelLabel / configured 从「启用中的档案」派生。 */
 const VIEW: ProviderView = {
   connections: [
     {
@@ -129,7 +126,9 @@ const api = {
   providerVerify,
   openProviderKeyPage,
   openWebSource,
-  openZhuqueDetector: vi.fn(async (): Promise<boolean> => true),
+  openZhuqueUi: vi.fn(async () => ({ ok: true, message: "" })),
+  moveZhuqueUi: vi.fn(async () => undefined),
+  closeZhuqueUi: vi.fn(async () => undefined),
   profileUpsert,
   profileRemove,
   profileEnable,

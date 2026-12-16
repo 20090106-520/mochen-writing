@@ -87,8 +87,11 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     // 唯一递 URL 的一条：主进程按 http/https 白名单放行，别的 scheme 一律拒
     // （策略与理由见 main/web-source-link.ts）。
     openWebSource: (url: string) => invoke(IPC_CHANNELS.appOpenWebSource, url),
-    // 朱雀检测（2026-12-13）：不收 URL，地址写死在主进程，渲染层只递「打开」。
-    openZhuqueDetector: () => invoke(IPC_CHANNELS.appOpenZhuqueDetector),
+    // 朱雀检测内嵌（2026-12-16）：三条都不收 URL——地址写死在主进程，渲染层只递矩形
+    // （或什么也不递）。与 openDshUi 同一口径。
+    openZhuqueUi: (rect) => invoke(IPC_CHANNELS.zhuqueUiOpen, rect),
+    moveZhuqueUi: (rect) => invoke(IPC_CHANNELS.zhuqueUiMove, rect),
+    closeZhuqueUi: () => invoke(IPC_CHANNELS.zhuqueUiClose),
     profileUpsert: (draft: ProfileDraft) => invoke(IPC_CHANNELS.providerProfileUpsert, draft),
     profileRemove: (id: string) => invoke(IPC_CHANNELS.providerProfileRemove, id),
     profileEnable: (id: string, enabled: boolean) =>

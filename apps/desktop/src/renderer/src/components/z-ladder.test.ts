@@ -212,6 +212,8 @@ describe("消费点：CSS 与 Vue scoped 一律读 token，不许再写魔数", 
       "setting-memory-panel.css",
       // 免费模型（2026-12-16）：同档 --z-drawer，同进互斥表。
       "free-model-panel.css",
+      // 朱雀 AI 文本检测（2026-12-16 从独立窗改成内嵌面板）：同档 --z-drawer，同进互斥表。
+      "zhuque-panel.css",
       "NotesPanel.vue",
       "OutlinePanel.vue",
       "PromptTemplatePanel.vue",

@@ -39,14 +39,15 @@ const isActive = computed(
 const expanded = computed(() => layout.extensionsOpen || isActive.value);
 
 /**
- * 朱雀 AI 文本检测（2026-12-13，用户要求）：点它开一扇独立窗，查完关掉就回稿子。
+ * 朱雀 AI 文本检测（2026-12-13 独立窗；2026-12-16 用户要求不单开窗口 → 嵌在主窗口的面板里）。
  *
- * 【为什么不改 centerView】它不是本应用的一页，而是「嵌进来的一扇窗」：
+ * 【为什么不改 centerView】它不是本应用的一页，而是浮在页面上的整屏面板：
  * 把它算成一页，左栏会亮起「扩展」、中栏却还是工作台，两个高亮各说各话。
- * 所以这一枚只派发开窗动作，active 状态一概不碰（点了之后仍然停在原来那一页）。
+ * 所以这一枚只派发开面板的事件（App.vue 听 `mochen:open-zhuque` 并登记进整屏互斥表），
+ * active 状态一概不碰（点了之后仍然停在原来那一页）。
  */
-function openZhuqueDetector(): void {
-  void window.mochen.openZhuqueDetector();
+function openZhuquePanel(): void {
+  window.dispatchEvent(new Event("mochen:open-zhuque"));
 }
 </script>
 
@@ -112,14 +113,14 @@ function openZhuqueDetector(): void {
         <span>皮肤广场</span>
         <AppIcon class="nav-subrow-chevron" name="chevron" :size="11" />
       </button>
-      <!-- AI 味检测（2026-12-13）：唯一一枚**不切页**的子入口——开的是独立窗，
-           所以没有 is-active / aria-current，也不写 chevron（那两样都在说「会换页」）。 -->
+      <!-- AI 味检测（2026-12-13；2026-12-16 改为内嵌面板）：唯一一枚**不切页**的子入口——
+           开的是整屏面板，所以没有 is-active / aria-current，也不写 chevron（那两样都在说「会换页」）。 -->
       <button
         class="nav-subrow"
         type="button"
         data-nav-id="zhuque"
         title="在软件内打开腾讯朱雀，测正文的 AI 味"
-        @click="openZhuqueDetector()"
+        @click="openZhuquePanel()"
       >
         <AppIcon name="globe" :size="15" />
         <span>AI 味检测</span>

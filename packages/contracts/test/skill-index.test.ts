@@ -53,8 +53,9 @@ describe("技能库索引（skillIndexBlock）", () => {
     expect(out.shown).toBe(SKILL_INDEX_MAX_ITEMS);
     expect(out.text).toContain(`库里共 ${SKILL_INDEX_MAX_ITEMS + 6} 条`);
     expect(out.text).toContain("use_skill 不带参数");
-    // 没列出来的那条不该偷偷混进去。
-    expect(out.text).not.toContain("global:s24");
+    // 没列出来的那条不该偷偷混进去（按新额度动态取第一条被截掉的编号）。
+    const firstDropped = `global:s${String(SKILL_INDEX_MAX_ITEMS).padStart(2, "0")}`;
+    expect(out.text).not.toContain(firstDropped);
   });
 
   it("字数有闸：一份 description 写成长文，也不会把整段额度吃掉", () => {

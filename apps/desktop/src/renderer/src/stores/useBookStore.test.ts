@@ -68,7 +68,9 @@ const api = {
   providerVerify: offLimits("providerVerify"),
   openProviderKeyPage: offLimits("openProviderKeyPage"),
   openWebSource: offLimits("openWebSource"),
-  openZhuqueDetector: offLimits("openZhuqueDetector"),
+  openZhuqueUi: offLimits("openZhuqueUi"),
+  moveZhuqueUi: offLimits("moveZhuqueUi"),
+  closeZhuqueUi: offLimits("closeZhuqueUi"),
   listModels: offLimits("listModels"),
   createBook: offLimits("createBook"),
   createDoc: offLimits("createDoc"),
@@ -109,8 +111,7 @@ const api = {
   ...SKILL_API_STUBS,
   installMarketSkill: offLimits("installMarketSkill"),
   uninstallMarketSkill: offLimits("uninstallMarketSkill"),
-  // 插件四枚（2026-10-07 批次 5-㉚）：与上面同一口径——这一批测的是书，
-  // 插件是应用级的东西，越权调用就该当场抛而不是静默返回空。
+  // 插件四枚（2026-10-07 批次 5-㉚）：与上面同一口径——这一批测的是书，插件是应用级的东西，越权调用当场抛。
   listPlugins: offLimits("listPlugins"),
   togglePlugin: offLimits("togglePlugin"),
   uninstallPlugin: offLimits("uninstallPlugin"),
@@ -118,8 +119,7 @@ const api = {
   // 允许插件运行（2026-11-26）：与上面四枚同一口径，这一批测的是书，越权调用当场抛。
   approvePluginConsent: offLimits("approvePluginConsent"),
   pluginConsentDiff: offLimits("pluginConsentDiff"),
-  // 设定落盘两枚（2026-10-09 扫描总单 P0-7）：书本身不碰 `.mochen/data/` 那三份设定，
-  // 越权调用照样当场抛，而不是静默给一份空数据。
+  // 设定落盘两枚（2026-10-09 扫描总单 P0-7）：书本身不碰 `.mochen/data/` 那三份设定，越权调用当场抛。
   readBookData: offLimits("readBookData"),
   writeBookData: offLimits("writeBookData"),
   // 只重算一篇（2026-10-10 P1-4 后半）与回收站三条、更新检查（同日）：satisfies RendererApi 要求它们在场，但这些用例一条都不消费——空实现回合法形状，真被调到也不至于污染用例。

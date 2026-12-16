@@ -628,7 +628,7 @@ app.whenReady().then(async () => {
   });
   // 搜索来源的点开（批次 5-⑨）：本仓唯一递 URL 的一条，靠 http/https 白名单放行。
   registerWebSourceIpc((channel, fn) => ipcMain.handle(channel, fn), shell);
-  // 朱雀 AI 文本检测（2026-12-13）：地址写死在 zhuque-detector，渲染层只递「打开」。
+  // 朱雀 AI 文本检测（2026-12-16 改为嵌在主窗口）：地址写死在 zhuque-navigation，渲染层只递矩形。
   installZhuqueDetectorIpc((channel, fn) => ipcMain.handle(channel, fn), win);
   installDshUiIpc((channel, fn) => ipcMain.handle(channel, fn), win, dshHost);
   // 外观读写仍走 appearance-store 同一份真身；保存成功后顺手刷新窗控叠加区配色。

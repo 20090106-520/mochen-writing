@@ -318,9 +318,15 @@ export function matchSkillRef(wanted: string, refs: readonly SkillRef[]): SkillR
  * 【为什么要双闸】条数与字数各一道：只限条数挡不住「一份技能写了一千字 description」，
  * 只限字数挡不住「三百条各一行」——后者会把提示词里的技能段挤到让人无法阅读。
  * 超出的部分不静默丢弃，末尾如实报「还有 N 条没列出」并给出列全的办法。
+ *
+ * 【2026-12-16 放宽额度】按 id 排序的硬截断 + 24 条 / 1800 字的上限，在库里装上
+ * 三十多枚技能后（SkillHub 小说技能入仓）会把 `qidian…` / `summeru…` / `writing…`
+ * 这些排在后面的整批挡在索引之外：模型压根看不到它们，自动技能选不中、`use_skill`
+ * 也想不到——用户看到的正是「装了用不上」。额度提到 60 条 / 4800 字：常规的几十枚
+ * 技能一轮就能全列出来（连说明一起大约就是这些字），双闸本身保留着挡异常技能库。
  */
-export const SKILL_INDEX_MAX_ITEMS = 24;
-export const SKILL_INDEX_MAX_CHARS = 1800;
+export const SKILL_INDEX_MAX_ITEMS = 60;
+export const SKILL_INDEX_MAX_CHARS = 4800;
 
 export interface SkillIndexOptions {
   maxItems?: number;

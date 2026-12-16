@@ -103,8 +103,15 @@ export const IPC_CHANNELS = {
   providerVerify: "provider:verify",
   appOpenExternal: "app:open-external",
   appOpenWebSource: "app:open-web-source",
-  /** 打开内置的朱雀 AI 文本检测窗口（2026-12-13，用户要求不用再切浏览器）。 */
-  appOpenZhuqueDetector: "app:open-zhuque-detector",
+  /**
+   * 朱雀 AI 文本检测嵌进主窗口（2026-12-16，用户要求「不要单开窗口，点击就在软件里用」）。
+   *
+   * 与 DSH 界面内嵌同一套：主进程开一块 `WebContentsView` 浮在页面之上，渲染层报位置
+   * （open/move）与收起（close）。三条都不收 URL：地址写死在 `zhuque-navigation.ts`。
+   */
+  zhuqueUiOpen: "zhuque:ui-open",
+  zhuqueUiMove: "zhuque:ui-move",
+  zhuqueUiClose: "zhuque:ui-close",
   providerListModels: "provider:list-models",
   /**
    * 拉当前模型的剩余额度（2026-12-05）。只在主进程出网，**只读**。

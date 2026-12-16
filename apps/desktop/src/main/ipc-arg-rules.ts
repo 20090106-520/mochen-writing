@@ -252,6 +252,10 @@ export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
   // 那边夹的才是真窗口。这里只判「是不是一个对象」。
   [IPC_CHANNELS.dshUiOpen]: [objectRule("DSH 界面区域")],
   [IPC_CHANNELS.dshUiMove]: [objectRule("DSH 界面区域")],
+  // 朱雀检测内嵌（2026-12-16）：与 DSH 界面同一条规矩——只判「是不是一个对象」，
+  // 各格是不是数字、会不会越出窗口，由 `zhuque-detector.ts` 现收现验并夹到内容区里。
+  [IPC_CHANNELS.zhuqueUiOpen]: [objectRule("朱雀检测区域")],
+  [IPC_CHANNELS.zhuqueUiMove]: [objectRule("朱雀检测区域")],
   // 免费模型开关（2026-12-16）：只收一个布尔（true＝用免费模型）；起停与切哪条模型全在主进程。
   [IPC_CHANNELS.dshFreeModelSwitch]: [booleanRule("免费模型开关")],
   [IPC_CHANNELS.changesRead]: [relPath("那条备份")],

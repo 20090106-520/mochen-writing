@@ -1,105 +1,184 @@
-import { BrowserWindow, shell } from "electron";
-import { IPC_CHANNELS } from "@mochen/contracts";
+import { BrowserWindow, WebContentsView, shell, type Rectangle } from "electron";
+import { IPC_CHANNELS, type DshUiOpenResult } from "@mochen/contracts";
 import { handleTrusted } from "./ipc-guard.js";
 import { isZhuqueNavigationAllowed, ZHUQUE_DETECTOR_URL } from "./zhuque-navigation.js";
 import { installRemoteWindowGuards } from "./window-guards.js";
 
 /**
- * 内置的朱雀 AI 文本检测窗口（2026-12-13，用户要求）。
+ * 内置的朱雀 AI 文本检测（2026-12-13 首版为独立窗；2026-12-16 改为嵌在主窗口里）。
  *
- * 【用户要什么】查正文的「AI 味」时不想再切浏览器：点左栏「扩展 · AI 味检测」，
- * 朱雀那一页直接在软件里打开，测完关掉就回到稿子上。
+ * 【用户要什么】查正文的「AI 味」时不想再切浏览器，也不想另开一扇窗：点左栏
+ * 「扩展 · AI 味检测」，朱雀那一页直接长在主窗口的面板里，测完关掉就回到稿子上。
  *
- * 【为什么是一扇独立的 BrowserWindow，不是主界面里的一格】
- * 那一页是腾讯的远程站点（要扫码登录、会跳自己的域名）：
- * - 塞进主界面只能走 `<webview>`（本仓 `webviewTag` 是关的，开了等于把整个 Chromium 的
- *   嵌入能力交回渲染层）或 iframe（对方带 X-Frame-Options，根本载不进来）；
- * - 开一扇**不带 preload** 的窗，远程页面拿不到 `window.mochen`，也进不了 IPC 来源白名单，
- *   边界比「在主界面里给它让一块地」干净得多。
+ * 【为什么现在是 `WebContentsView`，不是 `<iframe>` / `<webview>`】
+ * 那一页是腾讯的远程站点（要扫码登录、会跳自己的域名）。iframe 载不进来（对方带
+ * X-Frame-Options），本仓的 `webviewTag` 又是关着的。`WebContentsView` 挂在主窗口的
+ * `contentView` 下，是主窗口里的一块原生视图——与 DSH 界面内嵌（`dsh-ui-view.ts`）同一套。
+ * 位置由渲染层量出来（`getBoundingClientRect`）报给主进程，主进程按窗口内容区夹一遍再摆。
  *
- * 【这扇窗的安全口径】
- * - `nodeIntegration: false` + `contextIsolation: true` + `sandbox: true`，且**不给 preload**；
- * - 独立分区 `persist:zhuque`：登录态自己留，不污染主窗口的 session（也让权限拒绝只作用在这扇窗）；
- * - `setWindowOpenHandler` 一律 deny：同域跳转在本窗内消化，站外 http/https 交给系统浏览器，
- *   其余协议（file/javascript/data）直接丢弃；
- * - `will-navigate` 同一条域名白名单，挡掉远程页面把窗口导航去别处；
+ * 【这页的安全口径（与独立窗时代一致）】
+ * - `nodeIntegration: false` + `contextIsolation: true` + `sandbox: true`，且**不给 preload**：
+ *   远程页面拿不到 `window.mochen`，也进不了 IPC 来源白名单；
+ * - 独立分区 `persist:zhuque`：登录态自己留，不污染主窗口的 session（权限拒绝也只作用在这页）；
+ * - 导航闸收口在 `window-guards.ts`：`setWindowOpenHandler` 一律 deny，同域跳转在本视图消化，
+ *   站外 http/https 交给系统浏览器，其余协议直接丢弃；`will-navigate` 走 `isZhuqueNavigationAllowed`；
  * - 权限请求（摄像头/麦克风/通知/剪贴板读）一律拒——检测工具要这些没有正当理由。
  *
- * 【为什么不收 URL】地址写死在 `zhuque-navigation.ts`（`app:open-zhuque-detector` 零参数），
- * 渲染层只递「打开」这一个动作，与密钥页 `app:open-external` 同一口径：
- * 能递 URL 的通道本仓只留 `app:open-web-source` 一条，不为这扇窗再开第二条。
- *
- * 【白名单为什么是 tencent.com / qq.com】检测页本体在 matrix.tencent.com，
- * 扫码登录与静态资源会走 qq.com 一系的域名。站外链接不留在窗里，转给系统浏览器——
- * 这扇窗的职责只有「测这一页」，不是第二个浏览器。判据住在 `zhuque-navigation.ts`（纯函数，可测）。
+ * 【为什么不收 URL】地址写死在 `zhuque-navigation.ts`（`zhuque:ui-open` 只收一块矩形），
+ * 与 `dsh-ui-view.ts` 同一口径：渲染层只递「摆在哪」，地址一个字都递不进来。
  */
+type Handler = (channel: string, fn: (...args: unknown[]) => unknown) => void;
 
-/** 同一时刻只留一扇：再点一次就是把已有那扇叫到前面。 */
-let current: BrowserWindow | null = null;
+/** 这块区域至少这么大才值得摆出来：再小连检测页的输入框都放不下。 */
+const MIN_SIDE = 120;
 
-/** 打开（或前置）朱雀检测窗。返回 true 表示窗口已就绪。 */
-export function openZhuqueWindow(parent: BrowserWindow | null): boolean {
-  if (current !== null && !current.isDestroyed()) {
-    if (current.isMinimized()) current.restore();
-    current.show();
-    current.focus();
-    return true;
+/** 独立分区：朱雀的登录态自己留，不污染主窗口的 session。 */
+const PARTITION = "persist:zhuque";
+
+let view: WebContentsView | null = null;
+let parent: BrowserWindow | null = null;
+/** 最近一次摆好的位置：窗口缩放时先用它夹一遍，等渲染层重报再精确对齐。 */
+let lastRect: Rectangle | null = null;
+
+/**
+ * 渲染层量出来的矩形 → 窗口内容区里的一块矩形。
+ *
+ * 不是数字、或小到没意义时给 `null`（那时宁可不动，也不摆一块 1×1 的残片）。
+ * 越界只夹不扩：渲染层量的是 DOM，窗口这一侧才是真的边界。
+ */
+function fit(raw: unknown, win: BrowserWindow): Rectangle | null {
+  const box = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const value = (input: unknown): number =>
+    typeof input === "number" && Number.isFinite(input) ? Math.round(input) : Number.NaN;
+  const x = value(box.x);
+  const y = value(box.y);
+  const width = value(box.width);
+  const height = value(box.height);
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height)
+  ) {
+    return null;
   }
+  if (width < MIN_SIDE || height < MIN_SIDE) return null;
+  const size = win.getContentSize();
+  const winWidth = size[0] ?? 0;
+  const winHeight = size[1] ?? 0;
+  const left = Math.min(Math.max(x, 0), Math.max(winWidth - MIN_SIDE, 0));
+  const top = Math.min(Math.max(y, 0), Math.max(winHeight - MIN_SIDE, 0));
+  return {
+    x: left,
+    y: top,
+    width: Math.min(width, winWidth - left),
+    height: Math.min(height, winHeight - top)
+  };
+}
 
-  const win = new BrowserWindow({
-    width: 1200,
-    height: 860,
-    minWidth: 860,
-    minHeight: 600,
-    ...(parent === null ? {} : { parent }),
-    title: "朱雀 AI 文本检测",
-    autoHideMenuBar: true,
-    show: false,
-    backgroundColor: "#ffffff",
+/** 收掉视图（幂等）。窗口先一步销毁时那两下都成了空操作，不会抛。 */
+function destroy(): void {
+  const current = view;
+  view = null;
+  lastRect = null;
+  if (current === null) return;
+  const owner = parent;
+  if (owner !== null && !owner.isDestroyed()) owner.contentView.removeChildView(current);
+  try {
+    current.webContents.close();
+  } catch {
+    /* 已经关掉了：没有副作用。 */
+  }
+}
+
+/** 造（或复用）视图，并把它挂到主窗口的 contentView 上。首次创建时载入检测页。 */
+function ensureView(win: BrowserWindow): WebContentsView {
+  const existing = view;
+  if (existing !== null && !existing.webContents.isDestroyed()) return existing;
+  const created = new WebContentsView({
     webPreferences: {
       // 远程页面：**不配 preload**、不开 node、开沙箱，它拿不到 window.mochen。
+      sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true,
-      // 独立分区：登录态自己留，权限拒绝也只作用在这扇窗上。
-      partition: "persist:zhuque"
+      partition: PARTITION
     }
   });
-  win.once("ready-to-show", () => win.show());
-
-  const contents = win.webContents;
-  // 导航闸与「新窗口一律 deny」收口在 window-guards.ts（全仓只许一处 preventDefault）；
-  // 这里只递「哪些地址算这扇窗自己人」这一条判据。
+  created.setBackgroundColor("#ffffff");
+  win.contentView.addChildView(created);
+  // 导航闸只许有一处（`ipc-guard-coverage.test.ts` 钉着）：动作与 DSH 内嵌视图同款，
+  // 判据是朱雀那一页自己的域名白名单（tencent.com / qq.com）。
   installRemoteWindowGuards(
     {
-      onWillNavigate: (handler) => contents.on("will-navigate", handler),
-      setWindowOpenHandler: (handler) => contents.setWindowOpenHandler(handler),
+      onWillNavigate: (handler) => created.webContents.on("will-navigate", handler),
+      setWindowOpenHandler: (handler) => created.webContents.setWindowOpenHandler(handler),
       openExternal: (url) => {
         void shell.openExternal(url);
       },
       loadInWindow: (url) => {
-        void contents.loadURL(url);
+        void created.webContents.loadURL(url);
       }
     },
     isZhuqueNavigationAllowed
   );
-  contents.session.setPermissionRequestHandler((_contents, _permission, callback) => {
+  created.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => {
     callback(false);
   });
-
-  void contents.loadURL(ZHUQUE_DETECTOR_URL);
-
-  current = win;
-  win.on("closed", () => {
-    if (current === win) current = null;
+  created.webContents.on("did-fail-load", (_event, code, description, url) => {
+    console.error(`[朱雀] 检测页没载入（${String(code)} ${description}）：${url}`);
   });
-  return true;
+  void created.webContents.loadURL(ZHUQUE_DETECTOR_URL).catch((error: unknown) => {
+    console.error(`[朱雀] 检测页没打开：${error instanceof Error ? error.message : String(error)}`);
+  });
+  view = created;
+  return created;
 }
 
-/** 只注册这一条通道；它不碰任何 store，纯粹是开窗动作。 */
-export function installZhuqueDetectorIpc(
-  handle: (channel: string, fn: (...args: unknown[]) => unknown) => void,
-  parent: BrowserWindow
-): void {
-  handleTrusted(handle, IPC_CHANNELS.appOpenZhuqueDetector, async () => openZhuqueWindow(parent));
+/**
+ * 三条通道：打开（带矩形）/ 挪位置（带矩形）/ 收起（无参）。只注册这几条，不碰任何 store。
+ *
+ * 为什么 open 直接返回回执：检测页在主进程里就能 loadURL（不像 DSH 界面要等内核起 web 服务），
+ * 所以「已摆好」当场可知；载入失败另有 `did-fail-load` 日志，不假装成功。
+ */
+export function installZhuqueDetectorIpc(handle: Handler, win: BrowserWindow): void {
+  parent = win;
+  // 窗口关掉 / 页面整页重载（HMR、崩溃后自动重载）之后，DOM 里那块面板已经没了：
+  // 视图不能自己继续飘在界面上，跟着收掉。
+  win.on("closed", () => destroy());
+  win.webContents.on("did-navigate", () => destroy());
+  win.on("resize", () => {
+    const current = view;
+    const rect = lastRect;
+    if (current === null || rect === null) return;
+    const box = fit(rect, win);
+    if (box !== null) current.setBounds(box);
+  });
+
+  handleTrusted(
+    handle,
+    IPC_CHANNELS.zhuqueUiOpen,
+    async (_event, raw): Promise<DshUiOpenResult> => {
+      const box = fit(raw, win);
+      if (box === null) {
+        return { ok: false, message: "那块区域还没排出来：先把面板打开，稍等一下再点一次。" };
+      }
+      const target = ensureView(win);
+      target.setBounds(box);
+      lastRect = box;
+      return { ok: true, message: "" };
+    }
+  );
+
+  handleTrusted(handle, IPC_CHANNELS.zhuqueUiMove, async (_event, raw): Promise<void> => {
+    const current = view;
+    if (current === null) return;
+    const box = fit(raw, win);
+    if (box === null) return;
+    lastRect = box;
+    current.setBounds(box);
+  });
+
+  handleTrusted(handle, IPC_CHANNELS.zhuqueUiClose, async (): Promise<void> => {
+    destroy();
+  });
 }

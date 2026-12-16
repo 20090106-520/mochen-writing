@@ -275,8 +275,14 @@ export const api = {
   openWebSource: vi.fn(async (): Promise<never> => {
     throw new Error("agent-store-fixture 不该调用 openWebSource");
   }),
-  openZhuqueDetector: vi.fn(async (): Promise<never> => {
-    throw new Error("agent-store-fixture 不该调用 openZhuqueDetector");
+  openZhuqueUi: vi.fn(async (): Promise<never> => {
+    throw new Error("agent-store-fixture 不该调用 openZhuqueUi");
+  }),
+  moveZhuqueUi: vi.fn(async (): Promise<never> => {
+    throw new Error("agent-store-fixture 不该调用 moveZhuqueUi");
+  }),
+  closeZhuqueUi: vi.fn(async (): Promise<never> => {
+    throw new Error("agent-store-fixture 不该调用 closeZhuqueUi");
   }),
   listModels: vi.fn(async (): Promise<ModelListResult> => ({
     ok: true,

@@ -34,7 +34,7 @@ import type { SkillApi } from "./ipc-skill.js";
 // 插件那一段（2026-12-13 拆出去）：与技能同属扩展面，理由写在那边文件头。
 import type { PluginApi } from "./ipc-plugin.js";
 // DSH 插件那一段（2026-12-14）：外部 DSH bundle，与上一条是本仓自己的插件不是一回事。
-import type { DshApi } from "./ipc-dsh.js";
+import type { DshApi, DshUiOpenResult, DshUiRect } from "./ipc-dsh.js";
 // SkillHub 原生广场（2026-12-14）：只读的目录/分类/安装计划，装卸仍走 DshApi。
 import type { SkillHubApi } from "./ipc-skillhub.js";
 import type { ContextKind } from "./agent-profile.js";
@@ -524,14 +524,18 @@ export interface RendererApi extends SettingsBackupApi, SkillApi, PluginApi, Dsh
    */
   openWebSource(url: string): Promise<boolean>;
   /**
-   * 打开内置的朱雀 AI 文本检测窗口（2026-12-13）。
+   * 打开内嵌在主窗口里的朱雀 AI 文本检测（2026-12-16，取代原先另开一扇独立窗）。
    *
-   * 【为什么单开一扇窗、而不是内嵌到主界面】那一页是腾讯的远程站点，要登录、要跳自己的域名；
-   * 塞进主界面只能走 `<webview>`（本仓关着 webviewTag）或 iframe（对方站点带 X-Frame-Options）。
-   * 单开一扇**不带 preload** 的 BrowserWindow，远程页面拿不到 `window.mochen`，边界最干净。
-   * 不收 URL：地址写死在主进程（`zhuque-detector.ts`），渲染层只递「打开」这一个动作。
+   * 【仍不收 URL】地址写死在主进程（`zhuque-detector.ts` / `zhuque-navigation.ts`），
+   * 渲染层只递一块矩形：那块区域是页面排版量出来的（`getBoundingClientRect`），主进程按
+   * 窗口内容区夹一遍再摆 `WebContentsView`——与 `openDshUi` 同一形状、同一安全口径
+   * （无 preload、独立 `persist:zhuque` 分区、导航白名单 `tencent.com` / `qq.com`）。
    */
-  openZhuqueDetector(): Promise<boolean>;
+  openZhuqueUi(rect: DshUiRect): Promise<DshUiOpenResult>;
+  /** 挪朱雀检测内嵌视图的位置（面板缩放 / 窗口改大小）。没打开时主进程静默忽略。 */
+  moveZhuqueUi(rect: DshUiRect): Promise<void>;
+  /** 收起朱雀检测内嵌视图（幂等）。 */
+  closeZhuqueUi(): Promise<void>;
   /** 添加一条模型档案并设为启用（同一条连接里同名幂等）；连接还没配过会被拒绝。 */
   profileUpsert(draft: ProfileDraft): Promise<ProviderView>;
   /** 删除一条模型档案；删的是启用条时就没有启用模型了，发请求会得到诚实报错。 */
