@@ -16,55 +16,114 @@ import { handleTrusted } from "./ipc-guard.js";
 /** 与 `dsh-plugin-ipc.ts` 同款：只用来登记通道，不直接依赖 electron。 */
 type Handler = (channel: string, fn: (...args: unknown[]) => unknown) => void;
 
-/** 只读端点（GET）。页面打开一次要拉的就是这几张表。 */
+/** 只读端点（GET）。整页原版前端（vendor/our-free-model）会问到的都在这儿。 */
 const GET_PATHS: ReadonlySet<string> = new Set([
   "/summary",
   "/stats",
+  "/perf",
+  "/perf/series",
+  "/outlet",
+  "/subscriptions",
+  "/subscriptions/discover",
+  "/providers",
   "/combos",
   "/token-saver",
   "/local-optimize",
   "/clients",
+  "/meta",
+  "/eac/status",
+  "/eac/login/poll",
+  "/pool",
+  "/disclaimer",
+  "/announcement",
+  "/announcements",
+  "/picks",
+  "/update/status",
   "/chan-gateway",
   "/chan-gateway/key",
-  "/providers",
-  "/picks",
-  "/meta",
-  "/update/status",
   "/forward/key",
   "/forward/lan/key",
   "/forward/lan/addresses",
-  "/outlet",
-  "/announcements",
-  "/disclaimer",
-  "/eac/status",
-  "/extensions"
+  "/feedback",
+  "/extensions",
+  "/extensions/cover",
+  "/egress/url",
+  "/engine/status"
 ]);
 
 /** 会改状态或触发动作的端点（POST）。 */
 const POST_PATHS: ReadonlySet<string> = new Set([
+  "/settings",
   "/refresh",
   "/reprobe",
-  "/settings",
-  "/token-saver",
-  "/local-optimize",
+  "/lane/clear",
+  "/lane/echo",
+  "/reload-notice/ack",
+  "/eac/login/start",
+  "/eac/login/cancel",
+  "/eac/logout",
+  "/open-external",
+  "/disclaimer/ack",
+  "/announcement/ack",
+  "/announcements/ack",
+  "/announcements/refresh",
+  "/update/check",
+  "/update/apply",
+  "/reload",
+  "/providers",
+  "/providers/remove",
+  "/providers/test",
+  "/providers/discover",
   "/combos",
+  "/combos/preview",
+  "/token-saver",
+  "/token-saver/headroom-test",
+  "/local-optimize",
+  "/subscriptions/import",
+  "/subscriptions/import-local",
+  "/subscriptions/quota",
+  "/subscriptions/enabled",
+  "/subscriptions/remove",
   "/chan-gateway/apply",
   "/chan-gateway/rotate",
   "/forward/rotate",
   "/forward/lan/rotate",
   "/bench",
-  "/announcements/refresh",
-  "/announcements/ack",
-  "/announcement/ack",
-  "/update/check"
+  "/feedback/start",
+  "/feedback/poll",
+  "/feedback/signout",
+  "/feedback/submit",
+  "/extensions/registry/refresh",
+  "/extensions/install",
+  "/extensions/uninstall",
+  "/extensions/toggle",
+  "/extensions/config",
+  "/extensions/secret",
+  "/extensions/self-test",
+  "/engine/start",
+  "/engine/refresh"
 ]);
 
-/** 慢端点单独放宽超时：探测一整轮、测一次真实生成、查更新都不是几秒钟的事。 */
+/** 慢端点单独放宽超时：探测一整轮、测一次真实生成、装扩展、更新整包都不是几秒钟的事。 */
 const TIMEOUT_MS: Readonly<Record<string, number>> = {
   "/refresh": 600_000,
   "/reprobe": 600_000,
   "/bench": 330_000,
-  "/update/check": 60_000
+  "/update/check": 60_000,
+  "/update/apply": 600_000,
+  "/engine/start": 120_000,
+  "/engine/refresh": 60_000,
+  "/providers/discover": 120_000,
+  "/subscriptions/quota": 120_000,
+  "/extensions/install": 120_000,
+  "/extensions/registry/refresh": 120_000,
+  "/eac/login/start": 30_000,
+  "/eac/login/cancel": 30_000,
+  "/eac/login/poll": 30_000,
+  "/feedback/start": 30_000,
+  "/feedback/poll": 30_000,
+  "/feedback/submit": 30_000,
+  "/lane/echo": 30_000
 };
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -136,7 +195,8 @@ async function send(
   path: string,
   method: "GET" | "POST",
   body: unknown,
-  timeoutMs: number
+  timeoutMs: number,
+  basePath = "/api/our-free-model"
 ): Promise<FreeModelApiResult> {
   const payload = method === "POST" && body !== undefined ? JSON.stringify(body) : undefined;
   let lastMessage = "";
@@ -150,7 +210,7 @@ async function send(
     }
     try {
       const response = await timedFetch(
-        `${active.origin}/api/our-free-model${path}`,
+        `${active.origin}${basePath}${path}`,
         {
           method,
           redirect: "error",
@@ -165,6 +225,20 @@ async function send(
       if ((response.status === 401 || response.status === 403) && attempt === 0) {
         session = null;
         continue;
+      }
+      const contentType = response.headers.get("content-type") ?? "";
+      if (response.ok && contentType.startsWith("image/")) {
+        const bytes = Buffer.from(await response.arrayBuffer());
+        return {
+          ok: true,
+          status: response.status,
+          data: {
+            binary: true,
+            mime: contentType.split(";")[0]?.trim() ?? "",
+            base64: bytes.toString("base64")
+          },
+          message: ""
+        };
       }
       const text = await response.text();
       let data: unknown = {};
@@ -201,6 +275,26 @@ function normalize(raw: unknown): FreeModelApiRequest | null {
   };
 }
 
+/**
+ * 请求路径拆成「白名单查表用的 key」与「原样转发的 path+query」。
+ *
+ * 渲染层可以带查询串（`/perf/series?model=…`、`/eac/login/poll?link=…`、
+ * `/extensions/cover?id=…`），但 key 只认路径本身、且必须先过 URL 解析——
+ * 写成 `//evil` 或带空白的一律退回 null，不给拼接留缝。
+ */
+function splitPath(raw: string): { key: string; forward: string } | null {
+  if (raw.startsWith("//")) return null;
+  let url: URL;
+  try {
+    url = new URL(raw, "http://ofm.local");
+  } catch {
+    return null;
+  }
+  if (url.origin !== "http://ofm.local") return null;
+  const key = url.pathname.replace(/\/+$/, "") || "/";
+  return { key, forward: `${key}${url.search}` };
+}
+
 async function call(host: DshHost | null, raw: unknown): Promise<FreeModelApiResult> {
   if (host === null) {
     return failure("DSH 内核没装配起来（原因见日志里 [DSH] 那几行），免费模型页读不到数据。");
@@ -208,15 +302,102 @@ async function call(host: DshHost | null, raw: unknown): Promise<FreeModelApiRes
   const request = normalize(raw);
   if (request === null) return failure("免费模型页的请求形状不对：要一个带端点路径的对象。");
   const method = request.method ?? "GET";
+  const split = splitPath(request.path);
+  if (split === null) return failure(`免费模型页没有这个接口（${method} ${request.path}）。`);
+  // 渠道包（账号池 / 账本 / 渠道网关）挂在内核自己的 RPC 路由 `/api/channel-pack` 上：
+  // 路径不进白名单表，只放这一条固定通道，载荷形状由渲染层按 DSH 的 RPC 信封构造。
+  const isChannelRpc = method === "POST" && split.key === "/rpc/channel-pack";
   const allowed = method === "POST" ? POST_PATHS : GET_PATHS;
-  if (!allowed.has(request.path)) {
+  if (!isChannelRpc && !allowed.has(split.key)) {
     return failure(`免费模型页没有这个接口（${method} ${request.path}）。`);
   }
   if (!host.status().running) {
     return failure("免费模型网关还没在跑：把开关关掉再打开一次，等它起来。");
   }
-  const timeoutMs = TIMEOUT_MS[request.path] ?? DEFAULT_TIMEOUT_MS;
-  return send(host, request.path, method, request.body, timeoutMs);
+  if (isChannelRpc) {
+    return send(host, "", method, request.body, 120_000, "/api/channel-pack");
+  }
+  const timeoutMs = TIMEOUT_MS[split.key] ?? DEFAULT_TIMEOUT_MS;
+  return send(host, split.forward, method, request.body, timeoutMs);
+}
+
+/**
+ * 模型工作台（magpie）引擎界面的协议代理（`mochen-ofm://engine/...`，接线见 ofm-engine-protocol.ts）。
+ *
+ * 不是通用代理：只放行 `/api/our-free-model/engine/ui` 前缀，方法只认 GET/POST/HEAD，
+ * 上游地址与会话 cookie 仍只在主进程；响应保留流（引擎页面资源较多，一次性读进内存没必要）。
+ */
+export async function fetchOfmEngine(host: DshHost | null, request: Request): Promise<Response> {
+  if (host === null) return new Response("DSH host unavailable", { status: 503 });
+  if (!host.status().running) {
+    return new Response("free model gateway is not running", { status: 503 });
+  }
+  let url: URL;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return new Response("bad request", { status: 400 });
+  }
+  const prefix = "/api/our-free-model/engine/ui";
+  if (url.pathname !== prefix && !url.pathname.startsWith(`${prefix}/`)) {
+    return new Response("not found", { status: 404 });
+  }
+  if (request.method !== "GET" && request.method !== "POST" && request.method !== "HEAD") {
+    return new Response("method not allowed", { status: 405 });
+  }
+  const body =
+    request.method === "GET" || request.method === "HEAD"
+      ? undefined
+      : new Uint8Array(await request.arrayBuffer());
+  let lastError = "";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (session === null) session = await openSession(host);
+    const active = session;
+    if (active === null) return new Response("DSH web is not ready", { status: 503 });
+    try {
+      const headers: Record<string, string> = { cookie: active.cookie };
+      const contentType = request.headers.get("content-type");
+      if (contentType !== null) headers["content-type"] = contentType;
+      const accept = request.headers.get("accept");
+      if (accept !== null) headers.accept = accept;
+      const upstream = await fetch(`${active.origin}${url.pathname}${url.search}`, {
+        method: request.method,
+        headers,
+        ...(body === undefined ? {} : { body }),
+        redirect: "manual"
+      });
+      if ((upstream.status === 401 || upstream.status === 403) && attempt === 0) {
+        session = null;
+        continue;
+      }
+      const outHeaders = new Headers();
+      for (const name of [
+        "content-type",
+        "cache-control",
+        "content-disposition",
+        "accept-ranges",
+        "content-range"
+      ]) {
+        const value = upstream.headers.get(name);
+        if (value !== null) outHeaders.set(name, value);
+      }
+      const location = upstream.headers.get("location");
+      if (location !== null && location.startsWith(active.origin)) {
+        outHeaders.set("location", `mochen-ofm://engine${location.slice(active.origin.length)}`);
+      }
+      if (upstream.status === 204 || upstream.status === 304) {
+        return new Response(null, { status: upstream.status, headers: outHeaders });
+      }
+      return new Response(upstream.body, { status: upstream.status, headers: outHeaders });
+    } catch (error) {
+      session = null;
+      lastError = messageOf(error);
+    }
+  }
+  return new Response(`engine proxy failed: ${lastError}`, {
+    status: 502,
+    headers: { "content-type": "text/plain; charset=utf-8" }
+  });
 }
 
 /** 一条通道：问免费模型页的数据与动作（白名单端点由主进程现判）。 */

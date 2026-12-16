@@ -33,7 +33,9 @@
     "@deepseek-ai/dsh-util-values": "0.2.2-rc.5",
     "@deepseek-ai/schemastery": "3.19.0",
     "@ebony-vinyl/dsh-our-free-model": "3.1.0",
-    "electron-updater": "^6.8.9"
+    "electron-updater": "^6.8.9",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   },
   "devDependencies": {
     "@mochen/agent-runtime": "workspace:*",
@@ -41,6 +43,8 @@
     "@mochen/dsh-host": "workspace:*",
     "@mochen/fs-store": "workspace:*",
     "@mochen/plugin-kernel": "workspace:*",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
     "@types/three": "^0.186.0",
     "@vitejs/plugin-vue": "catalog:",
     "electron": "catalog:",

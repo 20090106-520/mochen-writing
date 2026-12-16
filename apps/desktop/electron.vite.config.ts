@@ -11,6 +11,58 @@ const pkg = JSON.parse(
   readFileSync(fileURLToPath(new URL("./package.json", import.meta.url)), "utf8")
 ) as { version: string };
 
+/**
+ * 免费模型原生页（2026-12-16）：把插件 `dsh-our-free-model@2.8.5` 的原版 `client.js` 原样搬进
+ * 渲染层，经一个虚拟模块导出 `installOurFreeModel(load)`，由宿主用 React 挂进面板。
+ *
+ * 【为什么不把 664 KB 原文放进 src】那文件不是本仓手写的：进 ESLint 会满屏 unknown globals，
+ * 进 prettier 会被整篇重排，进 800 行预算也必红。放在 `vendor/our-free-model/*.bundle.txt` 里
+ * 仅作构建期素材，构建时只做一处机械包装（把 `window.__ModuleLoader__.load({` 换成入参），
+ * 打包态不产生 eval，CSP 不动（理由见 vendor 里的 NOTICE.md）。
+ */
+function ourFreeModelClientPlugin() {
+  const resolved = "\0virtual:ofm-client";
+  const bundle = fileURLToPath(
+    new URL("./src/renderer/src/vendor/our-free-model/client-2.8.5.bundle.txt", import.meta.url)
+  );
+  return {
+    name: "mochen-ofm-client",
+    resolveId(source: string) {
+      return source === "virtual:ofm-client" ? resolved : null;
+    },
+    load(source: string) {
+      if (source !== resolved) return null;
+      const raw = readFileSync(bundle, "utf8");
+      const marker = "window.__ModuleLoader__.load({";
+      if (raw.split(marker).length !== 2) {
+        throw new Error("vendor/our-free-model 的前端脚本形状变了：找不到唯一的 ModuleLoader 入口");
+      }
+      this.addWatchFile(bundle);
+      let code = raw.replace(marker, "__ofmLoad({");
+      // 模型工作台 iframe 在墨宸里走 `mochen-ofm://engine` 协议（见 main/ofm-engine-protocol.ts）：
+      // ① 父页给 iframe 发主题/动作消息时，目标来源不能再锁死自身的 origin；
+      // ② iframe 回消息的 origin 是 `mochen-ofm://engine`，父页校验要同时认这一枚。
+      const engineOrigin = "mochen-ofm://engine";
+      const targetBefore = code.split("}, window.location.origin)").length - 1;
+      if (targetBefore !== 2) {
+        throw new Error(
+          "vendor/our-free-model 的工作台消息目标形状变了：找不到两处 postMessage 目标"
+        );
+      }
+      code = code.replaceAll("}, window.location.origin)", "}, '*')");
+      const guardBefore = code.split("event.origin !== window.location.origin ||").length - 1;
+      if (guardBefore !== 1) {
+        throw new Error("vendor/our-free-model 的工作台消息来源校验形状变了");
+      }
+      code = code.replaceAll(
+        "event.origin !== window.location.origin ||",
+        `(event.origin !== window.location.origin && event.origin !== '${engineOrigin}') ||`
+      );
+      return `export function installOurFreeModel(__ofmLoad) {\n${code}\n}\n`;
+    }
+  };
+}
+
 export default defineConfig({
   // workspace 包发布的是 TS 源码，必须打进主进程产物，不能让 Electron 直接 import .ts
   main: {
@@ -55,7 +107,7 @@ export default defineConfig({
   renderer: {
     // 顺序要紧：`rendererCspPlugin` 在 `configResolved` 里按 command 选策略，
     // 打包产物与开发服务端各自拿到自己那一条（两态共用一条会同时导致「白屏」与「白装」）。
-    plugins: [vue(), rendererCspPlugin()],
+    plugins: [vue(), rendererCspPlugin(), ourFreeModelClientPlugin()],
     /*
      * 2026-11-28 性能刀：渲染层产物此前是**未压缩**的（注释和缩进原样留在盘上）。
      * 压缩后 JS 4,236KB→1,795KB、CSS 748KB→359KB（-58%/-52%），安装包与磁盘占用直接受益。

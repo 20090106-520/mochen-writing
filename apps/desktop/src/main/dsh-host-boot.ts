@@ -17,6 +17,11 @@ import path from "node:path";
 import { app } from "electron";
 import { createDshHost, type DshHost } from "@mochen/dsh-host";
 import { registerDshFreeModelIpc } from "./dsh-free-model.js";
+import { installOfmEngineProtocol, registerOfmEngineScheme } from "./ofm-engine-protocol.js";
+
+// 模型工作台（magpie）的本地协议必须在 app ready 之前登记（2026-12-16）。
+// 本模块由 main/index.ts 顶层 import，求值时机正好在 whenReady 之前；处理器装配在 startDshHost 里。
+registerOfmEngineScheme();
 import { registerDshPluginIpc } from "./dsh-plugin-ipc.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import { createSkillHubService, registerSkillHubIpc } from "./skillhub-service.js";
@@ -190,6 +195,8 @@ export function startDshHost(handle: DshIpcHandler, settings: ProviderSettings):
     registerDshPluginIpc(handle, host);
     // 免费模型两枚（2026-12-16）：开关只管拨「用免费模型 / 用别的模型」——起停在主进程。
     registerDshFreeModelIpc(handle, host, settings);
+    // 模型工作台（magpie）引擎界面的本地协议：只代理 /api/our-free-model/engine/ui 前缀。
+    installOfmEngineProtocol(host);
     return host;
   } catch (error) {
     console.error(`[DSH] 装配没成：${error instanceof Error ? error.message : String(error)}`);

@@ -120,7 +120,10 @@ function baseEntries(dev: boolean, server: DevServerInfo): readonly CspEntry[] {
     { directive: "font-src", sources: "'self' data:" },
     { directive: "connect-src", sources: dev ? devConnectSources(server) : "'self' data: blob:" },
     { directive: "worker-src", sources: "'self' blob:" },
-    { directive: "frame-src", sources: "'none'" },
+    // 帧来源只放三类：自己、blob（组件内预览用）与模型工作台的本地协议 `mochen-ofm:`
+    // （2026-12-16：见 ofm-engine-protocol.ts，处理器只代理插件引擎界面那一个前缀，
+    // 不是远程源，也不含任何 http/https 地址）。
+    { directive: "frame-src", sources: "'self' blob: mochen-ofm:" },
     { directive: "object-src", sources: "'none'" },
     { directive: "base-uri", sources: "'none'" },
     { directive: "form-action", sources: "'none'" },

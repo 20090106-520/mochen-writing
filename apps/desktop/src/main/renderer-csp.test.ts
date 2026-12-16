@@ -69,6 +69,15 @@ describe("渲染层 CSP 策略（P1-8）", () => {
     expect(d.get("default-src")).toBe("default-src 'self'");
   });
 
+  it("帧来源只给自己、blob 与模型工作台本地协议：不许出现远程主机", () => {
+    // 2026-12-16：Our Free Model 的模型工作台（magpie）页面跑在 `mochen-ofm://engine` 上，
+    // 由主进程流式代理插件引擎界面那一个前缀；这里锁死它是个本地自定义协议、不带任何 http/https。
+    const frameSrc = directives(PACKAGED).get("frame-src");
+    expect(frameSrc).toBe("frame-src 'self' blob: mochen-ofm:");
+    expect(directives(DEV).get("frame-src")).toBe("frame-src 'self' blob: mochen-ofm:");
+    expect(frameSrc).not.toMatch(/https?:/);
+  });
+
   it("开发态：vite HMR 要的 eval 与 ws 只在这里出现，且 ws 锁到那台 dev server", () => {
     expect(DEV).toContain("'unsafe-eval'");
     expect(DEV).toContain("ws://127.0.0.1:5173");
