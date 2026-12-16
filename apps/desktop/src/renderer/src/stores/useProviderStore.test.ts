@@ -129,6 +129,7 @@ const api = {
   openZhuqueUi: vi.fn(async () => ({ ok: true, message: "" })),
   moveZhuqueUi: vi.fn(async () => undefined),
   closeZhuqueUi: vi.fn(async () => undefined),
+  readZhuqueUi: vi.fn(async () => ({ ok: true, message: "", report: null })),
   profileUpsert,
   profileRemove,
   profileEnable,

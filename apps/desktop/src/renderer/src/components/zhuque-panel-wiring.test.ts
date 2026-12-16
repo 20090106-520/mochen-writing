@@ -58,10 +58,21 @@ describe("面板与内嵌视图", () => {
     expect(panelCss).toContain("z-index: var(--z-drawer)");
   });
 
-  it("store 只调三条内嵌通道，不碰 URL", () => {
+  it("软件读数列：轮询读结果、列问题片段、可展开全文", () => {
+    expect(panelTpl).toContain("zhuque-readout");
+    expect(panelTpl).toContain("软件读数");
+    expect(panelTpl).toContain("问题片段");
+    expect(panelScript).toContain("zhuque.readUi()");
+    expect(panelScript).toContain("setInterval");
+    expect(panelScript).toContain("stopPolling");
+    expect(panelScript).toContain('seg.level === "ai"');
+  });
+
+  it("store 只调四条内嵌通道，不碰 URL", () => {
     expect(storeSrc).toContain("window.mochen.openZhuqueUi(rect)");
     expect(storeSrc).toContain("window.mochen.moveZhuqueUi(rect)");
     expect(storeSrc).toContain("window.mochen.closeZhuqueUi()");
+    expect(storeSrc).toContain("window.mochen.readZhuqueUi()");
     expect(storeSrc).not.toContain("openZhuqueDetector");
   });
 });
@@ -79,13 +90,16 @@ describe("主进程：WebContentsView 内嵌，不再另开窗", () => {
     expect(mainSrc).toContain("removeChildView");
   });
 
-  it("三条通道都有登记，旧的开窗通道已撤", () => {
+  it("四条通道都有登记，旧的开窗通道已撤", () => {
     expect(mainSrc).toContain("IPC_CHANNELS.zhuqueUiOpen");
     expect(mainSrc).toContain("IPC_CHANNELS.zhuqueUiMove");
     expect(mainSrc).toContain("IPC_CHANNELS.zhuqueUiClose");
+    expect(mainSrc).toContain("IPC_CHANNELS.zhuqueUiRead");
+    expect(mainSrc).toContain("executeJavaScript(ZHUQUE_PROBE_SCRIPT)");
     expect(channelsSrc).toContain('zhuqueUiOpen: "zhuque:ui-open"');
     expect(channelsSrc).toContain('zhuqueUiMove: "zhuque:ui-move"');
     expect(channelsSrc).toContain('zhuqueUiClose: "zhuque:ui-close"');
+    expect(channelsSrc).toContain('zhuqueUiRead: "zhuque:ui-read"');
     expect(channelsSrc).not.toContain("app:open-zhuque-detector");
   });
 });

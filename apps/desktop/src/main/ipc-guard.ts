@@ -312,8 +312,9 @@ export const IPC_NO_ARG_CHANNELS: readonly string[] = [
   IPC_CHANNELS.updateCheck,
   // 下载并安装（2026-12-12）：与检查同一条规矩——没有参数，更新源与装法全由主进程定。
   IPC_CHANNELS.updateInstall,
-  // 朱雀检测内嵌（2026-12-16）：收起无参；打开与挪位置各收一块矩形（进形状表）。
+  // 朱雀检测内嵌（2026-12-16）：收起与读结果无参；打开与挪位置各收一块矩形（进形状表）。
   IPC_CHANNELS.zhuqueUiClose,
+  IPC_CHANNELS.zhuqueUiRead,
   // WebDAV 四条（2026-10-15）：全部无参——落到哪台服务器、哪本书、哪一份全由主进程自己拼。
   IPC_CHANNELS.webdavConfigGet,
   IPC_CHANNELS.webdavVerify,

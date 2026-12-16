@@ -108,10 +108,12 @@ export const IPC_CHANNELS = {
    *
    * 与 DSH 界面内嵌同一套：主进程开一块 `WebContentsView` 浮在页面之上，渲染层报位置
    * （open/move）与收起（close）。三条都不收 URL：地址写死在 `zhuque-navigation.ts`。
+   * 第四条 `ui-read` 无参：由主进程去页面上探一次结论与逐段判定再洗干净递回来。
    */
   zhuqueUiOpen: "zhuque:ui-open",
   zhuqueUiMove: "zhuque:ui-move",
   zhuqueUiClose: "zhuque:ui-close",
+  zhuqueUiRead: "zhuque:ui-read",
   providerListModels: "provider:list-models",
   /**
    * 拉当前模型的剩余额度（2026-12-05）。只在主进程出网，**只读**。

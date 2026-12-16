@@ -284,6 +284,9 @@ export const api = {
   closeZhuqueUi: vi.fn(async (): Promise<never> => {
     throw new Error("agent-store-fixture 不该调用 closeZhuqueUi");
   }),
+  readZhuqueUi: vi.fn(async (): Promise<never> => {
+    throw new Error("agent-store-fixture 不该调用 readZhuqueUi");
+  }),
   listModels: vi.fn(async (): Promise<ModelListResult> => ({
     ok: true,
     models: ["mochen-mock", "mochen-8B"]

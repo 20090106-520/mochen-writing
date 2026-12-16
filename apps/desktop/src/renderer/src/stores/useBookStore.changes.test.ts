@@ -155,6 +155,9 @@ const api = {
   closeZhuqueUi: vi.fn(async () => {
     throw new Error("不该收起朱雀检测");
   }),
+  readZhuqueUi: vi.fn(async () => {
+    throw new Error("不该读朱雀检测结果");
+  }),
   listModels: vi.fn(async () => {
     throw new Error("不该拉模型");
   }),

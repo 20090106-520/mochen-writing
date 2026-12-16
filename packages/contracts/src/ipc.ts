@@ -35,6 +35,8 @@ import type { SkillApi } from "./ipc-skill.js";
 import type { PluginApi } from "./ipc-plugin.js";
 // DSH 插件那一段（2026-12-14）：外部 DSH bundle，与上一条是本仓自己的插件不是一回事。
 import type { DshApi, DshUiOpenResult, DshUiRect } from "./ipc-dsh.js";
+// 朱雀检测的读数（2026-12-16）：结论、占比与逐段判定，由主进程从内嵌页读出后洗干净递来。
+import type { ZhuqueReadResult } from "./zhuque.js";
 // SkillHub 原生广场（2026-12-14）：只读的目录/分类/安装计划，装卸仍走 DshApi。
 import type { SkillHubApi } from "./ipc-skillhub.js";
 import type { ContextKind } from "./agent-profile.js";
@@ -536,6 +538,13 @@ export interface RendererApi extends SettingsBackupApi, SkillApi, PluginApi, Dsh
   moveZhuqueUi(rect: DshUiRect): Promise<void>;
   /** 收起朱雀检测内嵌视图（幂等）。 */
   closeZhuqueUi(): Promise<void>;
+  /**
+   * 读一次朱雀页上的检测结果（2026-12-16）：结论句、AI 生成占比与逐段判定。
+   *
+   * 无参：读的是主进程手里那块内嵌视图，渲染层递不进页面、地址或脚本。检测页没打开 /
+   * 还没载入 / 探不到时回 `ok:false` + 一句中文，不编一份空结果。
+   */
+  readZhuqueUi(): Promise<ZhuqueReadResult>;
   /** 添加一条模型档案并设为启用（同一条连接里同名幂等）；连接还没配过会被拒绝。 */
   profileUpsert(draft: ProfileDraft): Promise<ProviderView>;
   /** 删除一条模型档案；删的是启用条时就没有启用模型了，发请求会得到诚实报错。 */

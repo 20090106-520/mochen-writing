@@ -145,6 +145,7 @@ export function createBookApi(): BookApiFixture {
     openZhuqueUi: offLimits("openZhuqueUi"),
     moveZhuqueUi: offLimits("moveZhuqueUi"),
     closeZhuqueUi: offLimits("closeZhuqueUi"),
+    readZhuqueUi: offLimits("readZhuqueUi"),
     listModels: offLimits("listModels"),
     profileUpsert: offLimits("profileUpsert"),
     profileRemove: offLimits("profileRemove"),

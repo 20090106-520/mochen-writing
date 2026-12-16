@@ -1,7 +1,8 @@
 import { BrowserWindow, WebContentsView, shell, type Rectangle } from "electron";
-import { IPC_CHANNELS, type DshUiOpenResult } from "@mochen/contracts";
+import { IPC_CHANNELS, type DshUiOpenResult, type ZhuqueReadResult } from "@mochen/contracts";
 import { handleTrusted } from "./ipc-guard.js";
 import { isZhuqueNavigationAllowed, ZHUQUE_DETECTOR_URL } from "./zhuque-navigation.js";
+import { ZHUQUE_PROBE_SCRIPT, zhuqueReadResultOf } from "./zhuque-read.js";
 import { installRemoteWindowGuards } from "./window-guards.js";
 
 /**
@@ -135,10 +136,13 @@ function ensureView(win: BrowserWindow): WebContentsView {
 }
 
 /**
- * 三条通道：打开（带矩形）/ 挪位置（带矩形）/ 收起（无参）。只注册这几条，不碰任何 store。
+ * 四条通道：打开（带矩形）/ 挪位置（带矩形）/ 收起（无参）/ 读检测结果（无参）。只注册这几条，不碰任何 store。
  *
  * 为什么 open 直接返回回执：检测页在主进程里就能 loadURL（不像 DSH 界面要等内核起 web 服务），
  * 所以「已摆好」当场可知；载入失败另有 `did-fail-load` 日志，不假装成功。
+ *
+ * 为什么读检测结果在主进程：检测页是远程页面、不给 preload，渲染层读不到它；只有主进程能
+ * 在视图里执行定死的只读探测脚本（`zhuque-read.ts`），把结果洗干净再递回渲染层。
  */
 export function installZhuqueDetectorIpc(handle: Handler, win: BrowserWindow): void {
   parent = win;
@@ -180,5 +184,19 @@ export function installZhuqueDetectorIpc(handle: Handler, win: BrowserWindow): v
 
   handleTrusted(handle, IPC_CHANNELS.zhuqueUiClose, async (): Promise<void> => {
     destroy();
+  });
+
+  handleTrusted(handle, IPC_CHANNELS.zhuqueUiRead, async (): Promise<ZhuqueReadResult> => {
+    const current = view;
+    if (current === null || current.webContents.isDestroyed()) {
+      return { ok: false, message: "检测页还没打开：先把面板打开，再读检测结果。", report: null };
+    }
+    try {
+      const raw: unknown = await current.webContents.executeJavaScript(ZHUQUE_PROBE_SCRIPT);
+      return zhuqueReadResultOf(raw);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      return { ok: false, message: `没读出朱雀检测结果：${reason}`, report: null };
+    }
   });
 }

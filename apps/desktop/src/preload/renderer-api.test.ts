@@ -215,6 +215,7 @@ describe("createRendererApi", () => {
     await api.openZhuqueUi({ x: 30, y: 40, width: 900, height: 640 });
     await api.moveZhuqueUi({ x: 32, y: 42, width: 900, height: 640 });
     await api.closeZhuqueUi();
+    await api.readZhuqueUi();
     await api.profileUpsert(profileDraft);
     await api.profileRemove("m-1");
     await api.profileEnable("m-1", true);
@@ -222,8 +223,7 @@ describe("createRendererApi", () => {
     await api.setUtility("m-1");
     await api.appearanceGet();
     await api.appearanceSave(appearanceSettings);
-    // 壁纸三条（2026-12-14）：**都不带实参**——选图框、缩放、落盘全在主进程，
-    // 渲染层连一个路径都递不出去（这一列就是那道形状的证明）。
+    // 壁纸三条（2026-12-14）：都不带实参——选图框、缩放、落盘全在主进程，路径递不出去。
     await api.appearancePickWallpaper();
     await api.appearanceLoadWallpaper();
     await api.appearanceClearWallpaper();
@@ -281,8 +281,7 @@ describe("createRendererApi", () => {
     await api.listDshPlugins();
     await api.installDshPlugin("dsh-feiyu-mood");
     await api.removeDshPlugin("dsh-feiyu-mood");
-    // DSH 界面内嵌三条（2026-12-14）：打开与挪位置各递一块矩形，收起无参。
-    // 地址由主进程从内核里取（带一次性 token），渲染层连一个 URL 都递不出去。
+    // DSH 界面内嵌三条（2026-12-14）：打开/挪位置递矩形，收起无参；地址由主进程从内核取。
     await api.openDshUi({ x: 10, y: 20, width: 800, height: 600 });
     await api.moveDshUi({ x: 12, y: 22, width: 800, height: 600 });
     await api.closeDshUi();
@@ -294,9 +293,8 @@ describe("createRendererApi", () => {
     await api.listSkillHubCategories();
     await api.skillHubInstallPlan("dsh-market", "dsh-market");
 
-    // 2026-12-05 起 82 条；此后逐批新增（技能拆分两边合起来数）：2026-12-13 → 91、12-14 → 98、
-    // 12-15 壁纸三条与参考图 OCR 一条 → 105；免费模型两枚 → 107；朱雀内嵌三条换掉一条 → 85。
-    expect(calls.length).toBe(85);
+    // 2026-12-05 起 82 条；此后：12-13 → 91、12-14 → 98、12-15 → 105；免费模型 → 107；朱雀内嵌四枚换掉一枚 → 86。
+    expect(calls.length).toBe(86);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
     expect(calls.map((call) => call.channel)).toEqual([
@@ -338,13 +336,13 @@ describe("createRendererApi", () => {
       "provider:verify",
       // 密钥页走的是 app:open-external：渲染层递的是 providerId，地址由主进程查预设表。
       "app:open-external",
-      // 搜索来源点开走 app:open-web-source（2026-10-06 批次 5-⑨）：**本仓唯一递 URL 的一条**，
-      // 主进程按 http/https 白名单放行。它紧挨着上一条不是巧合——两条口径刻意相反，
-      // 理由写在 main/web-source-link.ts 的文件头注释里，改之前先读那段。
+      // 搜索来源点开走 app:open-web-source：本仓唯一递 URL 的一条，按 http/https 白名单放行
+      // （与上一条口径刻意相反，理由见 main/web-source-link.ts；改之前先读那段）。
       "app:open-web-source",
       "zhuque:ui-open",
       "zhuque:ui-move",
       "zhuque:ui-close",
+      "zhuque:ui-read",
       "provider:profile-upsert",
       "provider:profile-remove",
       "provider:profile-enable",
@@ -452,6 +450,7 @@ describe("createRendererApi", () => {
       ["https://baike.so.com/doc/5586742.html"],
       [{ x: 30, y: 40, width: 900, height: 640 }],
       [{ x: 32, y: 42, width: 900, height: 640 }],
+      [],
       [],
       [profileDraft],
       ["m-1"],
@@ -652,7 +651,7 @@ describe("createRendererApi", () => {
       "readDoc",
       "readPluginSource",
       "readSkill",
-      // 技能兑换码（离线自包含）：只递一整串码，多一枚就是多开的口子。
+      "readZhuqueUi",
       "redeemSkill",
       // 只重算一篇（2026-10-10 P1-4 后半）：它进这份点名册的理由与别的改稿通道一样——
       // 少一枚渲染层就调不到（退回整本重扫），多一枚就是多开的口子。

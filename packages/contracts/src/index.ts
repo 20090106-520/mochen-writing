@@ -59,6 +59,7 @@ export * from "./ipc-plugin.js";
 export * from "./ipc-dsh.js";
 // SkillHub 原生插件广场（2026-12-14）：目录/分类/安装计划三段只读接口。
 export * from "./ipc-skillhub.js";
+export * from "./zhuque.js";
 export * from "./update.js";
 export * from "./tools.js";
 export * from "./agent-event.js";

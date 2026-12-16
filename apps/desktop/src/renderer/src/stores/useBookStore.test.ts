@@ -71,6 +71,7 @@ const api = {
   openZhuqueUi: offLimits("openZhuqueUi"),
   moveZhuqueUi: offLimits("moveZhuqueUi"),
   closeZhuqueUi: offLimits("closeZhuqueUi"),
+  readZhuqueUi: offLimits("readZhuqueUi"),
   listModels: offLimits("listModels"),
   createBook: offLimits("createBook"),
   createDoc: offLimits("createDoc"),
@@ -413,8 +414,7 @@ describe("useBookStore", () => {
     const store = useBookStore();
     await store.openBook("/book");
     await store.openDocTab("chapters/01-a.md");
-    // 盘上已被智能体改成新内容：mock 要钉在 absorbAgentWrite 触发的这次重读上，
-    // 若放在 openDocTab 之前会被首次读取消费掉，重读拿到的是默认夹具。
+    // 盘上已被智能体改成新内容：mock 钉在 absorbAgentWrite 触发的重读上（放 openDocTab 前会被首次读取消费）。
     readDoc.mockResolvedValueOnce({
       relPath: "chapters/01-a.md",
       content: "智能体改过的\n",
@@ -507,9 +507,8 @@ describe("useBookStore", () => {
   it("切档交给主进程的是可结构化克隆的裸对象：响应式代理过不了 IPC", async () => {
     const store = useBookStore();
     await store.openBook("/book");
-    // Electron 在 IPC 的 send 端做结构化克隆，Vue 的 reactive 代理（连带嵌套数组）会在这里抛 DataCloneError。
-    // 真机冒烟就是这样炸的（notice 变成「权限档没改过来：An object could not be cloned.」）；
-    // 上面那条成功用例用 toEqual 比对，代理与裸对象在 it 眼里一模一样，抓不到。
+    // Electron 在 IPC 的 send 端做结构化克隆，Vue 的 reactive 代理（连带嵌套数组）会在这里抛
+    // DataCloneError（真机冒烟就是这样炸的）；上面那条成功用例用 toEqual 比对，代理与裸对象分不出。
     saveMeta.mockImplementationOnce(async (meta) => {
       structuredClone(meta);
     });

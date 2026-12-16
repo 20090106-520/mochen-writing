@@ -92,6 +92,8 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     openZhuqueUi: (rect) => invoke(IPC_CHANNELS.zhuqueUiOpen, rect),
     moveZhuqueUi: (rect) => invoke(IPC_CHANNELS.zhuqueUiMove, rect),
     closeZhuqueUi: () => invoke(IPC_CHANNELS.zhuqueUiClose),
+    // 读检测结果（2026-12-16）：无参——探测脚本与洗数据的活都在主进程，渲染层递不进任何东西。
+    readZhuqueUi: () => invoke(IPC_CHANNELS.zhuqueUiRead),
     profileUpsert: (draft: ProfileDraft) => invoke(IPC_CHANNELS.providerProfileUpsert, draft),
     profileRemove: (id: string) => invoke(IPC_CHANNELS.providerProfileRemove, id),
     profileEnable: (id: string, enabled: boolean) =>

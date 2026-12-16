@@ -1,5 +1,6 @@
 /* 朱雀 AI 文本检测面板（2026-12-16）。
-   与免费模型面板同族：--z-drawer 一档、外框读 panel-kit token；字号只落十四档，颜色只用主题变量。 */
+   与免费模型面板同族：--z-drawer 一档、外框读 panel-kit token；字号只落十四档，颜色只用主题变量。
+   2026-12-16 增「软件读数」一列：宽度放开到 1360，内嵌页与读数并排。 */
 
 .zhuque-overlay {
   position: fixed;
@@ -16,7 +17,7 @@
 .zhuque-panel {
   display: flex;
   flex-direction: column;
-  width: min(1120px, 94vw);
+  width: min(1360px, 96vw);
   height: min(90vh, 880px);
   overflow: hidden;
   border: 1px solid var(--line-soft);
@@ -77,7 +78,8 @@
 .zhuque-body {
   display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
+  flex-direction: row;
+  gap: 12px;
   min-height: 0;
   padding: 0 20px 18px;
 }
@@ -85,6 +87,7 @@
 .zhuque-frame {
   display: flex;
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   align-items: center;
   justify-content: center;
@@ -101,4 +104,323 @@
   color: var(--text-muted);
   text-align: center;
   line-height: 1.6;
+}
+
+/* ---- 软件读数（右侧一列） ---- */
+
+.zhuque-readout {
+  display: flex;
+  flex: 0 0 320px;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface-main);
+  overflow: hidden;
+}
+
+.zhuque-readout-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zhuque-readout-head h4 {
+  margin: 0;
+  font-size: 0.928571rem;
+  font-weight: 600;
+}
+
+.zhuque-read-refresh {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.785714rem;
+  cursor: pointer;
+}
+
+.zhuque-read-refresh:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.zhuque-read-refresh:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.zhuque-readout-empty {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 8px;
+}
+
+.zhuque-readout-empty p {
+  margin: 0;
+  font-size: 0.857143rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+  text-align: center;
+}
+
+.zhuque-readout-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.zhuque-verdict {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-hover);
+}
+
+.zhuque-verdict.is-ai {
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.zhuque-verdict.is-suspect {
+  border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.zhuque-verdict.is-human {
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.zhuque-verdict-label {
+  min-width: 0;
+  font-size: 0.928571rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.zhuque-verdict-rate {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.zhuque-verdict-rate strong {
+  font-size: 1.428571rem;
+  font-weight: 600;
+}
+
+.zhuque-verdict-rate em {
+  font-size: 0.714286rem;
+  font-style: normal;
+  opacity: 0.85;
+}
+
+.zhuque-ratios {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.zhuque-ratio {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: transparent;
+}
+
+.zhuque-ratio span {
+  font-size: 0.714286rem;
+  color: var(--text-muted);
+}
+
+.zhuque-ratio strong {
+  font-size: 0.928571rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.zhuque-ratio.is-ai strong {
+  color: var(--danger-text);
+}
+
+.zhuque-ratio.is-suspect strong {
+  color: var(--warning);
+}
+
+.zhuque-ratio.is-human strong {
+  color: var(--success);
+}
+
+.zhuque-problems {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zhuque-problems h5 {
+  margin: 0;
+  font-size: 0.857143rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.zhuque-problem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zhuque-problem {
+  border: 1px solid var(--line-soft);
+  border-left-width: 3px;
+  border-radius: 8px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.zhuque-problem.is-ai {
+  border-left-color: var(--danger);
+}
+
+.zhuque-problem.is-suspect {
+  border-left-color: var(--warning);
+}
+
+.zhuque-problem-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.zhuque-problem-head:hover {
+  background: var(--surface-hover);
+}
+
+.zhuque-problem-tag {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.714286rem;
+  font-weight: 600;
+}
+
+.zhuque-problem.is-ai .zhuque-problem-tag {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.zhuque-problem.is-suspect .zhuque-problem-tag {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.zhuque-problem-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.714286rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zhuque-problem-toggle {
+  flex: 0 0 auto;
+  font-size: 0.714286rem;
+  color: var(--text-secondary);
+}
+
+.zhuque-problem-text {
+  display: -webkit-box;
+  margin: 0;
+  padding: 0 8px 8px;
+  font-size: 0.785714rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.zhuque-problem-text.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.zhuque-readout-ok {
+  margin: 0;
+  font-size: 0.857143rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.zhuque-readout-foot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.714286rem;
+  color: var(--text-muted);
+}
+
+.zhuque-readout-tag {
+  padding: 0 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+
+.zhuque-readout-error {
+  margin: 0;
+  font-size: 0.714286rem;
+  line-height: 1.5;
+  color: var(--danger-text);
+  word-break: break-word;
 }
