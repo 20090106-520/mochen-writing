@@ -192,3 +192,245 @@
   color: var(--text-dim, #6b6f76);
   font-size: 0.785714rem;
 }
+
+/* 黄金三章诊断（2026-12-16）。与审稿打分同一骨架：Teleport 到 body、贴着锚点、
+   头与主操作不滚，中间那截自己滚；配色走中性 token。 */
+.golden-three {
+  position: fixed;
+  z-index: var(--z-popover);
+  max-height: min(600px, 80vh);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #dedfdf);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  font-size: 0.928571rem;
+  line-height: 1.6;
+}
+
+.golden-three-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.golden-three-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.golden-three-head strong {
+  margin-right: auto;
+}
+
+.golden-three-score {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-dim, #f0f1f4);
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.785714rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.golden-three-note,
+.golden-three-notice,
+.golden-three-empty {
+  margin: 0;
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.857143rem;
+}
+
+.golden-three-notice {
+  color: var(--warn, #d9a441);
+}
+
+.golden-three-chapters,
+.golden-three-dims,
+.golden-three-issues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.golden-three-chapter {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.golden-three-chapter-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary, #23262b);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.golden-three-chapter-title:hover {
+  color: var(--accent, #339cff);
+}
+
+.golden-three-chapter-stat {
+  margin-left: auto;
+  flex: none;
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.785714rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.golden-three-dim {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: var(--surface-dim, #f6f7f9);
+}
+
+.golden-three-dim-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.golden-three-dim-label {
+  font-weight: 600;
+  color: var(--text-primary, #23262b);
+}
+
+.golden-three-dim-note {
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.785714rem;
+}
+
+.golden-three-dim-num {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary, #23262b);
+  font-weight: 600;
+}
+
+.golden-three-dim-bar {
+  display: block;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--line, #dedfdf);
+  overflow: hidden;
+}
+
+.golden-three-dim-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent, #339cff);
+}
+
+.golden-three-issue {
+  padding: 7px 8px;
+  border-radius: 8px;
+  border-left: 3px solid var(--warn, #d9a441);
+  background: var(--surface-dim, #f6f7f9);
+}
+
+.golden-three-issue.is-error {
+  border-left-color: var(--text-primary, #23262b);
+}
+
+.golden-three-issue-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.golden-three-sev {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #dedfdf);
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.785714rem;
+  font-weight: 600;
+}
+
+.golden-three-issue.is-error .golden-three-sev {
+  color: var(--text-primary, #23262b);
+}
+
+.golden-three-issue-rule {
+  color: var(--text-primary, #23262b);
+  font-size: 0.857143rem;
+  font-weight: 600;
+}
+
+.golden-three-evidence,
+.golden-three-advice,
+.golden-three-clean {
+  margin: 3px 0 0;
+  font-size: 0.785714rem;
+}
+
+.golden-three-evidence {
+  color: var(--text-primary, #23262b);
+}
+
+.golden-three-advice,
+.golden-three-clean {
+  color: var(--text-dim, #6b6f76);
+}
+
+.golden-three-blind {
+  padding: 7px 8px;
+  border: 1px dashed var(--line-strong, #c9ccd2);
+  border-radius: 8px;
+}
+
+.golden-three-blind-title {
+  margin: 0 0 3px;
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.785714rem;
+  font-weight: 600;
+}
+
+.golden-three-blind ul {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.785714rem;
+}
+
+.golden-three-hand {
+  flex: none;
+  width: 100%;
+  margin-top: 2px;
+  padding: 7px 10px;
+  border: 1px solid var(--accent, #339cff);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--accent, #339cff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.golden-three-hand:hover {
+  background: var(--accent-soft, rgb(51 156 255 / 10%));
+}
+
+.golden-three-hand:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

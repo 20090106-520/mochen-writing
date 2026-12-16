@@ -1,7 +1,8 @@
 import type { IconName } from "../types/icons";
 
 /**
- * 右栏「审稿」下拉里的八项（P0-5 的五项 + 2026-12-11 的 AI 审稿 / AI 复审 / 自动修订）。
+ * 右栏「审稿」下拉里的九项（P0-5 的五项 + 2026-12-11 的 AI 审稿 / AI 复审 / 自动修订
+ * + 2026-12-16 黄金三章诊断）。
  *
  * 分组之前它们是八枚平铺按钮里的一半；收敛之后**入口一个都没少**，只是从平铺挪进了这颗
  * 「审稿」按钮下面。清单只住这一处：菜单行、图标、悬停那句都从这里读，
@@ -15,7 +16,8 @@ export type ReviewToolId =
   | "review"
   | "timeline"
   | "cast"
-  | "foreshadow";
+  | "foreshadow"
+  | "golden3";
 
 export interface ReviewTool {
   id: ReviewToolId;
@@ -74,5 +76,11 @@ export const REVIEW_TOOLS: readonly ReviewTool[] = [
     label: "伏笔台账",
     icon: "pin",
     hint: "看埋下的伏笔回收了没有，别漏在结局外"
+  },
+  {
+    id: "golden3",
+    label: "黄金三章",
+    icon: "book",
+    hint: "纯本地规则诊断前 3 章：字数、对话占比、章末钩子、开场钩子、设定灌输与冲突密度；不出网、不花 token"
   }
 ] as const;

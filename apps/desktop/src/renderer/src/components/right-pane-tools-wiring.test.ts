@@ -7,7 +7,7 @@ import { REVIEW_TOOLS } from "../utils/review-tools";
  *
  * 这次改动只许动「入口摆在哪」，不许动「入口还在不在」：
  * ① 写作组五枚（改稿历史 / 素材库 / 卷纲→章纲 / 导出 / 字数统计）常驻头部；
- * ② 检查组五枚（去 AI 味 / 审稿打分 / 时间线核对 / 人物设定核对 / 伏笔台账）收进「审稿」下拉，
+ * ② 检查组（去 AI 味 / 审稿打分 / 时间线核对 / 人物设定核对 / 伏笔台账 / 黄金三章 等）收进「审稿」下拉，
  *    清单从 utils/review-tools 来——一个都不许掉；
  * ③ 桌面端 `.editor-pane` 有 overflow:hidden，下拉必须 Teleport 出去，否则被裁在 50px 头部里；
  * ④ 键位仍走共用范式：↑↓ 高亮、Enter 选高亮那条、Esc 收菜单且 stopPropagation，
@@ -30,7 +30,7 @@ describe("分组：写作常驻、检查收进「审稿」", () => {
     expect(paneTpl).toContain('aria-label="写作工具"');
   });
 
-  it("检查组入口一个都没少：清单八项、下拉按清单渲染、触发钮的 title 点名全部八项", () => {
+  it("检查组入口一个都没少：清单九项、下拉按清单渲染、触发钮的 title 点名全部九项", () => {
     expect(REVIEW_TOOLS.map((tool) => tool.id)).toEqual([
       "ai-review",
       "ai-recheck",
@@ -39,7 +39,8 @@ describe("分组：写作常驻、检查收进「审稿」", () => {
       "review",
       "timeline",
       "cast",
-      "foreshadow"
+      "foreshadow",
+      "golden3"
     ]);
     expect(menuTpl).toContain('v-for="(tool, index) in REVIEW_TOOLS"');
     // 触发钮那句把五项名字都点出来：光有清单不算入口，界面上得能看见它们去哪了。
@@ -73,17 +74,19 @@ describe("浮层与锚点", () => {
       "<ReviewScorePanel",
       "<TimelineCheckPanel",
       "<CastCheckPanel",
-      "<ForeshadowPanel"
+      "<ForeshadowPanel",
+      "<GoldenThreePanel"
     ]) {
       expect(paneTpl).toContain(panel);
     }
-    expect(paneTpl.match(/:anchor="reviewMenuAnchor"/g)?.length ?? 0).toBeGreaterThanOrEqual(5);
+    expect(paneTpl.match(/:anchor="reviewMenuAnchor"/g)?.length ?? 0).toBeGreaterThanOrEqual(6);
     // 菜单行一关就卸载；拿行当锚点，面板会跟着一起消失。
     for (const panel of [
       "SlopPanel",
       "ReviewScorePanel",
       "TimelineCheckPanel",
-      "ForeshadowPanel"
+      "ForeshadowPanel",
+      "GoldenThreePanel"
     ]) {
       expect(menuTpl).not.toContain(`<${panel}`);
     }

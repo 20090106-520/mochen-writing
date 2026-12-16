@@ -55,6 +55,7 @@
 .cast-check,
 .material-panel,
 .foreshadow-ledger,
+.golden-three,
 .submission-check {
   animation: mochen-pop-in var(--dur-pop) var(--ease-out-soft);
 }

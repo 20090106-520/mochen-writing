@@ -12,6 +12,7 @@ import ReviewScorePanel from "./ReviewScorePanel.vue";
 import ForeshadowPanel from "./ForeshadowPanel.vue";
 import TimelineCheckPanel from "./TimelineCheckPanel.vue";
 import CastCheckPanel from "./CastCheckPanel.vue";
+import GoldenThreePanel from "./GoldenThreePanel.vue";
 import ChapterReference from "./ChapterReference.vue";
 import MaterialButton from "./MaterialButton.vue";
 import ReviewMenu from "./ReviewMenu.vue";
@@ -29,6 +30,7 @@ import { useFindReplaceStore } from "../stores/useFindReplaceStore";
 import { useFindBookScope } from "../composables/useFindBookScope";
 import { useTimelineStore } from "../stores/useTimelineStore";
 import { useCastCheckStore } from "../stores/useCastCheckStore";
+import { useGoldenThreeStore } from "../stores/useGoldenThreeStore";
 import type { ReviewToolId } from "../utils/review-tools";
 import type { HotkeyMods } from "../utils/hotkeys";
 import EditorFooterMeta from "./EditorFooterMeta.vue";
@@ -86,15 +88,12 @@ function toggleChangeHistory(): void {
   changeHistoryOpen.value = !changeHistoryOpen.value;
 }
 
-/**
- * 「审稿」下拉（P0-5）：五枚检查入口收进这一颗按钮（清单住在 utils/review-tools）。
- * 五块面板共用这颗**常驻**按钮当锚点——菜单行一关就卸载，拿它当锚点面板会跟着消失；
- * 也正因为锚点同一个，挑一项前先把其余几块收起来，免得精确叠在一起。
- */
+/* 「审稿」下拉：检查入口收进这一颗按钮（清单住在 utils/review-tools）；各面板共用这颗常驻按钮当锚点（菜单行一关就卸载），挑一项前先收其余几块。 */
 const reviewMenuOpen = ref(false);
 const reviewMenuButton = ref<HTMLElement>();
 const reviewMenuAnchor = computed(() => reviewMenuButton.value ?? null);
 const cast = useCastCheckStore();
+const golden = useGoldenThreeStore();
 /** 伏笔台账 / 时间线核对的开关住 store（左栏也要开它们）；去 AI 味 / 审稿打分仍住组件本地。 */
 const timeline = useTimelineStore();
 const slopOpen = ref(false);
@@ -105,6 +104,7 @@ function pickReview(id: ReviewToolId): void {
   reviewOpen.value = false;
   timeline.close();
   cast.close();
+  golden.close();
   book.foreshadowsOpen = false;
   if (id === "ai-review" || id === "ai-recheck" || id === "auto-revise") startAiReview(id);
   else if (id === "slop") {
@@ -115,6 +115,8 @@ function pickReview(id: ReviewToolId): void {
     void timeline.toggle();
   } else if (id === "cast") {
     void cast.toggle();
+  } else if (id === "golden3") {
+    void golden.toggle();
   } else {
     void book.loadForeshadows();
     book.foreshadowsOpen = true;
@@ -136,9 +138,7 @@ function onReviewMenuKeydown(event: KeyboardEvent): void {
   }
 }
 
-/**
- * 导出面板的开合住在 layoutStore（App 也读那一份，不另持本地 ref——铁律 6）。
- */
+/* 导出面板的开合住在 layoutStore（App 也读那一份，不另持本地 ref——铁律 6）。 */
 const layout = useLayoutStore();
 
 /** 卷纲 → 章纲浮层（2026-10-05，批次 5-②）。锚点同款。只在打开的是分卷/大纲时亮（`isStructuredKind`）——章节正文拆不成章纲，按钮亮了却拆不出来就是骗人。 */
@@ -225,14 +225,7 @@ const {
 // 所以它不自己写草稿，而是把新文本与新光标交给同一份撤销栈——点错一下也退得回来。
 const { snippetToolbar, applyToSelection } = useSnippetToolbar(editorEl, commitWithUndo);
 
-/**
- * 行距 / 字号 / 列宽 / 正文排版四档一起挂 `.editor-document`（2026-10-06 批次 5-㉒ 定下的挂法；
- * 5-㉑ 曾挂 `.editor-textarea-wrap`、更早挂 textarea）：那一格同时住着 ①文稿 textarea 与压在它
- * 底下的 `.find-replace-mirror`、②分栏预览 `.markdown-body`、③浏览态 `.document-preview`。
- * 三面读同一组变量、同一个兜底，天生该同版；挂到其中任意一个盒子上，另外几个读不到只能吃
- * 兜底（mirror 字号对不上、分栏左右两种字号都真机量过，见 5-㉑/5-㉒ 与契约用例）。
- * 设置中心与工作区互斥挂载，回到正文必然重新挂载，在这里读一次就够；拼写检查同理。
- */
+/* 行距 / 字号 / 列宽 / 正文排版四档挂 `.editor-document`（批次 5-㉒）：那一格同时住着 textarea、底下的 mirror、分栏预览与浏览态，三面读同一组变量；设置中心与工作区互斥挂载，读一次就够，拼写检查同理。 */
 const editorLayoutStyle = {
   "--editor-leading": String(loadEditorLeading(editorLeadingPreferenceStorage())),
   "--editor-font-size": `${loadEditorSize(editorTextPreferenceStorage())}px`,
@@ -505,7 +498,7 @@ function switchMode(next: RightPaneMode): void {
             aria-label="审稿工具"
             aria-haspopup="listbox"
             :aria-expanded="reviewMenuOpen"
-            title="审稿：AI 审稿、AI 复审、自动修订、去 AI 味、审稿打分、时间线核对、人物设定核对、伏笔台账"
+            title="审稿：AI 审稿、AI 复审、自动修订、去 AI 味、审稿打分、时间线核对、人物设定核对、伏笔台账、黄金三章"
             :disabled="!book.meta"
             @click="reviewMenuOpen = !reviewMenuOpen"
             @keydown="onReviewMenuKeydown"
@@ -563,6 +556,12 @@ function switchMode(next: RightPaneMode): void {
       v-if="cast.open && reviewMenuAnchor"
       :anchor="reviewMenuAnchor"
       @close="cast.close()"
+    />
+
+    <GoldenThreePanel
+      v-if="golden.open && reviewMenuAnchor"
+      :anchor="reviewMenuAnchor"
+      @close="golden.close()"
     />
 
     <VolumeOutlinePanel

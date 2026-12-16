@@ -6,7 +6,8 @@ import { REVIEW_TOOLS } from "./review-tools";
 /**
  * 「审稿」下拉的清单（P0-5）。
  *
- * 前五项就是原来平铺在右栏的五枚检查按钮；2026-12-11 加了「AI 审稿 / AI 复审 / 自动修订」。
+ * 前五项就是原来平铺在右栏的五枚检查按钮；2026-12-11 加了「AI 审稿 / AI 复审 / 自动修订」；
+ * 2026-12-16 加了「黄金三章」。
  * 这份清单是入口的唯一真身，掉一项、撞一个 id、挂一个不存在的图标名，
  * 界面都会静默少一枚或者渲染成空白。
  */
@@ -16,7 +17,7 @@ const iconsSource = readFileSync(
 );
 
 describe("REVIEW_TOOLS", () => {
-  it("八项齐全、顺序不变：平铺时代的五个入口一个都没丢，AI 三件套排在最前", () => {
+  it("九项齐全、顺序不变：平铺时代的五个入口一个都没丢，AI 三件套排在最前，黄金三章排末尾", () => {
     expect(REVIEW_TOOLS.map((tool) => tool.id)).toEqual([
       "ai-review",
       "ai-recheck",
@@ -25,7 +26,8 @@ describe("REVIEW_TOOLS", () => {
       "review",
       "timeline",
       "cast",
-      "foreshadow"
+      "foreshadow",
+      "golden3"
     ]);
   });
 
