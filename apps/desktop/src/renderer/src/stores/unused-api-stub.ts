@@ -30,6 +30,10 @@ export const unusedApiStub = {
   },
   switchFreeModel: async () => {
     throw new Error("这条用例不该拨免费模型开关");
+  },
+  // 免费模型原生页数据（2026-12-16）：这些用例不打开设置页；被调到就是用例走错了路。
+  freeModelApi: async () => {
+    throw new Error("这条用例不该读写免费模型页数据");
   }
 } satisfies Pick<
   RendererApi,
@@ -41,4 +45,5 @@ export const unusedApiStub = {
   | "pickImageOcr"
   | "freeModelStatus"
   | "switchFreeModel"
+  | "freeModelApi"
 >;

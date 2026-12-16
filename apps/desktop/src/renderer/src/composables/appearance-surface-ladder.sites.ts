@@ -502,5 +502,25 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
        高特异性配色仍然赢，不会被这条洗掉）。 */
     file: "styles/controls.css",
     sites: [{ needle: ":where(.extension-btn, .skin-btn, .redeem-button):hover", primary: true }]
+  },
+  {
+    /* 免费模型原生页（2026-12-16）：hover 换 --surface-hover 档底的规则里，
+       关闭键 / 标签页 / 幽灵按钮自己写了正文级字色 ⇒ primary；
+       普通按钮只换底，字色由基规则 `.ofm-btn` 的 --text-primary 带着 ⇒ inheritFrom；
+       开关轨道是无字部件的图形条，块里不写 color ⇒ exempt no-text-part。 */
+    file: "styles/free-model-panel.css",
+    sites: [
+      { needle: ".free-model-close:hover", primary: true },
+      { needle: ".free-model-tab:hover", primary: true },
+      { needle: ".ofm-btn.is-ghost:hover:not(:disabled)", primary: true },
+      { needle: ".ofm-btn:hover:not(:disabled)", inheritFrom: ".ofm-btn" },
+      {
+        needle: ".ofm-switch-track",
+        exempt: {
+          kind: "no-text-part",
+          why: "开关的轨道只是一根图形条，里面没有文字；滑块与文字标签在块外，字色由 .ofm-switch 自己带。"
+        }
+      }
+    ]
   }
 ];

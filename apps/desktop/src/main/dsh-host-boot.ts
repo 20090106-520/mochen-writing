@@ -11,7 +11,7 @@
  * 【为什么全部是 fire-and-forget】内核起不来（依赖没装齐、端口被占、插件自己崩）只该是
  * 「这一档功能不可用」，绝不该让应用起不来——顺手把理由记进日志，用户的那支笔不受影响。
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { app } from "electron";
@@ -64,6 +64,31 @@ export const DSH_PLUGINS: readonly string[] = ["@ebony-vinyl/dsh-our-free-model"
  */
 function profileDir(): string {
   return path.join(app.getPath("userData"), "dsh-profile");
+}
+
+/**
+ * profile 里是不是已经装了 Our Free Model 插件（2026-12-16）。
+ *
+ * 【为什么它决定要不要挂自带的那份】profile 的 bundle 与 `DSH_PLUGINS` 各挂一份宿主半边时，
+ * 第二份会撞「adapter for provider "our-free-model" is already registered」而整个挂不上。
+ * 用户按 SkillHub 计划把官方仓库装进 profile 之后，那棵树就以 profile 里装的为准；
+ * 只有 profile 里没有时，才退回应用自带的那份 @ebony-vinyl 包当兜底。
+ */
+function profileProvidesFreeModel(dir: string): boolean {
+  try {
+    const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")) as {
+      dsh?: { profile?: { bundles?: unknown } };
+    };
+    const bundles = manifest.dsh?.profile?.bundles;
+    return (
+      Array.isArray(bundles) &&
+      bundles.some(
+        (one) => one === "dsh-our-free-model" || one === "@ebony-vinyl/dsh-our-free-model"
+      )
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -142,10 +167,12 @@ export function startDshHost(handle: DshIpcHandler, settings: ProviderSettings):
    */
   try {
     prependPnpmDir();
+    const dir = profileDir();
     const host = createDshHost({
-      plugins: DSH_PLUGINS,
+      // profile 里已装 Our Free Model 时以它为准；没有才挂应用自带的那份兜底。
+      plugins: profileProvidesFreeModel(dir) ? [] : DSH_PLUGINS,
       profile: {
-        dir: profileDir(),
+        dir,
         // 只列 bundle：应用自带的插件走 host 的 `plugins`（挂在同一个 Context 上），
         // 不写进 profile 的依赖表——那样会让 profile 误以为它自己装过这个包。
         bundles: DSH_PROFILE_BUNDLES,

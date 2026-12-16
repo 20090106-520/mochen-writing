@@ -258,6 +258,9 @@ export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
   [IPC_CHANNELS.zhuqueUiMove]: [objectRule("朱雀检测区域")],
   // 免费模型开关（2026-12-16）：只收一个布尔（true＝用免费模型）；起停与切哪条模型全在主进程。
   [IPC_CHANNELS.dshFreeModelSwitch]: [booleanRule("免费模型开关")],
+  // 免费模型原生页面（2026-12-16）：收一个请求对象（端点名 + 方法 + 一层载荷）。端点白名单、
+  // 地址与鉴权全在 `free-model-api.ts` 现判——这里只判「是不是一个对象」，不抄第二份。
+  [IPC_CHANNELS.dshFreeModelApi]: [objectRule("免费模型页请求")],
   [IPC_CHANNELS.changesRead]: [relPath("那条备份")],
   [IPC_CHANNELS.changesDiff]: [relPath("那条备份"), relPath("要比的那一篇")],
   [IPC_CHANNELS.changesDiffPair]: [

@@ -26,6 +26,7 @@ import type { DshHost, DshHostStatus } from "@mochen/dsh-host";
 import { handleTrusted } from "./ipc-guard.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import { closeDshUiView } from "./dsh-ui-view.js";
+import { registerFreeModelApiIpc } from "./free-model-api.js";
 
 /** 与 `dsh-plugin-ipc.ts` 同款：只用来登记通道，不直接依赖 electron。 */
 type Handler = (channel: string, fn: (...args: unknown[]) => unknown) => void;
@@ -190,6 +191,8 @@ export function registerDshFreeModelIpc(
   handleTrusted(handle, IPC_CHANNELS.dshFreeModelSwitch, (_event, on) =>
     enqueue(() => switchOf(host, settings, on === true))
   );
+  // 免费模型原生页面的数据与动作（2026-12-16）：白名单端点由主进程现判，地址与鉴权不出主进程。
+  registerFreeModelApiIpc(handle, host);
   // 启动时按配置决定亮不亮：只有启用中的就是免费模型才把内核拉起来，否则等用户拨开关。
   void enqueue(async () => {
     if (host === null) return;

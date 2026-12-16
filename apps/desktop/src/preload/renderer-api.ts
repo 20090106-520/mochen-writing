@@ -161,6 +161,8 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     // 免费模型两枚（2026-12-16）：读状态无参；开关只递一个布尔值，地址与切哪条模型全在主进程。
     freeModelStatus: () => invoke(IPC_CHANNELS.dshFreeModelStatus),
     switchFreeModel: (on) => invoke(IPC_CHANNELS.dshFreeModelSwitch, on),
+    // 免费模型原生页面（2026-12-16）：只递白名单端点名、方法与一层对象载荷；地址与鉴权不出主进程。
+    freeModelApi: (request) => invoke(IPC_CHANNELS.dshFreeModelApi, request),
     // 改稿历史六枚。回滚那条的第二实参是**盘上此刻**的指纹（与 docWrite 同一口径），
     // 少传一个不封 new Error：主进程边界自己会拒，渲染层不该在这里造第二套规则。
     listChanges: () => invoke(IPC_CHANNELS.changesList),

@@ -92,6 +92,31 @@ export interface FreeModelSwitchResult {
   message: string;
 }
 
+/**
+ * 「免费模型」原生页面的一次数据请求（2026-12-16）。
+ *
+ * 【渲染层递什么】只递**白名单里的端点名**（如 `"/summary"`）、方法与一层对象载荷。
+ * 服务器地址、进程 token 换 cookie 的鉴权全在主进程；渲染层递不进 URL，也碰不到密钥。
+ */
+export interface FreeModelApiRequest {
+  /** 插件 `/api/our-free-model` 下的端点路径（如 `"/summary"`）。 */
+  path: string;
+  /** 默认 `GET`。 */
+  method?: "GET" | "POST" | undefined;
+  /** `POST` 的 JSON 载荷（对象或省略）。 */
+  body?: unknown;
+}
+
+/** 一次数据请求的回执：`ok:false` 时 `message` 一定是一句中文（主进程翻好的原因）。 */
+export interface FreeModelApiResult {
+  ok: boolean;
+  /** HTTP 状态码；`0`＝根本没连上（内核没起、超时、地址还没出来）。 */
+  status: number;
+  /** 解析后的 JSON（非 JSON 时是 `{ error: 前 200 字 }`）。 */
+  data: unknown;
+  message: string;
+}
+
 export interface DshApi {
   /** 列应用自有 DSH profile 里的 bundle。不抛：列不出来走 `ok:false` + 一句中文。 */
   listDshPlugins(): Promise<DshPluginList>;
@@ -117,4 +142,9 @@ export interface DshApi {
    * 网关那条连接；`false`＝停网关并切回之前用的别的模型。回执带拨完之后的真实状态与一句中文。
    */
   switchFreeModel(on: boolean): Promise<FreeModelSwitchResult>;
+  /**
+   * 「免费模型」原生页面（2026-12-16）：主进程代问本机插件的 `/api/our-free-model/*`。
+   * 只认白名单端点；地址与鉴权都在主进程，渲染层碰不到。
+   */
+  freeModelApi(request: FreeModelApiRequest): Promise<FreeModelApiResult>;
 }

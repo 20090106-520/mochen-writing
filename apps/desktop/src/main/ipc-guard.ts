@@ -412,6 +412,14 @@ const IPC_DENY_REPLIES: Record<string, (info: DenyInfo) => unknown> = {
   // 素材库联网搜索（2026-10-24）被挡时照契约的失败档回话：面板那颗「搜」是 await 后按 result.ok
   // 分支的，抛错会让它悬死在 await 上。
   [IPC_CHANNELS.materialsSearch]: (info) => ({ ok: false, message: info.message }),
+  // 免费模型原生页面（2026-12-16）：面板每条数据请求都 await 后按 result.ok 分支，被来源闸挡下时
+  // 回同形的失败档而不是抛错，页面才能把那句中文显示在空态里。
+  [IPC_CHANNELS.dshFreeModelApi]: (info) => ({
+    ok: false,
+    status: 0,
+    data: null,
+    message: info.message
+  }),
   // 取全文那条同理（2026-10-24）：面板那枚「加入素材库」也是 await 后按 result.ok 分支的。
   [IPC_CHANNELS.materialsFetch]: (info) => ({ ok: false, message: info.message }),
   // 上传到素材库两条（2026-12-13）：面板那两个上传按钮同样 await 后按 result.ok 分支，

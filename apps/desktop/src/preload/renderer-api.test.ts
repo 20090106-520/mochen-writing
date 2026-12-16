@@ -288,13 +288,15 @@ describe("createRendererApi", () => {
     // 免费模型两枚（2026-12-16）：读状态无参；开关只递一个布尔值，地址递不进去。
     await api.freeModelStatus();
     await api.switchFreeModel(true);
+    // 免费模型原生页数据（2026-12-16）：只递端点、方法与本层载荷——服务器地址与鉴权全在主进程白名单里。
+    await api.freeModelApi({ path: "/summary" });
     // SkillHub 广场三条（2026-12-14）：只递分页/筛选与 owner+name；API 地址与 spec 都不在渲染层。
     await api.listSkillHubPlugins({ page: 1, pageSize: 20, category: "", query: "" });
     await api.listSkillHubCategories();
     await api.skillHubInstallPlan("dsh-market", "dsh-market");
 
-    // 2026-12-05 起 82 条；此后：12-13 → 91、12-14 → 98、12-15 → 105；免费模型 → 107；朱雀内嵌四枚换掉一枚 → 86。
-    expect(calls.length).toBe(86);
+    // 2026-12-05 起 82 条；此后：12-13 → 91、12-14 → 98、12-15 → 105；免费模型 → 107；朱雀内嵌四枚换掉一枚 → 86；免费模型页数据 → 87。
+    expect(calls.length).toBe(87);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
     expect(calls.map((call) => call.channel)).toEqual([
@@ -334,10 +336,8 @@ describe("createRendererApi", () => {
       "provider:list-models",
       "provider:quota",
       "provider:verify",
-      // 密钥页走的是 app:open-external：渲染层递的是 providerId，地址由主进程查预设表。
+      // 密钥页走的是 app:open-external（渲染层递 providerId，地址由主进程查预设表）；搜索来源点开走 app:open-web-source——本仓唯一递 URL 的一条，按 http/https 白名单放行（与上一条口径刻意相反，理由见 main/web-source-link.ts）。
       "app:open-external",
-      // 搜索来源点开走 app:open-web-source：本仓唯一递 URL 的一条，按 http/https 白名单放行
-      // （与上一条口径刻意相反，理由见 main/web-source-link.ts；改之前先读那段）。
       "app:open-web-source",
       "zhuque:ui-open",
       "zhuque:ui-move",
@@ -398,6 +398,7 @@ describe("createRendererApi", () => {
       // 免费模型两枚（2026-12-16）：状态无参；开关只收一个布尔值。
       "dsh:free-model-status",
       "dsh:free-model-switch",
+      "dsh:free-model-api",
       // SkillHub 广场三条：同样不许从 IPC_CHANNELS 派生，理由同上。
       "skillhub:plugins",
       "skillhub:categories",
@@ -515,14 +516,13 @@ describe("createRendererApi", () => {
       // 免费模型两枚（2026-12-16）：读状态无参；开关只递 true，地址不经过渲染层。
       [],
       [true],
+      [{ path: "/summary" }],
       // SkillHub 三条的实参：整个查询对象原样出网；分类无参；计划只递 owner 与 name 两个名字。
       [{ page: 1, pageSize: 20, category: "", query: "" }],
       [],
       ["dsh-market", "dsh-market"]
     ]);
-    // 渲染层只拿到这些方法：invoke/on/ipcRenderer 一个字都不许泄漏成键。
-    // 技能 / 插件那些名字仍留在这份名单里（2026-12-13 拆分时没跟着搬）：`Object.keys(api)` 是**整份**
-    // 方法面，`toEqual` 比的是一整列，截一半只剩「筛出来的子集」——反而弱化，理由见那份文件的头注释。
+    // 渲染层只拿到这些方法：invoke/on/ipcRenderer 一个字都不许泄漏成键；名单是整份方法面（旧技能 / 插件名字也留着，截一半反而弱化，理由见头注释）。
     expect(Object.keys(api).sort()).toEqual([
       // 壁纸三条（2026-12-14）：进点名册与其它「往用户磁盘写 / 从磁盘读图」的通道同一规矩——
       // 少一枚外观页那三枚按钮调不到，多一枚就是多开的口子。三条按 Object.keys().sort() 的字母序各就各位。
@@ -566,6 +566,7 @@ describe("createRendererApi", () => {
       "exportBookArchive",
       // 作品库（2026-10-21）：清单读回与「划掉一条」都进点名册，多一枚就是多开的口子。
       "forgetRecentBook",
+      "freeModelApi",
       // 免费模型两枚（2026-12-16）：拨开关会起停网关并改盘上的启用模型，进点名册同一规矩。
       "freeModelStatus",
       // 技能市场三枚（2026-10-07 批次 5-㉖）。装/卸是**往用户磁盘写**的两枚通道，

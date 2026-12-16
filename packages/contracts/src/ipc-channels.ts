@@ -260,6 +260,11 @@ export const IPC_CHANNELS = {
   dshFreeModelStatus: "dsh:free-model-status",
   dshFreeModelSwitch: "dsh:free-model-switch",
   /**
+   * 免费模型原生页面的数据与动作（2026-12-16）：渲染层只递白名单端点名、方法与一层对象；
+   * 服务器地址与鉴权（token 换 cookie）全在主进程。
+   */
+  dshFreeModelApi: "dsh:free-model-api",
+  /**
    * SkillHub 原生插件广场三条（2026-12-14）：目录、分类、安装计划。
    *
    * 【为什么不在渲染层直接 fetch】渲染层没有网络出口（CSP 只放行自身与模型端点），
