@@ -20,6 +20,7 @@ import ToolRoster from "./ToolRoster.vue";
 import ModelSelect from "./ModelSelect.vue";
 import BookWorkbench from "./BookWorkbench.vue";
 import ChapterChatEmpty from "./ChapterChatEmpty.vue";
+import AgentWelcomeShortcuts from "./AgentWelcomeShortcuts.vue";
 import CenterHeaderActions from "./CenterHeaderActions.vue";
 import ConversationLocator from "./ConversationLocator.vue";
 import {
@@ -46,6 +47,7 @@ import { useWritingGoalStore } from "../stores/useWritingGoalStore";
 import { useLayoutStore } from "../stores/layoutStore";
 import { useProviderStore } from "../stores/useProviderStore";
 import { useReferenceMenuStore } from "../stores/useReferenceMenuStore";
+import { useWorkspaceAgentStore } from "../stores/useWorkspaceAgentStore";
 import {
   composeStatusLine,
   threadKeyFor,
@@ -78,6 +80,8 @@ const goal = useWritingGoalStore();
 const layout = useLayoutStore();
 const provider = useProviderStore();
 const notif = useNotificationStore();
+const workspace = useWorkspaceAgentStore();
+void workspace.ensureLoaded();
 const bible = useStoryBibleStore();
 /**
  * 换书时没落进上一本目录的设定（2026-11-15）：状态栏给「查看 / 重试保存」两枚按钮。
@@ -158,6 +162,7 @@ const contextBarVisible = computed(() =>
   showContextBar({ hasBook: book.hasBook, threadEmpty: messagesEmpty.value })
 );
 const welcomeHome = computed(() => isWelcomeHome(messagesEmpty.value, book.hasBook));
+const welcomeShortcuts = computed(() => workspace.welcomeShortcuts);
 /**
  * 助手头像这一刻的表情（2026-10-21）：判定真身在 utils/emotion-signal.ts，
  * 这里只负责把本线程的六路信号喂进去——不在这写第二份「running ? …」。
@@ -577,6 +582,7 @@ onBeforeUnmount(() => {
             :suggestions="suggestions"
             @suggestion="onWorkbenchSuggestion"
           />
+          <AgentWelcomeShortcuts :shortcuts="welcomeShortcuts" @pick="onPrefillFromTimeline" />
           <p v-if="orphanError" class="error-line">{{ orphanError }}</p>
         </div>
 

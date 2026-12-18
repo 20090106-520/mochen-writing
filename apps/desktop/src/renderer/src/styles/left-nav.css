@@ -206,6 +206,27 @@ html[data-platform="darwin"] .sidebar-brand-row {
   margin: 0 0 1px;
 }
 
+/* 组内分类（2026-12-18）：左栏「更多」「扩展」的条目按用途分块，每块前一行 10px 小标题
+   （同「最近打开」那一档字与色，不加底、不占按钮格）。块内行隙与 `.nav-group-body` 同为 1px，
+   块与块之间留 6px 气口，让「这三枚是一类」读得出来。 */
+.nav-subgroup {
+  display: grid;
+  gap: 1px;
+}
+
+.nav-subgroup + .nav-subgroup {
+  margin-top: 6px;
+}
+
+.nav-subhead {
+  margin: 0;
+  padding: 6px 9px 2px;
+  color: var(--text-faint);
+  font-size: 0.714286rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 /* 子项行：比一级项缩进、右端一个箭头（chevron 原向即是 ›，不需旋转）。 */
 .nav-subrow {
   display: grid;

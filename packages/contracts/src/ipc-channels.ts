@@ -22,6 +22,14 @@ export const IPC_CHANNELS = {
   bookRecent: "book:recent",
   bookForget: "book:forget",
   /**
+   * 章末摘要落盘后的推送（2026-12-18，主进程 → 渲染层，单向）。
+   *
+   * 摘要是后台旁路，写完一章几十秒后才回来；原先 `book.meta.recaps` 只随开书 / 重扫刷新，
+   * 界面上看到的前情与摘要长期是旧版。现在 BookService.mergeRecaps 落盘成功后把这一格推过来，
+   * 渲染层按 `bookId` 对上当前书才并入 `meta.recaps`——换过书就丢，绝不把上一本的摘要写进新书。
+   */
+  bookRecap: "book:recap",
+  /**
    * 删除作品（2026-11-24）：把整本书目录移进系统回收站。
    *
    * 【为什么收 rootPath 而不是让主进程自己挑】删除的对象是「作品库清单里的某一本」，
@@ -299,6 +307,10 @@ export const IPC_CHANNELS = {
   agentLoadSession: "agent:load-session",
   agentListSessions: "agent:list-sessions",
   agentContextPreview: "agent:context-preview",
+  /** 创作空间主智能体提示词三条（2026-12-17）：读 / 存 / 恢复出厂。 */
+  workspaceAgentPromptsGet: "workspace-agent-prompts:get",
+  workspaceAgentPromptsSave: "workspace-agent-prompts:save",
+  workspaceAgentPromptsReset: "workspace-agent-prompts:reset",
   appearanceGet: "appearance:get",
   appearanceSave: "appearance:save",
   /**

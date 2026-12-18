@@ -96,6 +96,29 @@ html[data-platform="darwin"] .conversation-pane {
   min-width: 0;
 }
 
+/* 2026-12-17 对齐 deepwrite：一轮开头那条处理状态行（截图最顶部）。
+   「已处理 2秒」淡字 + 发丝横线，「处理完成」另起一行同样淡字；
+   顶格、不吃点击、不换行。耗时只在落定 message 的轮次出现，正在流的轮次由 ThinkingWindow 接管。 */
+.turn-elapsed {
+  margin: 0 0 6px;
+  color: var(--text-faint);
+  font-size: 0.857143rem;
+  line-height: 1.6;
+}
+
+.turn-elapsed-status {
+  display: block;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 500;
+}
+
+.turn-elapsed-done {
+  display: block;
+  padding-top: 7px;
+  font-weight: 400;
+}
+
 .plan-card,
 .tool-card,
 .proposal-card {
@@ -141,14 +164,12 @@ html[data-platform="darwin"] .conversation-pane {
   font-size: 0.928571rem;
 }
 
+/* 2026-12-17 对齐 deepwrite 原版：展开的思考过程不是一张卡，而是「一行标题 + 灰字左竖线正文」。
+   截图里 ⓘ 思考过程展开后正文带一条左侧细线、浅灰小字，没有边框 / 底色 / 阴影。
+   这正是 deepwrite 的 `.processing-live-body`（border-left + padding）那套语言，
+   墨宸的卡片框是 11-08 自己加的，用户裁定回归上游原版 ⇒ 这里把卡框整套撤掉，
+   只保留标题行与竖线正文。工具卡 / 提案卡的卡框不受影响。 */
 .thinking-card[open] {
-  border: 1px solid var(--line-soft);
-  /* 2026-12-02 收尾：与工具卡 / 提案卡 / 计划卡同读 --radius-card。
-     原先这一处写死 12px，同一轮里展开的思考卡比旁边的工具卡圆 2px。 */
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--sidebar) 42%, transparent);
-  backdrop-filter: blur(10px) saturate(115%);
-  box-shadow: 0 4px 14px -12px var(--shadow-color);
   color: var(--text-soft);
   font-size: 0.928571rem;
 }
@@ -165,12 +186,10 @@ html[data-platform="darwin"] .conversation-pane {
   list-style: none;
 }
 
-/* 展开后 summary 回到原来那档内边距，别贴着卡框上沿。
-   展开态是一张卡，卡头与正文之间补上其它卡都有的那条发丝线；折叠态仍是一行灰字，不画线。 */
+/* 2026-12-17：展开态的标题就是普通一行灰字（截图里「思考过程」不加粗、不画线），
+   与折叠态同一档内边距；不再有卡头那条发丝线。 */
 .thinking-card[open] summary {
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--line-soft);
-  font-weight: 600;
+  padding: 4px 12px;
 }
 
 .thinking-card summary::-webkit-details-marker {
@@ -209,9 +228,13 @@ html[data-platform="darwin"] .conversation-pane {
   transform: rotate(90deg);
 }
 
+/* 2026-12-17：对齐 deepwrite 的 `.processing-live-body` —— 展开的推理正文是一条左侧细线 +
+   浅灰小字（截图原样）。`margin` 让竖线从标题文字下方起、右侧留出气口；`padding` 是字与线的距离。 */
 .thinking-text {
-  padding: 0 12px 12px 34px;
-  color: var(--text-soft);
+  margin: 5px 20px 2px 18px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--line);
+  color: var(--text-faint);
   font-size: 0.928571rem;
   line-height: 1.75;
   white-space: pre-wrap;
@@ -923,6 +946,62 @@ html[data-platform="darwin"] .conversation-pane {
 .message-action:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+/* 复制成功的那一下（2026-12-18）：图标已经翻成 ✓，颜色跟着亮一档成功色；
+   只认成功那次，失败照旧只有失败提示、不留这一档。 */
+.message-action.is-done {
+  color: var(--success);
+}
+
+/* 2026-12-17：deepwrite 那条助手消息的操作条末尾带一枚时间（截图「13:14」）。
+   比按钮再淡半档、等宽数字对齐，垂直居中跟图标同一行；不换行、不吃点击。 */
+.message-at {
+  margin-left: 2px;
+  color: var(--text-faint);
+  font-size: 0.785714rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+/* 打断后的去处（2026-12-18）：紧贴在被截断的正文下面、与正文同一条版心（760px）。
+   两枚都是 28px 高的文字钮，悬停只换描边与字色（不动底色，不新增深档底站点）。 */
+.interrupted-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 760px;
+  margin-top: 8px;
+  color: var(--text-faint);
+  font-size: 0.857143rem;
+  line-height: 1.4;
+}
+
+.interrupted-recovery-lead {
+  margin-right: 2px;
+}
+
+.interrupted-recovery-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: var(--editor);
+  color: var(--text);
+  font-size: 0.857143rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-control) ease,
+    color var(--dur-control) ease;
+}
+
+.interrupted-recovery-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* 失败条上的「再问一次」：它是那一条里唯一的动作，挨着正文、别跳到下一行去。 */

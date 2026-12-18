@@ -271,6 +271,58 @@ export function contextPressureReading(preview: ContextPreview | null): ContextP
   };
 }
 
+/**
+ * 状态栏那枚环形窗口的绘制判据（2026-12-17 · 对齐 deepwrite 的 ContextWindowIndicator）。
+ *
+ * 分子分母与 `contextPressureReading` **完全同源**：分子走同一个 `meterTotals`
+ * （装配 + 会话历史的上界），分母走回包里的 `windowApproxTokens`（主进程切历史那枚闸门，
+ * 拿不到就不画、绝不抄一份 24000）。环形只是把那枚百分比**画出来**，不是第二套口径。
+ *
+ * - drawRatio：0..1，超过 100% 夹到 1（环画满，但 `over` 档与 tooltip 会把「已超」说清）。
+ * - percent：显示用的整数百分比，>0 又不足 1% 时报 1（0% 看起来像「没带东西」）。
+ * - state：normal / warning / over / idle —— 供 CSS 上色（配色只在这里定档，样式表不含判定）。
+ * - visible：和压力行一致——没回包 / 装不出东西 / 没分母，宁可缺一枚环，也不画假的。
+ */
+export interface ContextRingReading {
+  visible: boolean;
+  drawRatio: number;
+  percent: number;
+  state: "idle" | "normal" | "warning" | "over";
+  label: string;
+  title: string;
+}
+
+export function contextRingReading(preview: ContextPreview | null): ContextRingReading {
+  const windowTokens = preview?.windowApproxTokens ?? 0;
+  const indexShown = preview?.skillIndex?.shown ?? 0;
+  if (
+    preview === null ||
+    preview.empty ||
+    (preview.items.length === 0 && indexShown === 0) ||
+    windowTokens <= 0
+  ) {
+    return { visible: false, drawRatio: 0, percent: 0, state: "idle", label: "", title: "" };
+  }
+  const totals = meterTotals(preview);
+  const ratio = (totals.approxTokens / windowTokens) * 100;
+  const percent = totals.approxTokens === 0 ? 0 : Math.max(1, Math.round(ratio));
+  const state: ContextRingReading["state"] =
+    ratio > 100 ? "over" : ratio >= 80 ? "warning" : "normal";
+  const tokens = formatApproxTokens(totals.approxTokens);
+  return {
+    visible: true,
+    drawRatio: Math.min(1, Math.max(0, totals.approxTokens / windowTokens)),
+    percent,
+    state,
+    // 环窄，只放百分比；tokens 与口径说明进 title（与折叠 chip 同一条纪律）。
+    label: `${percent}%`,
+    title:
+      `上下文窗口约用掉 ${percent}%：${tokens} / ${formatApproxTokens(windowTokens)} tokens。` +
+      `分母取模型配置的上下文窗口（没填时回退到保守假设窗口），不是模型真实上限；` +
+      `分子是装配条目 + 会话历史的上界。点开看逐条明细。`
+  };
+}
+
 export function contextMeterRows(preview: ContextPreview | null): ContextMeterRow[] {
   if (preview === null) return [];
   return preview.items.map((item: ContextPreviewItem, index) => ({

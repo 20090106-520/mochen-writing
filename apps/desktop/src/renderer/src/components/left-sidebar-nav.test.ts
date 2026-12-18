@@ -633,3 +633,90 @@ describe("书稿体检 · AI 味一键改写（2026-10-10 二段）", () => {
     expect(shell, "外壳不再 import 体检的展示名与类型").not.toContain("AI_FLAVOR_CATEGORY_LABELS");
   });
 });
+
+/**
+ * 左栏底部两组组内分类（2026-12-18，用户：「更多，可以把里面东西放在一块。然后放到一个合适的位置，还有扩展」；
+ * 选项裁定：各自组内分类 + 保持在左栏底部）。
+ *
+ * 「更多」15 枚平铺成一条长列读不出哪几枚是一类 ⇒ 拆成 创作辅助 / 书稿工具 / 书务与导入 三组；
+ * 「扩展」4 枚拆成 技能与插件 / 外观与检测 两组。只加分组壳与小标题，按钮本体、data-nav-id、
+ * 点击响应、两组仍压在左栏底部（素材与台账之后、footer 之前）都不动。
+ */
+describe("左栏底部两组 · 组内分类（2026-12-18）", () => {
+  const moreTpl = templateSource("components/LibraryNavRows.vue");
+  const extTpl = templateSource("components/ExtensionsNavRow.vue");
+  const sidebarTpl = templateSource("components/LeftSidebar.vue");
+  const css = styleSource("left-nav.css");
+  const headsOf = (tpl: string) =>
+    [...tpl.matchAll(/class="nav-subhead">([^<]+)</g)].map((match) => match[1]);
+  const idsOf = (block: string) =>
+    [...block.matchAll(/data-nav-id="([^"]+)"/g)].map((match) => match[1]);
+
+  it("「更多」三组：创作辅助 / 书稿工具 / 书务与导入，15 枚一枚不多一枚不少", () => {
+    expect(headsOf(moreTpl)).toEqual(["创作辅助", "书稿工具", "书务与导入"]);
+    const blocks = moreTpl.split('class="nav-subgroup"').slice(1);
+    expect(blocks).toHaveLength(3);
+    expect(idsOf(blocks[0]!)).toEqual([
+      "scene-cards",
+      "inspiration-cards",
+      "free-model",
+      "prewrite",
+      "workflow",
+      "critique",
+      "setting-memory"
+    ]);
+    expect(idsOf(blocks[1]!)).toEqual(["inventory", "stats", "terms"]);
+    expect(idsOf(blocks[2]!)).toEqual([
+      "trash",
+      "backup",
+      "import-txt",
+      "import-chat",
+      "ocr-import"
+    ]);
+  });
+
+  it("「扩展」两组：技能与插件 / 外观与检测，仍挂在同一个可折叠壳里", () => {
+    expect(headsOf(extTpl)).toEqual(["技能与插件", "外观与检测"]);
+    const blocks = extTpl.split('class="nav-subgroup"').slice(1);
+    expect(blocks).toHaveLength(2);
+    expect(idsOf(blocks[0]!)).toEqual(["skills", "plugins"]);
+    expect(idsOf(blocks[1]!)).toEqual(["skins", "zhuque"]);
+    // 两组都在 v-if="expanded" 的同一块 nav-group-body 内，不另立第二个开合态。
+    expect(countNeedle('class="nav-group-body"', extTpl)).toBe(1);
+    expect(countNeedle('class="nav-subgroup"', extTpl)).toBe(2);
+  });
+
+  it("小标题是字不是按钮：不新增可点入口，也不带 active/aria 状态", () => {
+    for (const tpl of [moreTpl, extTpl]) {
+      const heads = [...tpl.matchAll(/<(\w+)[^>]*class="nav-subhead"[^>]*>/g)];
+      expect(heads.length).toBeGreaterThan(0);
+      for (const head of heads) expect(head[1]).toBe("span");
+    }
+  });
+
+  it("位置不变：仍压在左栏底部（素材与台账循环之后，扩展在上、更多在下，均在 footer 之前）", () => {
+    const order = [
+      'v-for="group in SIDE_NAV_GROUPS"',
+      "<ExtensionsNavRow />",
+      "<LibraryNavRows",
+      '<footer class="sidebar-footer">'
+    ];
+    const positions = order.map((needle) => sidebarTpl.indexOf(needle));
+    for (const position of positions) expect(position).toBeGreaterThan(-1);
+    for (let index = 1; index < positions.length; index += 1) {
+      expect(positions[index]!).toBeGreaterThan(positions[index - 1]!);
+    }
+  });
+
+  it("CSS：块内 1px 行隙、块间 6px 气口，小标题沿用「最近打开」那一档字与色", () => {
+    expect(ruleBlock(css, ".nav-subgroup")).toContain("display: grid;");
+    expect(ruleBlock(css, ".nav-subgroup")).toContain("gap: 1px;");
+    expect(ruleBlock(css, ".nav-subgroup + .nav-subgroup")).toContain("margin-top: 6px;");
+    const head = ruleBlock(css, ".nav-subhead");
+    expect(head).toContain("padding: 6px 9px 2px;");
+    expect(head).toContain("color: var(--text-faint);");
+    expect(head).toContain("font-size: 0.714286rem;");
+    expect(head).toContain("font-weight: 600;");
+    expect(head).not.toContain("background");
+  });
+});

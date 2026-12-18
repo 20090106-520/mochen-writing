@@ -1,9 +1,7 @@
-/* 自带字体（2026-11-10 字体精致化，2026-12-16 接入 MiSans）。
-   MiSans 是界面字体栈的首位（声明在 mi-sans.css，98 片 unicode-range 切片按需加载，
-   中英文与数字都由它接管）；本文件这份 InterVariable（352KB，OFL 许可，可变字重
-   100–900 + 光学字号轴）退居其后：MiSans 缺字（扩展区生僻字等）时由 Inter 兜西文、
-   再落 Noto Sans SC / 微软雅黑兜中文。没有装 Noto 的机器落「Microsoft YaHei UI」
-   （栈里排在 YaHei 之前——UI 版字面更紧、行高更小，专为界面文本调的）。 */
+/* 自带字体（2026-11-10 字体精致化，2026-12-16 接入 MiSans，2026-12-17 默认栈回归 Inter）。
+   默认界面栈首位是 InterVariable（352KB，OFL 许可，可变字重 100–900 + 光学字号轴），
+   与 deepwrite 原版一致：西文由 Inter 接管，中文按系统族落 PingFang SC / 微软雅黑。
+   MiSans 的切片与许可仍随包保留在 mi-sans.css，但默认栈不再引用它。 */
 @font-face {
   font-family: "Inter";
   font-style: normal;

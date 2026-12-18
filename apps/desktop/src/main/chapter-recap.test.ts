@@ -37,7 +37,13 @@ function fakeBook(
   };
   return {
     book: {
-      current: () => ({ docs: [{ relPath: "chapters/01-开局.md", title: "第一章" }], meta }),
+      current: () => ({
+        docs: [
+          { relPath: "chapters/01-开局.md", title: "第一章", kind: "chapter" },
+          { relPath: "chapters/02-夜航.md", title: "第二章", kind: "chapter" }
+        ],
+        meta
+      }),
       readDoc: async () => ({ content }),
       mergeRecaps: async (relPath, text) => {
         meta = { ...meta, recaps: { ...(meta.recaps ?? {}), [relPath]: text } };
@@ -151,7 +157,10 @@ describe("createChapterRecap", () => {
     const saveMeta = vi.fn(async () => undefined);
     // saveMeta 已不是 RecapBook 的一部分：这里故意塞进去，钉住「队列不许再整份回写」。
     const book = {
-      current: () => ({ docs: [{ relPath: "chapters/01-开局.md", title: "第一章" }], meta: {} }),
+      current: () => ({
+        docs: [{ relPath: "chapters/01-开局.md", title: "第一章", kind: "chapter" }],
+        meta: {}
+      }),
       readDoc: async () => ({ content: "正文" }),
       mergeRecaps,
       mergeDigest: async () => undefined,
@@ -192,6 +201,64 @@ describe("createChapterRecap", () => {
     await until(() => summarize.mock.calls.length === 1);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(summarize).toHaveBeenCalledTimes(1);
+  });
+
+  it("只给章节正文生成摘要：人物卡 / 大纲 / 设定保存也走 writeDoc，但既不调用模型也不写 recaps（2026-12-18）", async () => {
+    const summarize = vi.fn(async () => "不该到嘴的摘要");
+    const mergeRecaps = vi.fn(async () => undefined);
+    const meta: BookMeta = {
+      id: "b1",
+      title: "深渊之下",
+      schemaVersion: 1,
+      stages: [{ id: "draft", name: "正文" }],
+      activeStage: "draft",
+      permissionMode: "full-access",
+      chapterOrder: []
+    };
+    const book: RecapBook = {
+      current: () => ({
+        docs: [
+          { relPath: "chapters/01-开局.md", title: "第一章", kind: "chapter" },
+          { relPath: "characters/林夜.md", title: "林夜", kind: "character" },
+          { relPath: "outline/全书.md", title: "全书大纲", kind: "outline" }
+        ],
+        meta
+      }),
+      readDoc: async () => ({ content: "正文" }),
+      mergeRecaps,
+      mergeDigest: async () => undefined
+    };
+
+    createRecapQueue({ book, recap: recapOf(summarize) }).queue([
+      "characters/林夜.md",
+      "outline/全书.md"
+    ]);
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(summarize).not.toHaveBeenCalled();
+    expect(mergeRecaps).not.toHaveBeenCalled();
+
+    // 同一队列里的章节正文照常生成：筛的是 kind，不是把整条通路关掉。
+    createRecapQueue({ book, recap: recapOf(async () => "林夜拿到船票。") }).queue([
+      "chapters/01-开局.md"
+    ]);
+    await until(() => mergeRecaps.mock.calls.length === 1);
+    expect(mergeRecaps).toHaveBeenCalledWith("chapters/01-开局.md", "林夜拿到船票。");
+  });
+
+  it("清单里已经没有那篇（刚删/改名后迟到的那次写盘回执）同样不生成，不往不存在的章上挂摘要", async () => {
+    const summarize = vi.fn(async () => "孤儿摘要");
+    const mergeRecaps = vi.fn(async () => undefined);
+    const { book } = fakeBook();
+
+    createRecapQueue({
+      book: { ...book, mergeRecaps },
+      recap: recapOf(summarize)
+    }).queue(["chapters/99-已删.md"]);
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(summarize).not.toHaveBeenCalled();
+    expect(mergeRecaps).not.toHaveBeenCalled();
   });
 
   it("手动接管时只跳过状态卡，章末前情摘要照旧生成（2026-12-04）", async () => {
@@ -380,7 +447,7 @@ describe("createRecapQueue · 全书状态卡", () => {
     };
     const book: RecapBook = {
       current: () => ({
-        docs: relPaths.map((relPath) => ({ relPath, title: relPath })),
+        docs: relPaths.map((relPath) => ({ relPath, title: relPath, kind: "chapter" })),
         meta
       }),
       readDoc: async () => ({ content: "正文" }),

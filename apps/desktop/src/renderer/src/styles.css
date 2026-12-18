@@ -76,7 +76,7 @@
    排在 density 之前 —— density 的守卫是「必须最后」，而本文件的选择器比紧凑档那几条高，
    写在前面不会被紧凑档覆盖。 */
 @import "./styles/fonts.css";
-/* MiSans 界面字体（2026-12-16）：UI 字体栈首位，98 片 unicode-range 切片按需加载。 */
+/* MiSans 界面字体（2026-12-16）：切片仍随包保留，默认栈已按用户选择退回 Inter 原版。 */
 @import "./styles/mi-sans.css";
 @import "./styles/welcome-home.css";
 @import "./styles/skill-redeem.css";
@@ -85,6 +85,9 @@
 /* 免费模型原生页面（2026-12-16）：面板外框 + 六个标签页共用一份表；在 density 之前，
    理由同上（density 必须是最后一条 @import）。 */
 @import "./styles/free-model-panel.css";
+/* 创作辅助七扇面板共用外框与控件（2026-12-18）：头部、按钮、分段页签、输入框、页脚。
+   panel-kit 不碰这组类，排在这里只为守住 density 仍是最后一条 @import。 */
+@import "./styles/assistant-panels.css";
 @import "./styles/panel-kit.css";
 /* 应用内 Tooltip（2026-11-11）：Teleport 到 body 的那一层，选择器不落在三栏壳里，
    所以放在哪里都不影响布局；排在 density 之前只为守住「density 必须是最后一条 @import」。 */
@@ -136,16 +139,13 @@
   font-size: var(--ui-font-size, 14px);
   font-family: var(
     --ui-font,
-    "MiSans",
     Inter,
-    "Noto Sans SC",
     ui-sans-serif,
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     "PingFang SC",
-    "Microsoft YaHei UI",
     "Microsoft YaHei",
     sans-serif
   );
@@ -351,11 +351,11 @@
   --surface-dialog: var(--surface-main, #ffffff);
   --ui-font-size: 14px;
   --code-font-size: 13px;
-  /* 2026-12-16 整体界面字体换成内置 MiSans：与 contracts 的 system 栈逐字同步（那是运行时真身，
-     这是 JS 起来前的首帧兜底——两边漂了，首帧到主题就绪之间会闪一次字体）。 */
+  /* 2026-12-17 界面字体回归 deepwrite 原版（Inter + 系统中文）：与 contracts 的 system 栈
+     逐字同步（那是运行时真身，这是 JS 起来前的首帧兜底——两边漂了，首帧到主题就绪之间会闪一次字体）。 */
   --ui-font:
-    "MiSans", Inter, "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
   --editor-font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
   --code-font:
     ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;

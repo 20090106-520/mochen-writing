@@ -24,7 +24,11 @@ export interface ContextScope {
   outlineSummary: boolean;
   /** 出场人物卡（按章节 frontmatter characters 与正文人名命中）。 */
   castCharacters: boolean;
-  /** 前情提要：取前 N 章的尾部摘要，0 = 不取。 */
+  /**
+   * 前情提要：取本章之前最近 N 章的章末摘要（那章还没生成摘要时退回截尾部原文），0 = 不取。
+   * 正文三档（主笔 / 续写 / 审稿）取 5 章（2026-12-18）：长篇写到几十章后，上一章结尾那几百字
+   * 装不下最近几章的因果，带 5 章摘要（每章 ≤300 字）才够模型接住「前情」。
+   */
   priorChapters: number;
   /** 全书章节摘要（总编看节奏用）。 */
   chapterDigests: boolean;
@@ -201,7 +205,8 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       currentChapter: "excerpt",
       outlineSummary: true,
       castCharacters: true,
-      priorChapters: 2,
+      // 2026-12-18：2 → 5。正文三档都带最近 5 章前情摘要（见 ContextScope.priorChapters 注释）。
+      priorChapters: 5,
       chapterDigests: false,
       materials: true,
       worldbuilding: false,
@@ -222,7 +227,7 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       currentChapter: "full",
       outlineSummary: true,
       castCharacters: true,
-      priorChapters: 2,
+      priorChapters: 5,
       chapterDigests: false,
       materials: false,
       worldbuilding: false,
@@ -241,7 +246,8 @@ export const AGENT_PROFILES: readonly AgentProfile[] = [
       currentChapter: "full",
       outlineSummary: true,
       castCharacters: true,
-      priorChapters: 2,
+      // 审稿查逻辑矛盾要看前几章的因果，同样带最近 5 章摘要。
+      priorChapters: 5,
       chapterDigests: false,
       materials: false,
       worldbuilding: true,

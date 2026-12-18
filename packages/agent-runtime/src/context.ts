@@ -148,7 +148,10 @@ export interface CharacterNote {
   exit: string;
 }
 
-/** 前情提要每章取多少字（spec §5：默认前 2 章的尾部摘要，各约 400 字）。 */
+/**
+ * 前情提要每章取多少字（spec §5：没有章末摘要的章退回截尾部原文，每章约这么多字）。
+ * 取几章由档案的 `priorChapters` 决定（正文三档现取 5 章）——这一枚只管单章截多长。
+ */
 export const PRIOR_CHAPTER_TAIL_CHARS = 400;
 
 /** 各章开头/结尾句进清单时截多少字（同一枚展示额度）——一句 enough，多了就成正文倾倒。 */
@@ -432,7 +435,8 @@ export function assembleContext(input: AssembleContextInput): AssembledContext {
     }
   }
 
-  // ④ 前情提要：本章之前的 N 章，取尾部
+  // ④ 前情提要：本章之前最近 N 章（N = 档案的 priorChapters，正文三档现为 5 章）。
+  //    有章末摘要的章用摘要，没有的退回截尾部原文——只往前看，后面的章绝不提前剧透。
   if (scope.priorChapters > 0) {
     const order =
       input.chapterOrder && input.chapterOrder.length > 0

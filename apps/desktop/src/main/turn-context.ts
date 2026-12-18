@@ -27,6 +27,7 @@ import {
   SKILL_PRELOAD_MAX_CHARS,
   type AgentProfile,
   type BibleEntry,
+  type DocRef,
   type SkillIndexResult,
   type SkillRef
 } from "@mochen/contracts";
@@ -59,6 +60,11 @@ export interface TurnContextDeps {
   listSkills?: (() => Promise<readonly SkillRef[]> | readonly SkillRef[]) | undefined;
   /** 自动预读用的正文读取（2026-11-17）。不给 ⇒ 预读一律读不到（调用方发可见中文）。 */
   readSkill?: ((id: string) => Promise<{ title: string; text: string }>) | undefined;
+  /**
+   * 创作空间「读取范围」的文稿闸（2026-12-17）：返回 false 的文稿（未勾选分类的素材）
+   * 不参与上下文装配、也不进工具清单。缺省 ⇒ 全部可读（老测试夹具不必补这一项）。
+   */
+  docReadable?: ((doc: DocRef) => boolean) | undefined;
 }
 
 /** 自动预读回来的那一份正文。`clipped` 必须透传：读到的不是全部，就不装作是全部。 */
@@ -123,9 +129,13 @@ export function createTurnContext(deps: TurnContextDeps): TurnContext {
     skills: readonly PinnedSkill[] = [],
     excludedBible: readonly string[] = []
   ): Promise<AssembledContext> {
+    // 读取范围（2026-12-17）：未勾选分类的素材不参与预算、不读盘、不进上下文。
+    const readable = deps.docReadable;
+    const visible: BookSnapshot =
+      readable === undefined ? book : { ...book, docs: book.docs.filter((doc) => readable(doc)) };
     const budget = selectBudgetDocPaths({
       scope: profile.context,
-      docs: book.docs,
+      docs: visible.docs,
       activeDocRelPath: docRelPath,
       pinned,
       chapterOrder: book.meta.chapterOrder
@@ -133,7 +143,7 @@ export function createTurnContext(deps: TurnContextDeps): TurnContext {
     const contents: Record<string, string> = {};
     const bibleEntriesPromise = readStoryBibleEntries(book.root);
     // 待收伏笔清单（2026-11-20）与正文/设定读取并行：读不到/坏文件就当这本书没有伏笔，照常生成。
-    const foreshadowsPromise = collectPendingForeshadows(book, docRelPath);
+    const foreshadowsPromise = collectPendingForeshadows(visible, docRelPath);
     await Promise.all(
       budget.map(async (relPath) => {
         try {
@@ -151,12 +161,12 @@ export function createTurnContext(deps: TurnContextDeps): TurnContext {
     if (bible.length > 0) {
       // 「与本章相关」的判定语料 = 当前章正文 + 章纲/大纲。正文通常在预算里已经读过，
       // 没读到的（例如世界设定档案 currentChapter="none"）只为匹配名字补读一次，不装进上下文。
-      bibleCorpus = await collectBibleCorpus(book, docRelPath, contents);
+      bibleCorpus = await collectBibleCorpus(visible, docRelPath, contents);
     }
     return assembleContext({
       profile,
       activeDocRelPath: docRelPath,
-      docs: book.docs,
+      docs: visible.docs,
       contents,
       pinned: [...pinned, ...skills.map((skill) => skill.relPath)],
       pinnedExtra: skills.map((skill) => ({

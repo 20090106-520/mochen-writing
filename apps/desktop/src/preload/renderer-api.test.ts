@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   IPC_CHANNELS,
+  createDefaultAppearanceSettings,
+  createDefaultWorkspaceAgentPrompts,
   type AgentOutbound,
   type AppearanceSettings,
   type BookMeta,
@@ -81,6 +83,20 @@ describe("createRendererApi", () => {
     expect(listeners.size).toBe(0);
   });
 
+  it("订阅 bookRecap 后能收到摘要推送，取消订阅后不再收到", () => {
+    const { api, listeners, calls } = harness();
+    const got: unknown[] = [];
+    const off = api.onBookRecap((payload) => got.push(payload));
+    expect(calls.at(-1)?.channel).toBe(IPC_CHANNELS.bookRecap);
+    const listener = [...listeners][0];
+    listener?.({ bookId: "b1", relPath: "chapters/01-开局.md", recap: "林夜拿到船票。" });
+    expect(got).toEqual([
+      { bookId: "b1", relPath: "chapters/01-开局.md", recap: "林夜拿到船票。" }
+    ]);
+    off();
+    expect(listeners.size).toBe(0);
+  });
+
   it("其余 77 条通道各调一次：通道与参数逐条钉死（期望值全是字面量，不从 IPC_CHANNELS 派生）", async () => {
     const { api, calls } = harness();
     const meta: BookMeta = {
@@ -122,51 +138,9 @@ describe("createRendererApi", () => {
     };
     // 建档按连接走（模型名 + 挂哪条连接），不再是一个裸模型名。
     const profileDraft: ProfileDraft = { model: "深渊-8B", connectionId: "c-1" };
-    const appearanceSettings: AppearanceSettings = {
-      mode: "system",
-      // 2026-10-15 Wave 3：密度档住 settings 顶层，契约解析后恒有值（缺字段补 standard）。
-      density: "standard",
-      // 2026-11-09：液态玻璃也是顶层开关，缺字段补 auto（跟随皮肤自己的玻璃档）。
-      liquidGlass: "auto",
-      // 2026-11-10：浓度档同在顶层，缺字段补 calm（克制=出厂观感）。
-      liquidGlassIntensity: "calm",
-      // 2026-10-07 批次 5-㊴：质感四层与 skin 是 AppearanceThemeConfig 的一部分，
-      // 夹具必须照抄出厂默认（appearance.json 里的老文件也正是这样被补齐的）。
-      light: {
-        preset: "codex",
-        accent: "#339CFF",
-        background: "#FFFFFF",
-        foreground: "#1A1C1F",
-        uiFontSize: 14,
-        codeFontSize: 13,
-        translucentSidebar: true,
-        skin: "plain",
-        backdrop: "plain",
-        glass: "none",
-        surface: "plain",
-        grid: "none",
-        art: "none",
-        ornament: "none"
-      },
-      dark: {
-        preset: "codex",
-        accent: "#5EACFF",
-        background: "#17191C",
-        foreground: "#F3F4F6",
-        uiFontSize: 14,
-        codeFontSize: 13,
-        translucentSidebar: true,
-        skin: "plain",
-        backdrop: "plain",
-        glass: "none",
-        surface: "plain",
-        grid: "none",
-        art: "none",
-        ornament: "none"
-      },
-      uiFontFamily: "system",
-      editorFontFamily: "song"
-    };
+    // 2026-12-17：外观夹具改由 contracts 出厂工厂给（与渲染层真正递出去的那份同源），
+    // 不再手抄一份容易与默认值漂移的快照。
+    const appearanceSettings: AppearanceSettings = createDefaultAppearanceSettings();
 
     await api.pickBookDirectory();
     await api.openBook("/book");
@@ -223,6 +197,10 @@ describe("createRendererApi", () => {
     await api.setUtility("m-1");
     await api.appearanceGet();
     await api.appearanceSave(appearanceSettings);
+    // 创作空间主智能体提示词（2026-12-17）：读无参、存整份、复位无参。
+    await api.workspaceAgentPromptsGet();
+    await api.workspaceAgentPromptsSave(createDefaultWorkspaceAgentPrompts());
+    await api.workspaceAgentPromptsReset();
     // 壁纸三条（2026-12-14）：都不带实参——选图框、缩放、落盘全在主进程，路径递不出去。
     await api.appearancePickWallpaper();
     await api.appearanceLoadWallpaper();
@@ -251,6 +229,8 @@ describe("createRendererApi", () => {
     });
     api.onAgentEvent(() => {});
     api.onQuitFlushRequest(() => {});
+    // 章末摘要推送（2026-12-18）：渲染层只能订阅，主进程推来的一格里没有可写入口。
+    api.onBookRecap(() => {});
     // 整书备份三条（2026-10-10）：create 只递档位；restore 只递备份目录名——渲染层永远不决定写哪儿。
     await api.createBookBackup("daily");
     await api.listBookBackups();
@@ -295,8 +275,8 @@ describe("createRendererApi", () => {
     await api.listSkillHubCategories();
     await api.skillHubInstallPlan("dsh-market", "dsh-market");
 
-    // 2026-12-05 起 82 条；此后：12-13 → 91、12-14 → 98、12-15 → 105；免费模型 → 107；朱雀内嵌四枚换掉一枚 → 86；免费模型页数据 → 87。
-    expect(calls.length).toBe(87);
+    // 2026-12-05 起 82 条；此后：12-13 → 91、12-14 → 98、12-15 → 105；免费模型 → 107；朱雀内嵌四枚换掉一枚 → 86；免费模型页数据 → 87；创作空间三枚 → 90；章末摘要推送一枚 → 91。
+    expect(calls.length).toBe(91);
     // 通道名必须逐字面量列出来：拿 IPC_CHANNELS 当期望值等于用被测常量证明被测常量本身，
     // 那种断言永不失败——把 openBook 改打到 doc:read 它照样绿。
     expect(calls.map((call) => call.channel)).toEqual([
@@ -349,6 +329,10 @@ describe("createRendererApi", () => {
       "provider:set-utility",
       "appearance:get",
       "appearance:save",
+      // 创作空间主智能体提示词三条（2026-12-17）：读、存整份、复位各一枚。
+      "workspace-agent-prompts:get",
+      "workspace-agent-prompts:save",
+      "workspace-agent-prompts:reset",
       // 壁纸三条（2026-12-14）：选一张 / 读回 / 移除。三者都无参，落点由主进程定。
       "appearance:wallpaper-pick",
       "appearance:wallpaper-load",
@@ -369,6 +353,8 @@ describe("createRendererApi", () => {
       "agent:event",
       // 握手去的这条是主进程→渲染层的推送：preload 里它只能被 on，不占 invoke 的位置。
       "app:flush-quit-request",
+      // 章末摘要推送（2026-12-18）：同样是主进程→渲染层的单向推送，只能被 on。
+      "book:recap",
       "book-backup:create",
       "book-backup:list",
       "book-backup:restore",
@@ -459,6 +445,10 @@ describe("createRendererApi", () => {
       [{ profileId: "m-1" }],
       [],
       [appearanceSettings],
+      // 创作空间提示词三枚：读与复位无参；存只递整份快照（一个路径都不出渲染层）。
+      [],
+      [createDefaultWorkspaceAgentPrompts()],
+      [],
       // 壁纸三条（2026-12-14）：三条都是空实参——路径递不出去，这一列就是那道形状的证明。
       [],
       [],
@@ -476,6 +466,8 @@ describe("createRendererApi", () => {
       // 回程那一枚的实参：整个 { ok, blocked } 对象原样出网，preload 一个字都不许拆。
       [{ ok: false, blocked: [{ relPath: "chapters/01-开局.md", message: "盘满" }] }],
       ["subscribe"],
+      ["subscribe"],
+      // 章末摘要推送（2026-12-18）：订阅一枚，不带任何实参。
       ["subscribe"],
       // 备份三枚的实参：create 只递档位、list 不收东西、restore 只递备份目录名。
       // **一个盘上路径都不许出现**——恢复往哪儿写由主进程按书根拼。
@@ -616,6 +608,8 @@ describe("createRendererApi", () => {
       "moveZhuqueUi",
       "notify",
       "onAgentEvent",
+      // 章末摘要推送（2026-12-18）：只订阅、不写盘，进点名册钉住方法面。
+      "onBookRecap",
       // 退出握手两枚（2026-10-09 P0-6）：去的那枚只能订阅、回的那枚只能 invoke，
       // 一起进这份点名册——少一枚主进程就永远等不到回程。
       "onQuitFlushRequest",
@@ -705,6 +699,10 @@ describe("createRendererApi", () => {
       "webdavPull",
       "webdavPush",
       "webdavVerify",
+      // 创作空间主智能体提示词三枚（2026-12-17）：会往用户磁盘写提示词，进点名册同一规矩。
+      "workspaceAgentPromptsGet",
+      "workspaceAgentPromptsReset",
+      "workspaceAgentPromptsSave",
       "writeBookData",
       "writeDoc"
     ]);

@@ -183,6 +183,12 @@ export interface DocRef {
    * 跨 IPC 消费处一律 `?? ""`，与 `opening` 同一档可选语义。
    */
   closing?: string;
+  /**
+   * 素材分类（2026-12-17）：`materials/` 下文稿的 frontmatter `category`
+   * （character / gimmick / plot / draft / other），创作空间「读取范围」按它过滤。
+   * 没写或不是合法分类时缺省——消费处一律 `workspaceMaterialKindOf(doc.category)` 归「其他素材」。
+   */
+  category?: string;
 }
 
 /**
@@ -202,7 +208,8 @@ export const docRefSchema = z.object({
   excerpt: z.string().optional(),
   chars: z.number().int().min(0).optional(),
   opening: z.string().optional(),
-  closing: z.string().optional()
+  closing: z.string().optional(),
+  category: z.string().optional()
 });
 
 const stageSchema = z.object({

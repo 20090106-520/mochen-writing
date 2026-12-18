@@ -48,6 +48,11 @@ release-e2e/
 # （既例见上面 `.workbuddy/` / `.mavis/` / `.trae-html-share-packages/` 那几条工具目录）。
 .codeartsdoer/
 
+# ---- 2026-12-17 补上的忽略（收口工具目录，既例见上面 .codeartsdoer / .trae 那几条）----
+# `.comate/` —— 第三方 Agent 工具的本地工作区（插件清单、探针脚本、临时 json），未跟踪、可再生产，
+# 不属于项目内容。不忽略它时 `prettier . --check` 会把里面 26 个脚本/清单判成格式不合规。
+.comate/
+
 # ---- 2026-11-20 补上的忽略（收口工具目录，既例见上面 .codeartsdoer 那几条）----
 # `.trae/` —— 第三方 Agent 工具的本地工作区（spec/tasks 草稿），未跟踪、可再生产，不属于项目内容。
 .trae/

@@ -40,6 +40,16 @@ describe("useAgentStore.composerDrafts · 输入值上收与排队无丢失", ()
     expect(store().notice).toContain("预填");
   });
 
+  it("prefillComposer：真填进去时抬一格 composerFocusTick（光标交给输入框），被挡时不抢", () => {
+    const agent = store();
+    const before = agent.composerFocusTick;
+    agent.prefillComposer(CH, "第一段预填");
+    expect(agent.composerFocusTick).toBe(before + 1);
+    // 已有草稿 ⇒ 被挡，草稿没变，光标也不该被抢走
+    agent.prefillComposer(CH, "第二段预填");
+    expect(agent.composerFocusTick).toBe(before + 1);
+  });
+
   it("prefillComposer：草稿里只有空白 ⇒ 视作空，预填照样落地且一字提示都不写", () => {
     store().setDraft(CH, "   \n\t ");
     store().prefillComposer(CH, "预填指令");

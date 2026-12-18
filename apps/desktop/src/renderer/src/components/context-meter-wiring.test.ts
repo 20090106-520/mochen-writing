@@ -74,6 +74,30 @@ describe("折叠态那枚钮", () => {
   });
 });
 
+describe("状态栏环形窗口（2026-12-17 对齐 deepwrite）", () => {
+  it("环形的判据住在 util，与压力行同源；组件只取来画，不自己碰 token / 分母", () => {
+    expect(meter).toContain("contextRingReading(agent.contextPreview)");
+    expect(meterUtil).toContain("export function contextRingReading");
+    expect(meter).not.toContain("windowApproxTokens");
+    // 几何（周长 / 偏移）可以在组件里算，但百分比 / 档位 / 显形一律来自 ring。
+    expect(meterTpl).toContain("ring.label");
+    expect(meterTpl).toContain("ring.state");
+  });
+
+  it("环仍是真按钮：点开复用同一个面板，aria 与 tooltip 都在", () => {
+    expect(meterTpl).toContain('aria-haspopup="dialog"');
+    expect(meterTpl).toContain("<ContextMeterPanel");
+    expect(meterTpl).toContain("ring.title");
+  });
+
+  it("环形样式落在 context-meter.css，上色只用主题变量", () => {
+    const ring = ruleBlock(css, ".context-ring-progress");
+    expect(ring).not.toBe("");
+    expect(ring).toContain("var(--accent)");
+    expect(ruleBlock(css, ".context-meter--ring")).not.toBe("");
+  });
+});
+
 describe("展开面板", () => {
   it("定位与收起走共用的 popover 实现，不另造一套", () => {
     expect(panel).toContain("useComposerContextPopover");

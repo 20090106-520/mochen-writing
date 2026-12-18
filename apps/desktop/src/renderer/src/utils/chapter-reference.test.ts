@@ -17,6 +17,8 @@ import {
   matchOutlineChapter,
   mentionedCharacters,
   previousChapterDocs,
+  PRIOR_RECAP_LIMIT,
+  priorChapterRecaps,
   NO_NAMED_CHARACTERS_TEXT,
   noOutlineText,
   notChapterText,
@@ -353,6 +355,65 @@ describe("previousChapterDocs", () => {
   it("第一章 / 不在章节表里 ⇒ 空数组", () => {
     expect(previousChapterDocs(docs, "chapters/01.md")).toEqual([]);
     expect(previousChapterDocs(docs, "chapters/99.md")).toEqual([]);
+  });
+});
+
+/**
+ * 前情回顾（2026-12-18）：最近 5 章已生成的章末摘要。
+ * 取章口径必须与装配层同源：只往前数 5 章、按章序、后面的章不提前露出来。
+ */
+describe("priorChapterRecaps（前情回顾）", () => {
+  const chapters = Array.from({ length: 8 }, (_, index) => {
+    const no = String(index + 1).padStart(2, "0");
+    return doc(`chapters/${no}.md`, "chapter", `第${index + 1}章`);
+  });
+  const docs = [doc("outline/vol.md", "outline", "总纲"), ...chapters];
+  const recaps = Object.fromEntries(
+    chapters.map((item, index) => [item.relPath, `第 ${index + 1} 章摘要。`])
+  );
+
+  it("第 8 章只摆前 5 章（03–07）：更早的 01–02、本章与后面的章都不进", () => {
+    expect(PRIOR_RECAP_LIMIT).toBe(5);
+    const entries = priorChapterRecaps(docs, "chapters/08.md", recaps);
+    expect(entries.map((item) => item.relPath)).toEqual([
+      "chapters/03.md",
+      "chapters/04.md",
+      "chapters/05.md",
+      "chapters/06.md",
+      "chapters/07.md"
+    ]);
+    expect(entries[0]).toEqual({
+      relPath: "chapters/03.md",
+      title: "第3章",
+      recap: "第 3 章摘要。"
+    });
+  });
+
+  it("没摘要或空白摘要的章跳过，不拿空串占位", () => {
+    const partial = { ...recaps, "chapters/05.md": "   " };
+    delete (partial as Record<string, string>)["chapters/06.md"];
+    expect(priorChapterRecaps(docs, "chapters/08.md", partial).map((item) => item.relPath)).toEqual(
+      ["chapters/03.md", "chapters/04.md", "chapters/07.md"]
+    );
+  });
+
+  it("摘要表缺省 / 第一章 / 不在章节表里 ⇒ 空数组，不抛", () => {
+    expect(priorChapterRecaps(docs, "chapters/08.md", undefined)).toEqual([]);
+    expect(priorChapterRecaps(docs, "chapters/01.md", recaps)).toEqual([]);
+    expect(priorChapterRecaps(docs, "chapters/99.md", recaps)).toEqual([]);
+  });
+
+  it("顺序跟案头章序走（docs 已按 chapterOrder 排过）", () => {
+    // 章序被作者调成 02、01、03…：第 3 章（03）前面的两章按案头顺序是 02、01。
+    const ordered = [
+      doc("outline/vol.md", "outline", "总纲"),
+      chapters[1]!,
+      chapters[0]!,
+      chapters[2]!
+    ];
+    expect(
+      priorChapterRecaps(ordered, "chapters/03.md", recaps, 2).map((item) => item.relPath)
+    ).toEqual(["chapters/02.md", "chapters/01.md"]);
   });
 });
 

@@ -18,6 +18,7 @@ import {
   type DecideInput,
   type DecisionResult,
   type DiscardDraftsInput,
+  type DocRef,
   type DraftSetResult,
   type EditProposal,
   type PickDraftInput,
@@ -74,6 +75,7 @@ import { loadStyleSamples } from "./style-samples.js";
 // 大纲兜底（2026-12-05）：上下文没带大纲时，从盘上读回卷纲给章级任务单用。
 import { loadOutlineTexts } from "./outline-fallback.js";
 import { latestZhuqueReading, type ZhuqueReading } from "./zhuque-reading.js";
+import type { WorkspaceReadGate } from "./workspace-read-gate.js";
 
 // UNBOUND 取自 contracts（与渲染层 utils/agent-thread.ts 那份同值只是巧合）——这里不再另立一份。
 // 四轮改六轮（2026-11-26）：`read_doc` 一次只递 6000 字，两万字的长章光读就要四轮，
@@ -117,6 +119,8 @@ export interface AgentServiceDeps {
     ((id: string, relPath: string) => Promise<{ text: string; truncated: boolean }>) | undefined;
   /** 本书是否停用这条技能（P0-4）：装配层只递判定，不给 ⇒ 不停用任何技能。 */
   skillDisabled?: ((id: string) => boolean) | undefined;
+  /** 创作空间「读取范围」闸门（2026-12-17）：文稿过滤 / 直读拒绝 / 技能直读拒绝。缺省 ⇒ 不设范围。 */
+  readGate?: WorkspaceReadGate | undefined;
   /** 插件运行时（2026-10-07 批次 5-㉘）。不给 ⇒ 没有插件工具，行为与插件之前逐字一致。 */
   plugins?: PluginTools | undefined;
   /**
@@ -158,6 +162,11 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
   const diffs = new Map<string, string>();
   const threads = new Map<string, string>();
   const controllers = new Map<string, AbortController>();
+  // 读取范围（2026-12-17）：未勾选分类的素材不进工具清单、也不进全书计数，与上下文装配同一条判据
+  // （`docReadable` 来自 workspace-read-gate；上下文那侧在 turn-context 里过滤）。
+  const readGate = deps.readGate;
+  const visibleDocs = (docs: readonly DocRef[]): DocRef[] =>
+    readGate === undefined ? [...docs] : docs.filter((doc) => readGate.docReadable(doc));
   // 同一条线程当前在跑的那一轮（threadKey -> turnId，P2-7）：键用归一后的 threadKey（与 threads、
   // publish 同一把），值带 turnId 是让 finally 只摘自己那一轮——替别人删锁是另一类事故。
   const runningTurns = new Map<string, string>();
@@ -209,7 +218,8 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
     book: deps.book,
     // 技能只进清单（P0-2）；readSkill 只为自动预读读一份正文，已挡书级停用。
     listSkills: deps.listSkills,
-    readSkill: deps.readSkill
+    readSkill: deps.readSkill,
+    docReadable: readGate?.docReadable
   });
 
   // 占用条的装配与历史统计住在 agent-context-preview.ts（同 multi-sample.ts 的拆法：为 800 行预算
@@ -368,7 +378,8 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
       ((proposal, baseline) => registerProposal(turnId, threadKey, proposal, baseline));
     const base = createDocToolHost({
       root: () => deps.book.current()?.root ?? null,
-      docs: () => deps.book.current()?.docs ?? [],
+      docs: () => visibleDocs(deps.book.current()?.docs ?? []),
+      docReadBlocked: readGate?.docReadBlocked,
       context: () => ({
         docRelPath,
         permissionMode: deps.book.current()?.meta.permissionMode ?? DEFAULT_PERMISSION_MODE,
@@ -533,7 +544,7 @@ export function createAgentService(deps: AgentServiceDeps): AgentService {
           styleSamples,
           outlineTexts,
           webSearchEnabled: input.webSearchEnabled,
-          bookCounts: bookCountsOf(current.docs), // 判据与理由见 bookCountsOf / PromptContext
+          bookCounts: bookCountsOf(visibleDocs(current.docs)), // 判据与理由见 bookCountsOf / PromptContext
           project: current.meta.project, // W-07：提示词文案由 prompt-assembly 一处生成
           zhuqueReport: (deps.zhuqueReport ?? latestZhuqueReading)() // 朱雀检测读数（2026-12-16）：没有就是 null
         };

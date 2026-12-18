@@ -130,9 +130,9 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
     file: "styles/context-meter.css",
     sites: [
       { needle: ".context-meter-list li.is-active", shadow: ["--text-tertiary"] },
-      /* 2026-11-20：占用读数搬去状态栏之后的那一枚（`.context-meter--compact`）。
+      /* 2026-12-17 对齐 deepwrite：占用读数从状态栏那枚读数换成环形窗口。
          hover/展开态换的是 hover 档底，块里自己写了正文级字色 ⇒ primary。 */
-      { needle: ".context-meter--compact:hover", primary: true }
+      { needle: ".context-meter--ring:hover", primary: true }
     ]
   },
   {
@@ -505,11 +505,17 @@ export const STATE_RUNG_SITES: readonly FileSites[] = [
   },
   {
     /* 免费模型面板外框（2026-12-16）：原版插件页面自带样式，墨宸自己只剩标题条的
-       关闭键与总开关两枚悬停反馈；两处都写明了正文级字色（primary）。 */
+       总开关悬停反馈；关闭键已并入 assist-close（见下）。 */
     file: "styles/free-model-panel.css",
+    sites: [{ needle: ".free-model-switch:hover:not(:disabled)", primary: true }]
+  },
+  {
+    /* 创作辅助七扇面板共用外框（2026-12-18）：关闭键与次要按钮 hover 换
+       --surface-hover 档底，同块把字色写明为正文级（primary）。 */
+    file: "styles/assistant-panels.css",
     sites: [
-      { needle: ".free-model-close:hover", primary: true },
-      { needle: ".free-model-switch:hover:not(:disabled)", primary: true }
+      { needle: ".assist-ghost:hover:not(:disabled)", primary: true },
+      { needle: ".assist-close:hover", primary: true }
     ]
   }
 ];

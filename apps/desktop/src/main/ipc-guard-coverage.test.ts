@@ -40,8 +40,8 @@ const sources = mainSources();
 const indexSource = sources.find((one) => one.file === "index.ts");
 if (indexSource === undefined) throw new Error("普查没读到 main/index.ts，路径漂了");
 
-/** 主进程**收**的通道（invoke 方向）的**键名**；`agentEvent` 与 `appFlushQuitRequest` 是主进程推给渲染层的，不在内。 */
-const RECEIVE_ONLY_EXCLUDED = new Set(["agentEvent", "appFlushQuitRequest"]);
+/** 主进程**收**的通道（invoke 方向）的**键名**；`agentEvent`、`bookRecap` 与 `appFlushQuitRequest` 是主进程推给渲染层的，不在内。 */
+const RECEIVE_ONLY_EXCLUDED = new Set(["agentEvent", "bookRecap", "appFlushQuitRequest"]);
 // 注意比的是键名：注册点写的是 `IPC_CHANNELS.bookOpen`，而 `IPC_CHANNELS` 的**值**是 "book:open"。
 // 原来这里拿值去比键名集合，47 条全判成「没注册」——红得毫无道理，也把这次真正要防的漏注册淹没了。
 const expectedKeys = Object.keys(IPC_CHANNELS).filter((key) => !RECEIVE_ONLY_EXCLUDED.has(key));

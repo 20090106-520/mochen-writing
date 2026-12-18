@@ -71,6 +71,39 @@ export function previousChapterDocs(
 }
 
 /**
+ * 前情回顾（2026-12-18）：与正文三档（主笔 / 续写 / 审稿）的 `priorChapters` 同数——
+ * 写第 N 章时装配层带进上下文的就是最近 5 章的章末摘要，这里摆的也是这 5 章，不另定口径。
+ */
+export const PRIOR_RECAP_LIMIT = 5;
+
+export interface PriorRecapEntry {
+  relPath: string;
+  title: string;
+  recap: string;
+}
+
+/**
+ * 本章之前最近至多 5 章里**已经生成章末摘要**的那些章（顺序与案头章序一致）。
+ *
+ * 只取 `previousChapterDocs` 认的「当前章之前」——后面的章绝不提前露出来；没摘要的章跳过
+ * （装配层遇到这种章会退回截尾原文，参考带只在有真摘要时摆一条，不拿空串占位）。
+ */
+export function priorChapterRecaps(
+  docs: readonly DocRef[],
+  activeRelPath: string,
+  recaps: Readonly<Record<string, string>> | undefined,
+  lookback = PRIOR_RECAP_LIMIT
+): PriorRecapEntry[] {
+  const entries: PriorRecapEntry[] = [];
+  for (const doc of previousChapterDocs(docs, activeRelPath, lookback)) {
+    const recap = recaps?.[doc.relPath]?.trim() ?? "";
+    if (recap === "") continue;
+    entries.push({ relPath: doc.relPath, title: doc.title, recap });
+  }
+  return entries;
+}
+
+/**
  * 把候选文稿读回来并解析成章表。
  *
  * 四种「没有数据」的情形都在这里收成空表，不抛：
@@ -351,6 +384,9 @@ export function chapterTail(
 }
 
 export const NO_PREVIOUS_CHAPTER_TEXT = "这是第一章，前面没有可接的上文。";
+export const FIRST_CHAPTER_NO_RECAP_TEXT = "这是第一章，前面没有可带的前情。";
+export const NO_PRIOR_RECAP_TEXT = "前几章还没有章末摘要；写这一章时前情会退回上一章的收尾原文。";
+export const PRIOR_RECAP_NOTE = "写这一章的正文时，会带入最近 5 章的章末摘要（更早的章不带）。";
 export const TAIL_LOADING_TEXT = "正在读上一章收尾…";
 export const TAIL_EMPTY_TEXT = "上一章正文是空的，接不上话头。";
 export const TAIL_UNREADABLE_TEXT = "上一章正文没读出来；去正文里自己看一眼收尾。";

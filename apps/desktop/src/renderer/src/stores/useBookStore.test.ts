@@ -103,6 +103,7 @@ const api = {
   onQuitFlushRequest: vi.fn(() => {
     throw new Error("不该订阅退出握手");
   }),
+  onBookRecap: () => () => {},
   quitFlushDone: offLimits("quitFlushDone"),
   listSkills: offLimits("listSkills"),
   readSkill: offLimits("readSkill"),

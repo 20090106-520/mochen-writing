@@ -6,7 +6,16 @@
      清单直接从 book.docs 派生（不落第二本账），样式在 styles/material-panel.css。 -->
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { MaterialsSearchHit } from "@mochen/contracts";
+import {
+  WORKSPACE_MATERIAL_KIND_OPTIONS,
+  workspaceMaterialKindOf,
+  type DocRef,
+  type MaterialsSearchHit
+} from "@mochen/contracts";
+import {
+  normalizeMaterialCategory,
+  setMaterialCategoryInContent
+} from "../utils/material-category";
 import AppIcon from "./AppIcon.vue";
 import { useComposerContextPopover } from "../composables/useComposerContextPopover";
 import { imeOwnsKey, popoverOwnsKey } from "../utils/slash-commands";
@@ -273,6 +282,55 @@ function askAgent(): void {
   );
 }
 
+/* ── 素材分类（2026-12-17）：读取范围按它过滤 ─────────────────────────────── */
+
+/** 正在保存分类的那一篇（同一时刻只让一篇在飞，避免连点把同一份文件写乱）。 */
+const categorySaving = ref("");
+const categoryError = ref("");
+
+/**
+ * 改一篇素材的分类：读原文件 → 只改 frontmatter 的 `category` → 带指纹写回 → 刷新清单。
+ * 读/写都走既有通道（`readDoc` / `writeDoc` 自带越界闸、指纹守卫与整篇备份），这里不另开写口。
+ */
+/**
+ * 改一篇素材的分类：读原文件 → 只改 frontmatter 的 `category` → 带指纹写回 → 刷新清单。
+ * 读/写都走既有通道（`readDoc` / `writeDoc` 自带越界闸、指纹守卫与整篇备份），这里不另开写口。
+ * 没写进去就把下拉拨回原值——别让界面显示一个盘上没有的分类。
+ */
+async function setCategory(doc: DocRef, event: Event): Promise<void> {
+  const select = event.target as HTMLSelectElement;
+  const revert = (): void => {
+    select.value = workspaceMaterialKindOf(doc.category);
+  };
+  if (categorySaving.value !== "") {
+    revert();
+    return;
+  }
+  const category = normalizeMaterialCategory(select.value);
+  categorySaving.value = doc.relPath;
+  categoryError.value = "";
+  try {
+    const loaded = await window.mochen.readDoc(doc.relPath);
+    const next = setMaterialCategoryInContent(loaded.content, category);
+    if (next === loaded.content) return;
+    const written = await window.mochen.writeDoc(doc.relPath, next, loaded.fingerprint);
+    if (!written.ok) {
+      categoryError.value =
+        written.reason === "stale"
+          ? "这篇素材刚被改过，分类没写进去——刷新后再试一次。"
+          : `分类没写进去：${written.message}`;
+      revert();
+      return;
+    }
+    await book.refreshDocs();
+  } catch {
+    categoryError.value = "分类没写进去——读写没接上，稍后再试一次。";
+    revert();
+  } finally {
+    categorySaving.value = "";
+  }
+}
+
 function keydown(event: KeyboardEvent): void {
   const mods = {
     ctrl: event.ctrlKey,
@@ -343,6 +401,7 @@ function keydown(event: KeyboardEvent): void {
       <div class="material-panel-body">
         <p v-if="searchNote !== ''" class="material-panel-empty">{{ searchNote }}</p>
         <p v-if="added !== ''" class="material-panel-note">{{ added }}</p>
+        <p v-if="categoryError !== ''" class="material-panel-note">{{ categoryError }}</p>
         <!-- 上传的回执（2026-12-13）：成了一句总数，没成的逐条摆原因——不藏、不吞。 -->
         <p v-if="uploadNote !== ''" class="material-panel-note">{{ uploadNote }}</p>
         <ul v-if="uploadSkipped.length > 0" class="material-panel-list">
@@ -399,7 +458,7 @@ function keydown(event: KeyboardEvent): void {
         </p>
 
         <ul v-else class="material-panel-list">
-          <li v-for="doc in entries" :key="doc.relPath">
+          <li v-for="doc in entries" :key="doc.relPath" class="material-entry-row">
             <button class="material-entry" type="button" @click="void openEntry(doc.relPath)">
               <AppIcon name="archive" :size="14" />
               <span class="material-entry-title">{{ doc.title }}</span>
@@ -407,6 +466,22 @@ function keydown(event: KeyboardEvent): void {
                 >{{ (doc.chars ?? 0).toLocaleString("zh-CN") }} 字</span
               >
             </button>
+            <select
+              class="material-category-select"
+              :value="workspaceMaterialKindOf(doc.category)"
+              :disabled="!book.hasBook || categorySaving === doc.relPath"
+              :aria-label="`${doc.title} 的素材分类`"
+              title="素材分类：创作空间 → 读取范围按它决定 AI 能不能读这一篇"
+              @change="void setCategory(doc, $event)"
+            >
+              <option
+                v-for="option in WORKSPACE_MATERIAL_KIND_OPTIONS"
+                :key="option.id"
+                :value="option.id"
+              >
+                {{ option.label }}
+              </option>
+            </select>
           </li>
         </ul>
       </div>

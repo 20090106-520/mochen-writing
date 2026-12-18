@@ -140,6 +140,14 @@ const commands: Entry[] = [
     run: () => layout.openChapterStatus()
   },
   {
+    id: "cmd:trash",
+    label: "回收站",
+    hint: "找回误删的章节与设定",
+    group: "命令",
+    keywords: "trash 回收站 删除 恢复",
+    run: () => layout.openTrash()
+  },
+  {
     id: "cmd:story-bible",
     label: "设定库",
     hint: "人物 · 势力 · 地点",

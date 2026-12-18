@@ -69,62 +69,71 @@ function openZhuquePanel(): void {
     </div>
 
     <div v-if="expanded" class="nav-group-body">
-      <button
-        class="nav-subrow"
-        type="button"
-        data-nav-id="skills"
-        :title="SKILLS_HINT"
-        :class="{ 'is-active': layout.centerView === 'skills' }"
-        :aria-current="layout.centerView === 'skills' ? 'page' : undefined"
-        @click="layout.showCenter('skills')"
-      >
-        <AppIcon name="library" :size="15" />
-        <span>技能库</span>
-        <AppIcon class="nav-subrow-chevron" name="chevron" :size="11" />
-      </button>
+      <!-- 组内再分类（2026-12-18，用户裁定「各自组内分类、留在左栏底部」）：
+           技能库 / 插件都是往应用里装能力，皮肤广场 / AI 味检测是外观与检查——
+           两两一组的标题与「更多」里那三条同一套 `.nav-subhead`，不再四枚平铺。 -->
+      <div class="nav-subgroup">
+        <span class="nav-subhead">技能与插件</span>
+        <button
+          class="nav-subrow"
+          type="button"
+          data-nav-id="skills"
+          :title="SKILLS_HINT"
+          :class="{ 'is-active': layout.centerView === 'skills' }"
+          :aria-current="layout.centerView === 'skills' ? 'page' : undefined"
+          @click="layout.showCenter('skills')"
+        >
+          <AppIcon name="library" :size="15" />
+          <span>技能库</span>
+          <AppIcon class="nav-subrow-chevron" name="chevron" :size="11" />
+        </button>
 
-      <button
-        class="nav-subrow"
-        type="button"
-        data-nav-id="plugins"
-        :title="PLUGINS_HINT"
-        :class="{ 'is-active': layout.centerView === 'plugins' }"
-        :aria-current="layout.centerView === 'plugins' ? 'page' : undefined"
-        @click="layout.showCenter('plugins')"
-      >
-        <AppIcon name="plus" :size="15" />
-        <span>插件</span>
-        <AppIcon class="nav-subrow-chevron" name="chevron" :size="11" />
-      </button>
+        <button
+          class="nav-subrow"
+          type="button"
+          data-nav-id="plugins"
+          :title="PLUGINS_HINT"
+          :class="{ 'is-active': layout.centerView === 'plugins' }"
+          :aria-current="layout.centerView === 'plugins' ? 'page' : undefined"
+          @click="layout.showCenter('plugins')"
+        >
+          <AppIcon name="plus" :size="15" />
+          <span>插件</span>
+          <AppIcon class="nav-subrow-chevron" name="chevron" :size="11" />
+        </button>
+      </div>
 
-      <!-- 皮肤广场（批次 5-㊴）。第四枚入口，于是它与上面三枚争的是**同一格高亮**——
-           「工作台」的 active 判定在 LeftSidebar 里读 centerView === 'chat'，
-           这一枚读 'skins'，两者互斥这件事只在这一条绑定链上判一次。 -->
-      <button
-        class="nav-subrow"
-        type="button"
-        data-nav-id="skins"
-        :title="SKINS_HINT"
-        :class="{ 'is-active': layout.centerView === 'skins' }"
-        :aria-current="layout.centerView === 'skins' ? 'page' : undefined"
-        @click="layout.showCenter('skins')"
-      >
-        <AppIcon name="wand" :size="15" />
-        <span>皮肤广场</span>
-        <AppIcon class="nav-subrow-chevron" name="chevron" :size="11" />
-      </button>
-      <!-- AI 味检测（2026-12-13；2026-12-16 改为内嵌面板）：唯一一枚**不切页**的子入口——
-           开的是整屏面板，所以没有 is-active / aria-current，也不写 chevron（那两样都在说「会换页」）。 -->
-      <button
-        class="nav-subrow"
-        type="button"
-        data-nav-id="zhuque"
-        title="在软件内打开腾讯朱雀，测正文的 AI 味"
-        @click="openZhuquePanel()"
-      >
-        <AppIcon name="globe" :size="15" />
-        <span>AI 味检测</span>
-      </button>
+      <div class="nav-subgroup">
+        <span class="nav-subhead">外观与检测</span>
+        <!-- 皮肤广场（批次 5-㊴）。第四枚入口，于是它与上面三枚争的是**同一格高亮**——
+             「工作台」的 active 判定在 LeftSidebar 里读 centerView === 'chat'，
+             这一枚读 'skins'，两者互斥这件事只在这一条绑定链上判一次。 -->
+        <button
+          class="nav-subrow"
+          type="button"
+          data-nav-id="skins"
+          :title="SKINS_HINT"
+          :class="{ 'is-active': layout.centerView === 'skins' }"
+          :aria-current="layout.centerView === 'skins' ? 'page' : undefined"
+          @click="layout.showCenter('skins')"
+        >
+          <AppIcon name="wand" :size="15" />
+          <span>皮肤广场</span>
+          <AppIcon class="nav-subrow-chevron" name="chevron" :size="11" />
+        </button>
+        <!-- AI 味检测（2026-12-13；2026-12-16 改为内嵌面板）：唯一一枚**不切页**的子入口——
+             开的是整屏面板，所以没有 is-active / aria-current，也不写 chevron（那两样都在说「会换页」）。 -->
+        <button
+          class="nav-subrow"
+          type="button"
+          data-nav-id="zhuque"
+          title="在软件内打开腾讯朱雀，测正文的 AI 味"
+          @click="openZhuquePanel()"
+        >
+          <AppIcon name="globe" :size="15" />
+          <span>AI 味检测</span>
+        </button>
+      </div>
     </div>
   </section>
 </template>

@@ -6,6 +6,7 @@ import {
   skillFilesLine,
   skillReadMissText
 } from "./skill-receipt.js";
+import { isWorkspaceReadBlocked } from "./workspace-read-gate.js";
 
 /**
  * 两枚技能工具的执行真身（2026-12-12 从 `doc-tools-host.ts` 迁出）。
@@ -23,6 +24,11 @@ import {
  *
  * 【停用是硬闸】两枚都先问 `skillDisabled`：技能 id 会长久留在会话历史里，模型照着旧 id
  * 调是常态。只挡清单不挡正文，停用开关就等于没关（P0-4）。
+ *
+ * 【读取范围也是硬闸，但只有一道】被创作空间「读取范围」挡下时，闸门（workspace-read-gate.ts）
+ * 在 `readSkill` / `readSkillFile` 里抛 `WorkspaceReadBlockedError`；这里只负责认出它、把可操作
+ * 的中文理由原样递给模型。不另设「先问一次被不被挡、再读一次」的两道检查——那会让每次
+ * 工具调用多扫一遍技能库，还多一套可能与正文读取结论不一致的判据。
  */
 export interface SkillToolSources {
   /** 技能库清单；缺省 ⇒ use_skill 无参那一半回「没接上」。 */
@@ -68,7 +74,13 @@ export async function runUseSkill(
   }
   if (deps.readSkill === undefined) return deny("技能库这一轮没接上，读不到技能正文。");
   if (deps.skillDisabled?.(wanted) === true) return deny(disabledSkillText(wanted));
-  const one = await deps.readSkill(wanted).catch(() => null);
+  let one: { title: string; text: string } | null = null;
+  try {
+    one = await deps.readSkill(wanted);
+  } catch (error) {
+    // 被读取范围挡下是「设置问题」，不是「读不到」：理由原样递给模型，不落进下面的认名路。
+    if (isWorkspaceReadBlocked(error)) return deny(error.message);
+  }
   if (one === null) {
     // 读不到时先认一认「它写的是哪一份」（2026-11-12）：模型常只给目录名或显示名，
     // 认得出就点名要它，省一轮「列出全部技能」。口径与措辞在 skill-receipt.ts。
@@ -117,6 +129,8 @@ export async function runReadSkillFile(
   try {
     one = await deps.readSkillFile(id, relPath);
   } catch (error) {
+    // 读取范围挡下的理由已经是一句完整中文，别再包成「读不到…只收技能目录内文件」。
+    if (isWorkspaceReadBlocked(error)) return deny(error.message);
     // fs-store 的拒绝都是中文（形状不对 / 越界 / 读不到），原样递给模型：
     // 它需要知道「这个路径不行」，而不是一句笼统的失败。
     const message = error instanceof Error ? error.message : String(error);

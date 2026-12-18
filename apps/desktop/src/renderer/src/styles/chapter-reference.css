@@ -306,3 +306,47 @@
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
+
+/*
+ * 前情回顾（2026-12-18）：最近 5 章的章末摘要，一条一章、标题在上摘要在下。
+ * 与「上一章收尾」同一套左边线引文语言，但线色更淡——摘要不是原句，是压缩过的事实。
+ */
+.chapter-brief-recaps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.chapter-brief-recap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 2px 0 2px 8px;
+  border-left: 2px solid var(--line, #dedfdf);
+}
+
+.chapter-brief-recap-title {
+  color: var(--text-primary, #23262b);
+  font-size: 0.785714rem;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.chapter-brief-recap-text {
+  color: var(--text-dim, #6b6f76);
+  font-size: 0.785714rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.chapter-brief-hint {
+  margin: 0;
+  color: var(--text-dim, #6b6f76);
+  font-size: var(--control-font-sm);
+  line-height: 1.55;
+}

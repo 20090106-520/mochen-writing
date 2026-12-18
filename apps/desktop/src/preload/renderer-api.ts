@@ -1,6 +1,7 @@
 import {
   IPC_CHANNELS,
   type AgentOutbound,
+  type BookRecapPush,
   type ConnectionDraft,
   type ContextPreviewQuery,
   type DecideInput,
@@ -103,6 +104,11 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
       invoke(IPC_CHANNELS.providerSetUtility, { profileId }),
     appearanceGet: () => invoke(IPC_CHANNELS.appearanceGet),
     appearanceSave: (settings) => invoke(IPC_CHANNELS.appearanceSave, settings),
+    // 创作空间主智能体提示词（2026-12-17）：三枚只读/整份写，形状由 contracts 的 zod 守。
+    workspaceAgentPromptsGet: () => invoke(IPC_CHANNELS.workspaceAgentPromptsGet),
+    workspaceAgentPromptsSave: (settings) =>
+      invoke(IPC_CHANNELS.workspaceAgentPromptsSave, settings),
+    workspaceAgentPromptsReset: () => invoke(IPC_CHANNELS.workspaceAgentPromptsReset),
     listSkills: () => invoke(IPC_CHANNELS.skillsList),
     readSkill: (source, relPath) => invoke(IPC_CHANNELS.skillsRead, source, relPath),
     // 技能兑换码：只递一整串码，装到哪个目录由主进程解码后自己拼——preload 不加判定。
@@ -202,6 +208,10 @@ export function createRendererApi(invoke: Invoke, on: On): RendererApi {
     },
     onAgentEvent: (listener) =>
       on(IPC_CHANNELS.agentEvent, (payload) => listener(payload as AgentOutbound)),
+    // 章末摘要推送（2026-12-18）：主进程写完 book.json 的 recaps 后推来的一格；
+    // 只转发书 id / 路径 / 摘要正文，preload 不判定也不拼路径（对书由渲染层按 bookId 认）。
+    onBookRecap: (listener) =>
+      on(IPC_CHANNELS.bookRecap, (payload) => listener(payload as BookRecapPush)),
     /**
      * 退出握手（2026-10-09 P0-6）两条。
      *

@@ -46,6 +46,11 @@ export const skillRefSchema = z.object({
   stages: z.array(z.string()),
   /** frontmatter `appliesTo`：推荐挂在哪些文稿上（同样只是提示）。 */
   appliesTo: z.array(z.string()),
+  /**
+   * frontmatter `category`：创作空间「读取范围」里的四类之一（通用 / 剧情 / 文风 / 其他）。
+   * 可选：老技能与市场技能没写这一格，消费处一律用 `workspaceSkillKindOf` 归「其他」。
+   */
+  category: z.string().optional(),
   relPath: z.string().min(1)
 });
 export type SkillRef = z.infer<typeof skillRefSchema>;

@@ -31,7 +31,7 @@ const FACTS: ReadonlyArray<{ term: string; detail: string }> = [
   {
     term: "字体",
     detail:
-      "界面使用内置的 MiSans 字体（© 小米科技有限责任公司，按《MiSans 字体知识产权许可协议》免费商用）；正文字体与归属说明见仓库 docs/ATTRIBUTION.md。"
+      "界面使用内置的 Inter 字体（OFL 1.1 许可），中文回退到系统字体；包内同时保留 MiSans 字体资源（© 小米科技有限责任公司，按《MiSans 字体知识产权许可协议》免费商用）。正文字体与归属说明见仓库 docs/ATTRIBUTION.md。"
   }
 ];
 

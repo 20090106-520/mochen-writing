@@ -142,10 +142,11 @@ const api = {
   onAgentEvent: vi.fn(() => {
     throw new Error("useProviderStore 不该订阅 agent");
   }),
-  // 退出握手（P0-6）：这些用例不该摸这条通道，一摸就抛——订阅要同步返回退订函数，故不套 offLimits。
+  // 退出握手（P0-6）：不该摸，一摸就抛——订阅要同步返回退订函数，故不套 offLimits。
   onQuitFlushRequest: vi.fn(() => {
     throw new Error("不该订阅退出握手");
   }),
+  onBookRecap: () => () => {},
   quitFlushDone: offLimits("quitFlushDone"),
   listSkills: offLimits("listSkills"),
   readSkill: offLimits("readSkill"),
@@ -261,8 +262,7 @@ beforeEach(() => {
   providerView.mockClear();
   providerView.mockResolvedValue(VIEW);
   providerSave.mockClear();
-  // 与主进程一致：改一条连接是**替换**它（不是再追加一条同 id 的），
-  // 新建时每次都铸一个全新 id，并把刚存那条的 id 一起回传——渲染层不许靠地址反查。
+  // 与主进程一致：改一条连接是**替换**它（不是再追加一条同 id 的），新建时每次都铸一个全新 id，并把刚存那条的 id 一起回传——渲染层不许靠地址反查。
   let minted = 0;
   providerSave.mockImplementation(async (draft: ConnectionDraft) => {
     const id = draft.connectionId ?? `c-new-${++minted}`;

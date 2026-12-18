@@ -114,6 +114,11 @@ export const useAgentStore = defineStore("agent", {
     /** 输入框的值上收到的顶层 map（设计决定 3）：键是 threadKey，不进 ThreadView，切章不丢字。 */
     composerDrafts: {} as Record<string, string>,
     /**
+     * 「把光标交给输入框」的请求计数：预填成功落进草稿时 +1，输入框（ComposerBox）见数变就聚焦。
+     * 只做信号，不存业务；被挡的预填不抬它（草稿没变，抢焦点没有道理）。
+     */
+    composerFocusTick: 0,
+    /**
      * 「这一轮发出去的是什么字」——只记用户亲手打的，不记「继续」的内置文案（那是机器的话，
      * 不该塞回用户的地盘）。真机上吞字走的是事件路径：主进程把三类 pre-flight 与 try 里的一切异常
      * 都转成 turn-end{failed}，startTurn 照样 resolve，所以 `.catch` 那条拒绝支到不了。
@@ -196,8 +201,12 @@ export const useAgentStore = defineStore("agent", {
       const current = this.draftOf(threadKey);
       const next = prefillText(current, value);
       this.setDraft(threadKey, next);
-      if (next === current && current.trim() !== "")
-        this.notice = "输入框里已经有内容，预填没有覆盖你正在写的字。";
+      if (next === current) {
+        if (current.trim() !== "") this.notice = "输入框里已经有内容，预填没有覆盖你正在写的字。";
+        return;
+      }
+      // 真填进去了：抬一格，由输入框把焦点接走——作者按回车就能发，不必再挪手去点输入区。
+      this.composerFocusTick += 1;
     },
 
     /** 发送成功后清这一格（残留会把上一句带进下一次输入）。 */

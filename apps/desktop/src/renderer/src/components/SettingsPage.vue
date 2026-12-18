@@ -9,6 +9,7 @@ import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import AppIcon from "./AppIcon.vue";
 import AgentSettingsPanel from "./AgentSettingsPanel.vue";
+import CreationSpacePanel from "./CreationSpacePanel.vue";
 import AppearancePanel from "./AppearancePanel.vue";
 import HotkeysPanel from "./HotkeysPanel.vue";
 import AboutPanel from "./AboutPanel.vue";
@@ -58,6 +59,12 @@ const SECTIONS: SettingsSection[] = [
     label: "偏好",
     categories: [
       { id: "model", label: "模型配置", icon: "model", keywords: "baseURL 模型名 密钥 API 接口" },
+      {
+        id: "creation",
+        label: "创作空间",
+        icon: "pen",
+        keywords: "智能体设置 系统提示词 短篇 剧本 长篇 学术写作 剧本杀 角色人设 主智能体"
+      },
       {
         id: "agent",
         label: "智能体",
@@ -335,6 +342,7 @@ onUnmounted(() => {
         <h1 class="settings-title">{{ activeLabel }}</h1>
 
         <ProviderSettings v-if="settingsTab === 'model'" />
+        <CreationSpacePanel v-else-if="settingsTab === 'creation'" />
         <AgentSettingsPanel v-else-if="settingsTab === 'agent'" />
         <MemoryPanel v-else-if="settingsTab === 'memory'" />
         <WritingPanel v-else-if="settingsTab === 'writing'" />

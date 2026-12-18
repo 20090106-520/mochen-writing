@@ -82,7 +82,8 @@ async function docRefOf(full: string, rel: string, kind: BookKind): Promise<DocR
     excerpt: meta.excerpt,
     chars: meta.chars,
     opening: meta.opening,
-    closing: meta.closing
+    closing: meta.closing,
+    ...(meta.category === "" ? {} : { category: meta.category })
   };
 }
 
@@ -128,6 +129,7 @@ async function docMetaOf(
   chars: number;
   opening: string;
   closing: string;
+  category: string;
 }> {
   const base = path.basename(rel, ".md");
   const fallback = (base.match(/^\d*[-_]?(.*)$/)?.[1] ?? "").trim() || rel;
@@ -141,15 +143,19 @@ async function docMetaOf(
     const { data, body } = parseFrontmatter(await readFile(full, "utf8"));
     const raw = data.title;
     const title = typeof raw === "string" && raw.trim() ? raw.trim() : fallback;
+    // category（2026-12-17）：素材库的读取范围按它分五类；没写 / 写成列表都不是合法分类，留空。
+    const rawCategory = data.category;
+    const category = typeof rawCategory === "string" ? rawCategory.trim() : "";
     return {
       title,
       excerpt: excerptOf(body),
       chars: proseCharCount(body),
       opening: openingLineOf(body),
-      closing: closingLineOf(body)
+      closing: closingLineOf(body),
+      category
     };
   } catch {
-    return { title: fallback, excerpt: "", chars: 0, opening: "", closing: "" };
+    return { title: fallback, excerpt: "", chars: 0, opening: "", closing: "", category: "" };
   }
 }
 

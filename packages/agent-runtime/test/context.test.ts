@@ -673,9 +673,9 @@ describe("各章开头句 openings（2026-10-10 四段 / 2026-10-15 改源：从
   });
 
   it("预算读的不变量：删掉非预算章的 contents 不影响 items/chars/openings", () => {
-    // lead-writer（active=03, priorChapters=2, chapterDigests=false）的预算章：
-    // 03(当前) + 01,02(前2章) + outline + characters + materials。
-    // 04 是非预算章（不是前2章、chapterDigests=false 不装全书摘要）——删它的 contents 不该影响装配。
+    // lead-writer（active=03, priorChapters=5, chapterDigests=false）的预算章：
+    // 03(当前) + 01,02(章序在它之前的全部两章) + outline + characters + materials。
+    // 04 是非预算章（不是前5章之一、chapterDigests=false 不装全书摘要）——删它的 contents 不该影响装配。
     const full = assemble("lead-writer");
     const prunedContents = Object.fromEntries(
       Object.entries(CONTENTS).filter(([k]) => k !== "chapters/04-回声.md")

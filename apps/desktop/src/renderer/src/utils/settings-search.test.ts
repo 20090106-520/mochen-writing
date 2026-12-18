@@ -13,6 +13,7 @@ import type { SettingsTab } from "../stores/layoutStore";
 
 const PANEL_FILES: Record<SettingsTab, string> = {
   model: "components/ProviderSettings.vue",
+  creation: "components/CreationSpacePanel.vue",
   agent: "components/AgentSettingsPanel.vue",
   memory: "components/MemoryPanel.vue",
   writing: "components/WritingPanel.vue",

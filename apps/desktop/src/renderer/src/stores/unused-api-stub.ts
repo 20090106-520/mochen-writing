@@ -1,4 +1,4 @@
-import type { RendererApi } from "@mochen/contracts";
+import { createDefaultWorkspaceAgentPrompts, type RendererApi } from "@mochen/contracts";
 
 /**
  * 「这条用例不该走到」的几条通道的共享桩（2026-12-14 由 settings-backup-api-stub 扩成）。
@@ -34,6 +34,17 @@ export const unusedApiStub = {
   // 免费模型原生页数据（2026-12-16）：这些用例不打开设置页；被调到就是用例走错了路。
   freeModelApi: async () => {
     throw new Error("这条用例不该读写免费模型页数据");
+  },
+  // 创作空间提示词（2026-12-17）：这些用例不碰创作空间；get 给一份安全默认，写/复位被调到就是用例走错了路。
+  workspaceAgentPromptsGet: async () => ({
+    persisted: false,
+    settings: createDefaultWorkspaceAgentPrompts()
+  }),
+  workspaceAgentPromptsSave: async () => {
+    throw new Error("这条用例不该保存主智能体提示词");
+  },
+  workspaceAgentPromptsReset: async () => {
+    throw new Error("这条用例不该复位主智能体提示词");
   }
 } satisfies Pick<
   RendererApi,
@@ -46,4 +57,7 @@ export const unusedApiStub = {
   | "freeModelStatus"
   | "switchFreeModel"
   | "freeModelApi"
+  | "workspaceAgentPromptsGet"
+  | "workspaceAgentPromptsSave"
+  | "workspaceAgentPromptsReset"
 >;

@@ -13,6 +13,7 @@ import {
   briefForeshadows,
   chapterTail,
   EMPTY_FIELDS_TEXT,
+  FIRST_CHAPTER_NO_RECAP_TEXT,
   FORESHADOW_LOADING_TEXT,
   foreshadowTag,
   lookupChapterOutline,
@@ -24,11 +25,14 @@ import {
   NO_OUTLINE_FOR_CAST_TEXT,
   NO_PENDING_FORESHADOWS_TEXT,
   NO_PREVIOUS_CHAPTER_TEXT,
+  NO_PRIOR_RECAP_TEXT,
   noOutlineText,
   notChapterText,
   OUTLINE_LOADING_TEXT,
   outlineText,
   previousChapterDocs,
+  PRIOR_RECAP_NOTE,
+  priorChapterRecaps,
   TAIL_EMPTY_TEXT,
   TAIL_LOADING_TEXT,
   TAIL_UNREADABLE_TEXT,
@@ -102,6 +106,17 @@ const voices = computed(() => {
 });
 
 const foreshadow = computed(() => briefForeshadows(book.foreshadowRows, activeRelPath.value));
+
+/**
+ * 前情回顾（2026-12-18）：最近 5 章已生成的章末摘要。
+ * 数据就是装配层读的同一份 `book.meta.recaps`；后台摘要落盘后由主进程推送并进 meta，这里跟着响应。
+ */
+const priorRecaps = computed(() =>
+  priorChapterRecaps(book.docs, activeRelPath.value, book.meta?.recaps)
+);
+const hasPriorChapter = computed(
+  () => previousChapterDocs(book.docs, activeRelPath.value, 1).length > 0
+);
 
 const foreshadowError = computed(() =>
   book.foreshadowRows.length === 0 && book.notice.includes("伏笔台账没读回来") ? book.notice : ""
@@ -304,6 +319,25 @@ const sourceLabel = computed(() => {
             {{ TAIL_EMPTY_TEXT }}
           </p>
           <p v-else-if="tail.status === 'ok'" class="chapter-brief-tail">{{ tail.text }}</p>
+        </div>
+
+        <div class="chapter-brief-block">
+          <p class="chapter-brief-label">前情回顾</p>
+          <p v-if="!hasPriorChapter" class="chapter-brief-empty">
+            {{ FIRST_CHAPTER_NO_RECAP_TEXT }}
+          </p>
+          <p v-else-if="priorRecaps.length === 0" class="chapter-brief-empty">
+            {{ NO_PRIOR_RECAP_TEXT }}
+          </p>
+          <template v-else>
+            <ul class="chapter-brief-recaps">
+              <li v-for="item in priorRecaps" :key="item.relPath" class="chapter-brief-recap">
+                <span class="chapter-brief-recap-title">{{ item.title }}</span>
+                <span class="chapter-brief-recap-text">{{ item.recap }}</span>
+              </li>
+            </ul>
+            <p class="chapter-brief-hint">{{ PRIOR_RECAP_NOTE }}</p>
+          </template>
         </div>
 
         <div class="chapter-brief-block">

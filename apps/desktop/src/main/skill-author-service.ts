@@ -87,6 +87,7 @@ export function createSkillAuthorService(deps: {
       description: draft.description,
       stages: draft.stages,
       appliesTo: draft.appliesTo,
+      ...(draft.category === undefined ? {} : { category: draft.category }),
       body: draft.body
     });
     try {

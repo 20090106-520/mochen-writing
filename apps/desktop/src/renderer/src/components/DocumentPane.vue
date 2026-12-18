@@ -468,16 +468,8 @@ function switchMode(next: RightPaneMode): void {
           >
             <AppIcon name="download" :size="17" />
           </button>
-          <button
-            class="icon-button editor-tool-button"
-            type="button"
-            aria-label="字数统计"
-            title="字数统计：全书字数、章节分布与写作目标进度"
-            :disabled="!book.meta"
-            @click="layout.openWordCount()"
-          >
-            <AppIcon name="ledger" :size="17" />
-          </button>
+          <!-- 2026-12-18：字数统计撤出头部——下沉到页脚那格「正文 N 字」（点开同一张面板），
+               读数在哪，看详情的入口就在哪；头部少一枚图标。 -->
           <button
             class="icon-button editor-tool-button"
             type="button"
@@ -595,32 +587,38 @@ function switchMode(next: RightPaneMode): void {
         <button
           type="button"
           role="tab"
+          aria-label="编辑"
+          title="编辑"
           :aria-selected="viewMode === 'edit'"
           :class="{ 'is-active': viewMode === 'edit' }"
           @click="viewMode = 'edit'"
         >
           <AppIcon name="pen" :size="13" />
-          编辑
+          <span class="editor-view-label">编辑</span>
         </button>
         <button
           type="button"
           role="tab"
+          aria-label="分栏"
+          title="分栏"
           :aria-selected="viewMode === 'split'"
           :class="{ 'is-active': viewMode === 'split' }"
           @click="viewMode = 'split'"
         >
           <AppIcon name="panel-right" :size="13" />
-          分栏
+          <span class="editor-view-label">分栏</span>
         </button>
         <button
           type="button"
           role="tab"
+          aria-label="预览"
+          title="预览"
           :aria-selected="viewMode === 'preview'"
           :class="{ 'is-active': viewMode === 'preview' }"
           @click="viewMode = 'preview'"
         >
           <AppIcon name="eye" :size="13" />
-          预览
+          <span class="editor-view-label">预览</span>
         </button>
       </div>
       <EditorTopControls
@@ -781,7 +779,7 @@ function switchMode(next: RightPaneMode): void {
       <EditorFooterMeta
         :mode="mode"
         :character-count="characterCount"
-        :reading-time="readingTimeLabel"
+        :reading-time-label="readingTimeLabel"
         :active-doc="activeDoc"
         :state-text="saveStateText"
       />

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { SkillRef } from "@mochen/contracts";
-import { createDocToolHost } from "./doc-tools-host.js";
+import type { SkillRef, WorkspaceAgentReadAccess } from "@mochen/contracts";
+import { createDocToolHost, type DocToolHostDeps } from "./doc-tools-host.js";
+import { gateSkillSources } from "./workspace-read-gate.js";
 
 /**
  * 技能停用是一道硬闸（P0-4）。
@@ -33,7 +34,7 @@ function ref(id: string): SkillRef {
   };
 }
 
-function host() {
+function host(overrides: Partial<DocToolHostDeps> = {}) {
   return createDocToolHost({
     root: () => null,
     docs: () => [],
@@ -58,7 +59,8 @@ function host() {
       if (!skillRefs.some((ref) => ref.id === id)) throw new Error(`ENOENT: ${id}/SKILL.md`);
       return { title: id, text: `技能正文：${id}` };
     },
-    skillDisabled: (id) => skillDisabledIds.includes(id)
+    skillDisabled: (id) => skillDisabledIds.includes(id),
+    ...overrides
   });
 }
 
@@ -151,5 +153,75 @@ describe("use_skill 的 id 写错时点名要哪一份", () => {
     expect(out.ok).toBe(false);
     expect(out.text).toContain("已停用");
     expect(out.text).not.toContain("你要的是");
+  });
+});
+
+/**
+ * 读取范围也是一道硬闸（2026-12-17）：素材库 / 技能库按 frontmatter `category` 归类，
+ * 创作空间「读取范围」没勾上的那一类，模型列不出来、读不到。
+ */
+describe("读取范围：技能被挡下时回可操作的中文理由", () => {
+  function gatedHost(allowed: WorkspaceAgentReadAccess["skill"]) {
+    const gate = gateSkillSources(
+      {
+        listSkills: async () => skillRefs,
+        readSkill: async (id) => {
+          skillReads.push(id);
+          return { title: id, text: `技能正文：${id}` };
+        },
+        listSkillFiles: async () => ["references/a.md"],
+        readSkillFile: async (_id, relPath) => ({ text: `文件：${relPath}`, truncated: false })
+      },
+      () => ({ material: [], skill: allowed })
+    );
+    return host({
+      listSkills: gate.listSkills,
+      readSkill: gate.readSkill,
+      listSkillFiles: gate.listSkillFiles,
+      readSkillFile: gate.readSkillFile
+    });
+  }
+
+  it("未勾选分类：清单里没有，显式 use_skill / read_skill_file 都被挡且一次正文都不读", async () => {
+    skillRefs = [
+      { ...ref("global:check-style"), displayName: "文风检查", category: "style" },
+      { ...ref("global:check-plot"), displayName: "剧情检查", category: "plot" }
+    ];
+    const gated = gatedHost(["plot"]);
+
+    const listed = await gated.call("use_skill", {});
+    expect(listed.ok, listed.text).toBe(true);
+    expect(listed.text).toContain("check-plot");
+    expect(listed.text).not.toContain("check-style");
+
+    const body = await gated.call("use_skill", { skill: "global:check-style" });
+    expect(body.ok).toBe(false);
+    expect(body.text).toContain("文风技能");
+    expect(body.text).toContain("设置 → 创作空间 → 读取范围");
+    expect(skillReads).toEqual([]);
+
+    const file = await gated.call("read_skill_file", {
+      skill_id: "global:check-style",
+      path: "references/a.md"
+    });
+    expect(file.ok).toBe(false);
+    expect(file.text).toContain("文风技能");
+    // 范围拒绝就是完整一句中文，不再被包成「读不到…只收技能目录内文件」。
+    expect(file.text).not.toContain("只收技能目录内");
+  });
+
+  it("勾选了分类的技能照常可读正文与附属文件", async () => {
+    skillRefs = [{ ...ref("global:check-plot"), displayName: "剧情检查", category: "plot" }];
+    const gated = gatedHost(["plot"]);
+    const body = await gated.call("use_skill", { skill: "global:check-plot" });
+    expect(body.ok, body.text).toBe(true);
+    expect(body.text).toContain("技能正文：global:check-plot");
+    expect(body.text).toContain("references/a.md");
+    const file = await gated.call("read_skill_file", {
+      skill_id: "global:check-plot",
+      path: "references/a.md"
+    });
+    expect(file.ok, file.text).toBe(true);
+    expect(file.text).toContain("文件：references/a.md");
   });
 });

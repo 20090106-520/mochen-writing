@@ -22,7 +22,8 @@ import {
   contextMeterQueryKey,
   contextMeterRows,
   contextMeterSummary,
-  contextPressureReading
+  contextPressureReading,
+  contextRingReading
 } from "../utils/context-meter";
 // P1-3：历史这一格的判据只住在 utils/history-window.ts，这里只挂线（铁律 6）。
 import { appendHistoryRow, historyNoticeText } from "../utils/history-window";
@@ -63,6 +64,11 @@ const summary = computed(() => contextMeterSummary(agent.contextPreview));
 // 窗口压力那一行只住展开面板：折叠 chip 的横向额度是稀缺资源（见 composer-toolbar-overflow
 // 那笔 13px 缺额摊成五枚省略号的实测），而百分比是给「点开想知道详情的人」看的。
 const pressure = computed(() => contextPressureReading(agent.contextPreview));
+// 状态栏那枚环形：判据与压力行同源（同一个 meterTotals / 分母），这里只取来画环。
+const ring = computed(() => contextRingReading(agent.contextPreview));
+// 环的周长（r=8）；进度段用 dashoffset 从「满」退到「剩余」。判据不在这里，这里只做几何。
+const RING_CIRCUMFERENCE = 2 * Math.PI * 8;
+const ringOffset = computed(() => RING_CIRCUMFERENCE * (1 - ring.value.drawRatio));
 // 占用条把历史这一格算进去（P1-3）：不报历史的剩余预算是假的。判据在 util，这里只串。
 const rows = computed(() =>
   appendHistoryRow(contextMeterRows(agent.contextPreview), agent.contextPreview)
@@ -109,17 +115,34 @@ function toggle(event: MouseEvent): void {
   <button
     v-if="summary.visible"
     ref="anchor"
-    class="context-meter context-meter--compact"
+    class="context-meter context-meter--ring"
+    :class="{ 'is-over': ring.state === 'over' }"
     type="button"
-    :title="summary.title"
-    :aria-label="summary.title"
+    :title="ring.visible ? ring.title : summary.title"
+    :aria-label="ring.visible ? ring.title : summary.title"
     aria-haspopup="dialog"
     :aria-expanded="open"
     @click="toggle"
   >
-    <AppIcon name="library" :size="16" />
-    <span class="context-meter-text">{{ summary.text }}</span>
-    <AppIcon class="context-chevron" name="chevron" :size="12" />
+    <svg
+      v-if="ring.visible"
+      class="context-ring"
+      :data-state="ring.state"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+    >
+      <circle class="context-ring-track" cx="8" cy="8" r="8" />
+      <circle
+        class="context-ring-progress"
+        cx="8"
+        cy="8"
+        r="8"
+        :stroke-dasharray="RING_CIRCUMFERENCE"
+        :stroke-dashoffset="ringOffset"
+      />
+    </svg>
+    <AppIcon v-else name="library" :size="14" />
+    <span v-if="ring.visible" class="context-ring-label">{{ ring.label }}</span>
   </button>
   <ContextMeterPanel
     v-if="open && anchor"

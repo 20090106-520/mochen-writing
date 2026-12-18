@@ -1203,6 +1203,24 @@ html[data-theme]
   box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
+/* 空正文的助手消息（模型只吐了工具/思考事件）不许只留一枚头像悬在半空：真机上一枚 30px
+   蓝点独占一行，下面紧接着才是「读取文档」卡。正文为空时连头像那 30px 栅格列一起收掉；
+   有正文的消息照旧戴头像——判据只有 `.message-text:empty`，不碰块数据、时间线和操作条。 */
+html[data-theme]
+  .conversation-pane:not(.is-welcome)
+  .agent-block[data-kind="message"]:has(.message-text:empty)
+  .message-body {
+  display: block;
+  min-height: 0;
+}
+
+html[data-theme]
+  .conversation-pane:not(.is-welcome)
+  .agent-block[data-kind="message"]:has(.message-text:empty)
+  .message-body::before {
+  display: none;
+}
+
 html[data-theme]
   .conversation-pane:not(.is-welcome)
   .agent-block[data-kind="message"]
@@ -1253,4 +1271,18 @@ html[data-theme] .conversation-pane:not(.is-welcome) .agent-block[data-kind="too
   html[data-theme] .conversation-pane:not(.is-welcome) .user-text {
     max-width: 86%;
   }
+}
+
+/* 2026-12-17 对齐 deepwrite：思考过程展开后不是一张卡，而是「一行灰字标题 + 左竖线正文」
+   （见用户提供的原版截图）。上面几档 density / 主题规则把 thinking/plan/tool 三者混在一组统一上底色，
+   这里只对 thinking-card 做最终覆盖、把卡面清空——plan-card / tool-card 的卡面原样保留。
+   选择器与上面那条同形、源码靠后 ⇒ 同特异性下这条胜；不放进 @media，所有窗口宽度都生效。 */
+html[data-theme]
+  .conversation-pane:not(.is-welcome)
+  .agent-block[data-kind="thinking"]
+  .thinking-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }

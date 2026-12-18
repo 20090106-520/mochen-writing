@@ -47,6 +47,7 @@ import {
   type FlushOutcome
 } from "../utils/draft-flush";
 import { installQuitFlushListener } from "../utils/quit-flush-client";
+import { installBookRecapListener } from "../utils/book-recap-sync";
 import { writeDocTracked } from "../utils/doc-write-bus";
 import { saveActiveInto } from "./book-save";
 import { bumpDocLoadToken, readDocIntoTab } from "../utils/doc-read";
@@ -158,7 +159,9 @@ export const useBookStore = defineStore("book", {
      */
     docLoading: false,
     /** 退出握手订阅的退订句柄：装配那一行先摘它、再写新的进去，所以屏上永远不会叠两层。 */
-    quitFlushOff: null as (() => void) | null
+    quitFlushOff: null as (() => void) | null,
+    /** 章末摘要推送订阅的退订句柄（2026-12-18）：与退出握手同一套「先摘再订」纪律。 */
+    bookRecapOff: null as (() => void) | null
   }),
 
   getters: {
@@ -456,6 +459,12 @@ export const useBookStore = defineStore("book", {
     listenQuitFlush(): void {
       this.quitFlushOff?.();
       this.quitFlushOff = installQuitFlushListener(this, window.mochen);
+    },
+
+    /** 章末摘要推送（2026-12-18）装配点，根组件挂载时调一次：重复调用先摘旧再订新，屏上只留一只监听。 */
+    listenBookRecap(): void {
+      this.bookRecapOff?.();
+      this.bookRecapOff = installBookRecapListener(this, window.mochen);
     },
 
     /** Ctrl+1..9：越界返回 false 且不改状态。 */

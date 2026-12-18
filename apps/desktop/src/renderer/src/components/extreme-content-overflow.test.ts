@@ -198,19 +198,16 @@ describe("5-㉓ ② 会话栏头：控件不缩，文字缩", () => {
 });
 
 describe("5-㉓ ③ 上下文条：副文缩，不许溢出画到下一枚身上", () => {
-  it("两段副文都可缩并带省略号——一个是钉死不缩，一个原先根本没有规则", () => {
-    for (const [css, sel] of [
-      [CARD, ".composer-doc-context .doc-context-kind"],
-      // 2026-11-20：计量读数搬去状态栏之后，它的可缩规则也跟着搬进 context-meter.css
-      //（选择器跟着改成 `.context-meter--compact`——那一枚不再挂在绑定条的胶囊上）。
-      [METER, ".context-meter--compact .context-meter-text"]
-    ] as Array<[string, string]>) {
-      const rule = ruleBlock(css, sel);
-      expect(rule, `${sel} 没读到规则块`).toContain("flex: 0 1 auto");
-      expect(rule).toContain("min-width: 0");
-      expect(rule).toContain("overflow: hidden");
-      expect(rule).toContain("text-overflow: ellipsis");
-    }
+  it("副文可缩并带省略号", () => {
+    // 2026-12-17：占用读数换成状态栏的环形窗口（见 context-meter.css），输入卡里已无
+    // `.context-meter--compact` 那一枚；绑定条只剩文档副文需要可缩。
+    const rule = ruleBlock(CARD, ".composer-doc-context .doc-context-kind");
+    expect(rule, ".composer-doc-context .doc-context-kind 没读到规则块").toContain(
+      "flex: 0 1 auto"
+    );
+    expect(rule).toContain("min-width: 0");
+    expect(rule).toContain("overflow: hidden");
+    expect(rule).toContain("text-overflow: ellipsis");
   });
 
   it("主标题也不许按字断行", () => {
@@ -229,10 +226,10 @@ describe("5-㉓ ③ 上下文条：副文缩，不许溢出画到下一枚身上
     const fixed = standaloneRule(CARD, ".composer-profile-context, .composer-stage-context");
     expect(fixed).toContain("flex: 0 0 auto");
     expect(fixed).toContain("max-width: 12em");
-    // 2026-11-20：计量那一枚搬去了状态栏，它的「不缩」在 context-meter.css 的
-    // `.context-meter--compact` 上（max-width 12em 同值，档位没变）。
-    expect(ruleBlock(METER, ".context-meter--compact")).toContain("flex: 0 0 auto");
-    expect(ruleBlock(METER, ".context-meter--compact")).toContain("max-width: 12em");
+    // 2026-12-17：计量那一枚已换成状态栏环形窗口（`.context-meter--ring`），仍是固定不缩；
+    // 状态栏那侧用 `flex: 0 0 auto` + `margin-left: auto` 钉在行尾，不与左侧读数抢宽度。
+    expect(ruleBlock(METER, ".context-meter--ring")).toContain("flex: 0 0 auto");
+    expect(ruleBlock(METER, ".context-meter--ring")).toContain("margin-left: auto");
     expect(ruleBlock(CARD, ".composer-book-context")).toContain("flex: 0 1 auto");
   });
 

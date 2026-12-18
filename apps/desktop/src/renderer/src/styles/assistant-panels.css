@@ -1,0 +1,378 @@
+/* 创作辅助七扇面板的共用外框与控件（2026-12-18）。
+   场景卡片 / 灵感卡 / 免费模型 / 开写前取齐 / 九阶段流程 / 审校考据 / 设定记忆复核
+   原先各写一套头部、按钮、输入框、空态——同一组工具点开像七个产品。
+   这里只收「壳」与通用件：面板留白、标题层级、主次按钮、分段页签、输入框、页脚；
+   各面板的正文版式仍在自己的组件样式里，不改数据与交互。
+   字号只落十四档、圆角只落阶梯、颜色只读主题变量。 */
+
+.assist-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, #000 42%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.assist-panel {
+  display: flex;
+  flex-direction: column;
+  max-width: 96vw;
+  max-height: min(88vh, 920px);
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  background: var(--surface-main);
+  box-shadow: var(--shadow-panel);
+  color: var(--text-primary);
+  outline: none;
+  animation: assist-panel-in 180ms var(--ease-out-soft) both;
+}
+
+@keyframes assist-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assist-panel {
+    animation: none;
+  }
+}
+
+.assist-panel button,
+.assist-panel input,
+.assist-panel textarea,
+.assist-panel select {
+  font-family: inherit;
+}
+
+/* ── 头部 ── */
+
+.assist-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.assist-head-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.assist-glyph {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.assist-titles {
+  min-width: 0;
+}
+
+.assist-titles h3 {
+  margin: 0;
+  font-size: 1.285714rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.assist-titles p {
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 0.928571rem;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assist-head-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── 按钮族 ── */
+
+.assist-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent-contrast, var(--text-on-accent, #ffffff));
+  font-size: 0.928571rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.assist-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, #000);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.assist-primary:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.assist-primary:disabled {
+  opacity: 0.42;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.assist-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--surface-main);
+  color: var(--text-secondary);
+  font-size: 0.785714rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.assist-ghost:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.assist-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.assist-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.assist-close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.assist-primary:focus-visible,
+.assist-ghost:focus-visible,
+.assist-close:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ── 分段页签 ── */
+
+.assist-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.assist-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.assist-seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.assist-seg-btn.is-active {
+  background: var(--surface-main);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.assist-seg-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* ── 输入框 ── */
+
+.assist-input,
+.assist-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: var(--surface-main);
+  color: var(--text-primary);
+  font-size: 0.928571rem;
+  line-height: 1.55;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.assist-input {
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.assist-textarea {
+  min-height: 52px;
+  padding: 8px 11px;
+  resize: vertical;
+}
+
+.assist-input::placeholder,
+.assist-textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.assist-input:hover,
+.assist-textarea:hover {
+  border-color: var(--line);
+}
+
+.assist-input:focus,
+.assist-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* ── 空态 ── */
+
+.assist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 30px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--surface-main) 55%, transparent);
+  color: var(--text-tertiary);
+  font-size: 0.928571rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.assist-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--text-tertiary);
+}
+
+.assist-empty strong {
+  color: var(--text-secondary);
+  font-size: 0.928571rem;
+  font-weight: 600;
+}
+
+/* ── 页脚 ── */
+
+.assist-foot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 11px 24px 13px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .assist-overlay {
+    padding: 14px;
+  }
+
+  .assist-head {
+    padding: 16px 18px 14px;
+  }
+
+  .assist-foot {
+    padding: 10px 18px 12px;
+  }
+}

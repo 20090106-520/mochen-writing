@@ -90,6 +90,20 @@ function apply(): void {
   emit("close");
 }
 
+function clampScore(score: number): number {
+  return Math.max(0, Math.min(100, score));
+}
+
+function barStyle(score: number): { width: string } {
+  return { width: `${clampScore(score)}%` };
+}
+
+function ringStyle(score: number): { background: string } {
+  return {
+    background: `conic-gradient(var(--accent) ${clampScore(score)}%, var(--surface-muted) 0)`
+  };
+}
+
 const statusNote = computed(() => {
   switch (status.value) {
     case "no-chapter":
@@ -108,95 +122,133 @@ const statusNote = computed(() => {
 
 <template>
   <Teleport to="body">
-    <div v-if="visible" class="critique-overlay" @mousedown.self="emit('close')">
+    <div v-if="visible" class="critique-overlay assist-overlay" @mousedown.self="emit('close')">
       <section
         ref="root"
-        class="critique-panel"
+        class="critique-panel assist-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="critique-title"
         tabindex="-1"
       >
-        <header class="critique-header">
-          <div class="critique-heading">
-            <h3 id="critique-title">审校 · 考据</h3>
-            <p v-if="chapterTitle">当前章《{{ chapterTitle }}》 · 本地判据，不调模型</p>
-            <p v-else>审校读本地读数；考据只抽线索，不下真伪判断</p>
+        <header class="critique-header assist-head">
+          <div class="assist-head-main">
+            <span class="assist-glyph"><AppIcon name="shield" :size="18" /></span>
+            <div class="assist-titles">
+              <h3 id="critique-title">审校 · 考据</h3>
+              <p v-if="chapterTitle">当前章《{{ chapterTitle }}》 · 本地判据，不调模型</p>
+              <p v-else>审校读本地读数；考据只抽线索，不下真伪判断</p>
+            </div>
           </div>
-          <div class="critique-header-actions">
-            <button class="critique-apply" type="button" :disabled="noContent" @click="apply">
+          <div class="critique-header-actions assist-head-actions">
+            <button
+              class="critique-apply assist-primary"
+              type="button"
+              :disabled="noContent"
+              @click="apply"
+            >
               <AppIcon name="sparkles" :size="14" />
-              {{ tab === "review" ? "审校清单填入输入框" : "考据清单填入输入框" }}
+              <span>{{ tab === "review" ? "审校清单填入输入框" : "考据清单填入输入框" }}</span>
             </button>
             <button
-              class="critique-close"
+              class="critique-close assist-close"
               type="button"
               aria-label="关闭审校考据"
               @click="emit('close')"
             >
-              <AppIcon name="close" :size="14" />
+              <AppIcon name="close" :size="16" />
             </button>
           </div>
         </header>
 
-        <div class="critique-tabs" role="tablist" aria-label="审校与考据">
-          <button
-            class="critique-tab"
-            :class="{ 'is-active': tab === 'review' }"
-            type="button"
-            role="tab"
-            :aria-selected="tab === 'review'"
-            @click="tab = 'review'"
-          >
-            审校 · 本地读数
-          </button>
-          <button
-            class="critique-tab"
-            :class="{ 'is-active': tab === 'audit' }"
-            type="button"
-            role="tab"
-            :aria-selected="tab === 'audit'"
-            @click="tab = 'audit'"
-          >
-            考据 · 线索清单
-          </button>
+        <div class="critique-tab-row">
+          <div class="critique-tabs assist-seg" role="tablist" aria-label="审校与考据">
+            <button
+              class="critique-tab assist-seg-btn"
+              :class="{ 'is-active': tab === 'review' }"
+              type="button"
+              role="tab"
+              :aria-selected="tab === 'review'"
+              @click="tab = 'review'"
+            >
+              审校 · 本地读数
+            </button>
+            <button
+              class="critique-tab assist-seg-btn"
+              :class="{ 'is-active': tab === 'audit' }"
+              type="button"
+              role="tab"
+              :aria-selected="tab === 'audit'"
+              @click="tab = 'audit'"
+            >
+              考据 · 线索清单
+            </button>
+          </div>
         </div>
 
         <div class="critique-body">
-          <p v-if="noContent" class="critique-empty">{{ statusNote || "还没读到正文。" }}</p>
+          <div v-if="noContent" class="assist-empty critique-empty">
+            <span class="assist-empty-icon"><AppIcon name="shield" :size="16" /></span>
+            <strong>{{ status === "loading" ? "正在读取正文" : "暂时没有可审的正文" }}</strong>
+            <span>{{ statusNote || "还没读到正文。" }}</span>
+          </div>
 
           <template v-else-if="tab === 'review'">
             <section class="critique-summary">
-              <strong>{{ review.report.overall }}</strong>
-              <p>{{ review.report.summary }}</p>
+              <div
+                class="critique-ring"
+                :style="ringStyle(review.report.overall)"
+                role="img"
+                :aria-label="`综合读数 ${review.report.overall}`"
+              >
+                <span>{{ review.report.overall }}</span>
+              </div>
+              <div class="critique-summary-text">
+                <span class="critique-summary-kicker">综合读数</span>
+                <p>{{ review.report.summary }}</p>
+              </div>
             </section>
 
             <div class="critique-scores">
               <div v-for="score in review.report.scores" :key="score.metric" class="critique-score">
-                <span class="critique-score-label">{{ score.label }}</span>
-                <strong>{{ score.score }}</strong>
+                <div class="critique-score-top">
+                  <span class="critique-score-label">{{ score.label }}</span>
+                  <strong>{{ score.score }}</strong>
+                </div>
+                <div class="critique-score-bar" aria-hidden="true">
+                  <span :style="barStyle(score.score)" />
+                </div>
                 <span class="critique-score-hint">{{ score.hint }}</span>
                 <span class="critique-score-reading">{{ score.reading }}</span>
               </div>
             </div>
 
             <section class="critique-card">
-              <h4>
-                <span>去 AI 味命中</span>
-                <em>
+              <header class="critique-card-head">
+                <h4>去 AI 味命中</h4>
+                <span class="critique-card-meta">
                   {{ review.verdict.label }} · 强 {{ review.verdict.strong }} / 共
                   {{ review.verdict.hits }}
-                </em>
-              </h4>
+                </span>
+              </header>
               <ul v-if="review.hits.length > 0" class="critique-hits">
-                <li v-for="(hit, index) in review.hits.slice(0, 30)" :key="index">
-                  <span class="critique-hit-line">第 {{ hit.line }} 行</span>
-                  <strong>{{ hit.matched }}</strong>
-                  <span class="critique-hit-why">{{ hit.why }}</span>
-                  <span class="critique-hit-excerpt">{{ hit.excerpt }}</span>
+                <li
+                  v-for="(hit, index) in review.hits.slice(0, 30)"
+                  :key="index"
+                  class="critique-hit"
+                >
+                  <div class="critique-hit-head">
+                    <span class="critique-hit-line">第 {{ hit.line }} 行</span>
+                    <strong>{{ hit.matched }}</strong>
+                    <span class="critique-hit-why">{{ hit.why }}</span>
+                  </div>
+                  <p class="critique-hit-excerpt">{{ hit.excerpt }}</p>
                 </li>
               </ul>
-              <p v-else class="critique-empty">词表没扫出套话。</p>
+              <p v-else class="critique-verdict-ok">
+                <span class="critique-verdict-icon"><AppIcon name="check" :size="15" /></span>
+                <span>词表没扫出套话。</span>
+              </p>
               <p v-if="review.hits.length > 30" class="critique-more">
                 还有 {{ review.hits.length - 30 }} 条未列出——清单里只带前 30 条。
               </p>
@@ -205,19 +257,27 @@ const statusNote = computed(() => {
 
           <template v-else>
             <section class="critique-card">
-              <h4>
-                <span>需要考据的线索</span>
-                <em>{{ researchItems.length }} 条</em>
-              </h4>
+              <header class="critique-card-head">
+                <h4>需要考据的线索</h4>
+                <span class="critique-card-meta">{{ researchItems.length }} 条</span>
+              </header>
               <ul v-if="researchItems.length > 0" class="critique-hits">
-                <li v-for="item in researchItems" :key="item.category + item.term">
-                  <span class="critique-badge">{{ RESEARCH_CATEGORY_LABELS[item.category] }}</span>
-                  <strong>{{ item.term }}</strong>
-                  <span class="critique-hit-line">第 {{ item.line }} 行 ×{{ item.count }}</span>
-                  <span class="critique-hit-excerpt">{{ item.context }}</span>
+                <li
+                  v-for="item in researchItems"
+                  :key="item.category + item.term"
+                  class="critique-hit"
+                >
+                  <div class="critique-hit-head">
+                    <span class="critique-badge">
+                      {{ RESEARCH_CATEGORY_LABELS[item.category] }}
+                    </span>
+                    <strong>{{ item.term }}</strong>
+                    <span class="critique-hit-line">第 {{ item.line }} 行 ×{{ item.count }}</span>
+                  </div>
+                  <p class="critique-hit-excerpt">{{ item.context }}</p>
                 </li>
               </ul>
-              <p v-else class="critique-empty">
+              <p v-else class="critique-empty-inline">
                 这一章没扫出像需要考据的专名或数字——可以把手头的问题写在下面。
               </p>
             </section>
@@ -226,6 +286,7 @@ const statusNote = computed(() => {
               <span>补充要考的点（可选）</span>
               <textarea
                 v-model="extra"
+                class="assist-textarea"
                 rows="2"
                 placeholder="例：文中「三百里」按明代驿传脚程是否合理；知府的品级与称呼对不对"
               />
@@ -233,9 +294,9 @@ const statusNote = computed(() => {
           </template>
         </div>
 
-        <footer class="critique-footer">
-          <span>审校读数只描述现象，不是质量判决</span>
-          <span>考据线索只是待核项，不代表写错了</span>
+        <footer class="critique-footer assist-foot">
+          <span>审校读数只描述现象，不是质量判决 · 考据线索只是待核项，不代表写错了</span>
+          <span>本地判据，不调模型</span>
         </footer>
       </section>
     </div>

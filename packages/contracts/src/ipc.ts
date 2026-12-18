@@ -19,6 +19,10 @@ import type {
 } from "./agent-event.js";
 import type { AppearanceSettings, AppearanceSettingsSnapshot } from "./appearance.js";
 import type {
+  WorkspaceAgentPrompts,
+  WorkspaceAgentPromptsSnapshot
+} from "./workspace-agent-prompt.js";
+import type {
   WallpaperClearResult,
   WallpaperLoadResult,
   WallpaperPickResult
@@ -85,6 +89,18 @@ export interface FlushQuitBlocked {
 export interface FlushQuitReply {
   ok: boolean;
   blocked: FlushQuitBlocked[];
+}
+
+/**
+ * 章末摘要推送（2026-12-18，主进程 → 渲染层）。
+ *
+ * `bookId` 是落盘那一刻那本书的 id：摘要生成要几十秒，期间作者可能换书——渲染层只认与当前书
+ * `meta.id` 相同的这一条，对不上就丢，绝不把上一本的摘要并进新书。
+ */
+export interface BookRecapPush {
+  bookId: string;
+  relPath: string;
+  recap: string;
 }
 
 export interface BookOpenResult {
@@ -604,6 +620,8 @@ export interface RendererApi extends SettingsBackupApi, SkillApi, PluginApi, Dsh
   changesPruneNow(): Promise<ChangePruneReport>;
   /** 返回取消订阅的函数；渲染层拿不到 ipcRenderer。 */
   onAgentEvent(listener: (payload: AgentOutbound) => void): () => void;
+  /** 章末摘要落盘后的推送（2026-12-18）：只带书 id、路径与摘要正文，不带任何可写入口。 */
+  onBookRecap(listener: (payload: BookRecapPush) => void): () => void;
   /**
    * 退出握手（2026-10-09 P0-6）：主进程拦下这一次关闭，请渲染层把每篇脏稿落盘。
    * 渲染层收到后跑 `flushAllForQuit()`，结果经 `quitFlushDone` 递回来；
@@ -616,6 +634,12 @@ export interface RendererApi extends SettingsBackupApi, SkillApi, PluginApi, Dsh
   appearanceGet(): Promise<AppearanceSettingsSnapshot>;
   /** 整份写回外观设置；渲染层只递合法的 AppearanceSettings，主进程落 appearance.json。 */
   appearanceSave(settings: AppearanceSettings): Promise<void>;
+  /** 创作空间主智能体提示词（2026-12-17）：读回整份配置 + 是否落过盘。 */
+  workspaceAgentPromptsGet(): Promise<WorkspaceAgentPromptsSnapshot>;
+  /** 整份写回；主进程 zod 校验后落 config/workspace-agent-prompts.json。 */
+  workspaceAgentPromptsSave(settings: WorkspaceAgentPrompts): Promise<void>;
+  /** 恢复出厂默认（所有类型回到内置提示词、选中短篇），返回恢复后的整份配置。 */
+  workspaceAgentPromptsReset(): Promise<WorkspaceAgentPrompts>;
   /**
    * 选一张壁纸（2026-12-14）。**没有参数**——文件框在主进程弹，缩放、编 JPEG、落盘也在那边。
    *

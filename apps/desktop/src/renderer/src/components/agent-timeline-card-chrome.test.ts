@@ -39,30 +39,67 @@ function selectorBefore(css: string, anchor: string): string {
 
 const CARD_CHROME_ANCHOR = ".proposal-card {";
 
-describe("思考摘要：折起来不是一张卡", () => {
+describe("思考过程：对齐 deepwrite，展开也不是一张卡", () => {
   it("它不在「工具卡/提案卡」那组共用卡框里", () => {
     const block = ruleBlock(CARD, ".plan-card,\n.tool-card,\n.proposal-card");
     expect(block).toContain("border: 1px solid var(--line-soft)");
-    // 判据本身：thinking 混进那组选择器 ⇒ 折叠态又戴上了卡框。
+    // 判据本身：thinking 混进那组选择器 ⇒ 又戴上了卡框。
     const selector = selectorBefore(CARD, CARD_CHROME_ANCHOR);
     expect(selector).toContain(".proposal-card");
     expect(selector).not.toContain("thinking-card");
   });
 
-  it("卡框整套挂在 [open] 上，折起来只剩一行安静注脚", () => {
+  /**
+   * 2026-12-17 用户给了 deepwrite 原版截图，裁定思考过程回归上游视觉：
+   * 展开后是「ⓘ 思考过程 + 灰字左竖线正文」，不是墨宸 11-08 自己加的卡片。
+   * 所以 [open] 那档不再有 border / radius / box-shadow；竖线转移到 `.thinking-text`。
+   */
+  it("展开态不带卡框（无边框 / 圆角 / 阴影），正文的左竖线改挂在 .thinking-text 上", () => {
     const open = ruleBlock(CARD, ".thinking-card[open]");
-    expect(open).toContain("border: 1px solid var(--line-soft)");
-    expect(open).toContain("border-radius: var(--radius-card)");
-    expect(open).toContain("box-shadow:");
-    // 折起来那档：没有边框、没有阴影，字号也退到注脚级。
-    const closed = ruleBlock(CARD, ".thinking-card");
-    expect(closed).not.toContain("border:");
-    expect(closed).not.toContain("box-shadow:");
+    expect(open).not.toContain("border:");
+    expect(open).not.toContain("border-radius:");
+    expect(open).not.toContain("box-shadow:");
+    const text = ruleBlock(CARD, ".thinking-text");
+    expect(text).toContain("border-left:");
+    expect(text).toContain("var(--text-faint)");
   });
 
-  it("展开时 summary 回到卡内边距，折叠时不占那一档", () => {
-    expect(ruleBlock(CARD, ".thinking-card[open] summary")).toContain("padding: 9px 12px");
+  it("折叠与展开的 summary 同一档内边距（标题就是一行灰字，不额外画线 / 加粗）", () => {
+    expect(ruleBlock(CARD, ".thinking-card[open] summary")).toContain("padding: 4px 12px");
     expect(ruleBlock(CARD, ".thinking-card summary")).toContain("padding: 4px 12px");
+    expect(ruleBlock(CARD, ".thinking-card[open] summary")).not.toContain("border-bottom");
+    expect(ruleBlock(CARD, ".thinking-card[open] summary")).not.toContain("font-weight: 600");
+  });
+
+  it("density / 主题层的底色覆盖只清 thinking-card，不碰 plan/tool 的卡面", () => {
+    // 这条覆盖的选择器跨多行书写，ruleBlock 的单行正则抓不到，直接按末尾那段取。
+    const polish = styleSource("workspace-surface-polish.css");
+    const blocks = [
+      ...polish.matchAll(/\[data-kind="thinking"\]\s+\.thinking-card\s*\{([^}]*)\}/g)
+    ].map((m) => m[1] ?? "");
+    const override = blocks.find((b) => b.includes("background: transparent")) ?? "";
+    expect(override, "思考卡在主题层又被上了底色").toContain("background: transparent");
+    expect(override).toContain("border: 0");
+    // 同组里 plan/tool 仍走老规则：那句给三者上底色的覆盖还在。
+    expect(polish).toContain('.agent-block[data-kind="plan"] .plan-card');
+    expect(polish).toContain('.agent-block[data-kind="tool"] .tool-card');
+  });
+});
+
+describe("思考过程 · 对齐 deepwrite 的标题与时间戳（2026-12-17）", () => {
+  it("标题用 ⓘ（info）图标、文案是「思考过程」，不再是 brain + 思考摘要", () => {
+    const thinkingBlock =
+      /<details[^>]*class="thinking-card"[\s\S]*?<\/details>/.exec(cardTpl)?.[0] ?? "";
+    expect(thinkingBlock, "找不到思考块模板").not.toBe("");
+    expect(thinkingBlock).toContain('name="info"');
+    expect(thinkingBlock).not.toContain('name="brain"');
+    expect(thinkingBlock).toContain("思考过程");
+    expect(thinkingBlock).not.toContain("思考摘要");
+  });
+
+  it("助手操作条末尾挂着时间（block.at → formatHistoryTime）", () => {
+    expect(cardTpl).toContain('class="message-at"');
+    expect(cardTpl).toMatch(/class="message-at"[^>]*>\{\{ formatHistoryTime\(block\.at\) \}\}/);
   });
 });
 
@@ -171,6 +208,31 @@ describe("失败条：必须标出发生时间", () => {
     const at = ruleBlock(CARD, ".error-at");
     expect(at).toContain("font-variant-numeric: tabular-nums");
     expect(at).not.toContain("opacity");
+  });
+});
+
+describe("空正文的助手消息：不摆孤零零的头像（2026-12-18）", () => {
+  /**
+   * 真机上一轮只吐工具事件的消息留下 `.message-text` 为空，却仍按有正文那档渲染 30px
+   * 蓝点头像：它独占一行，下面才是「读取文档」卡，看着像界面里多出来一枚圆点。
+   * 收起只认 `.message-text:empty`，有正文的消息与操作条都不受影响。
+   */
+  it("空正文时收起头像及其栅格列，有正文的消息仍戴头像", () => {
+    const polish = styleSource("workspace-surface-polish.css");
+    expect(polish).toMatch(
+      /agent-block\[data-kind="message"\]:has\(\.message-text:empty\)[\s\S]*?\.message-body\s*\{[^}]*display:\s*block/
+    );
+    expect(polish).toMatch(
+      /agent-block\[data-kind="message"\]:has\(\.message-text:empty\)[\s\S]*?\.message-body\s*\{[^}]*min-height:\s*0/
+    );
+    expect(polish).toMatch(
+      /agent-block\[data-kind="message"\]:has\(\.message-text:empty\)[\s\S]*?\.message-body::before\s*\{[^}]*display:\s*none/
+    );
+    // 没正文也去翻操作条不算修好：收起规则只挂在 `.message-body` 上，不碰块本身。
+    expect(polish).not.toMatch(/:has\(\.message-text:empty\)[^{]*\.agent-block\s*\{/);
+    expect(polish).toMatch(
+      /\.agent-block\[data-kind="message"\]\s+\.message-body::before\s*\{[^}]*content:\s*"\*"/
+    );
   });
 });
 

@@ -429,9 +429,14 @@ describe("参数形状闸：不再靠 as string 断言", () => {
   });
 
   it("形状表 ∪ 「没有参数」清单 = 全部要收的通道：一条都不许两边都不落", () => {
-    // 主进程**推**给渲染层的两条不在内（渲染层收，不走这道闸）。
+    // 主进程**推**给渲染层的三条不在内（渲染层收，不走这道闸）：agentEvent / appFlushQuitRequest /
+    // bookRecap（章末摘要推送，2026-12-18）。
     // 标注成 `Set<string>`：推出来的字面量类型太窄，`has(任意一条通道)` 会被判成参数不兼容。
-    const pushed = new Set<string>([IPC_CHANNELS.agentEvent, IPC_CHANNELS.appFlushQuitRequest]);
+    const pushed = new Set<string>([
+      IPC_CHANNELS.agentEvent,
+      IPC_CHANNELS.appFlushQuitRequest,
+      IPC_CHANNELS.bookRecap
+    ]);
     const covered = new Set([...Object.keys(IPC_ARG_SHAPES), ...IPC_NO_ARG_CHANNELS]);
     const missing = Object.values(IPC_CHANNELS).filter(
       (channel) => !pushed.has(channel) && !covered.has(channel)

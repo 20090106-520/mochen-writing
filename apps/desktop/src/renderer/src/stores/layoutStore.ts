@@ -53,6 +53,7 @@ export type CenterView = "chat" | "skills" | "plugins" | "skins";
 /** 设置浮层的页签真身：showSettings 可指名打开哪一页（/model 走模型页，外观入口走外观页）。 */
 export type SettingsTab =
   | "model"
+  | "creation"
   | "agent"
   | "memory"
   | "writing"

@@ -12,6 +12,7 @@
      装进来的是什么，取决于用户指的那个源——这正是上一版被否掉的那一点。 -->
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { WORKSPACE_SKILL_KIND_OPTIONS } from "@mochen/contracts";
 import AppIcon from "./AppIcon.vue";
 import { useSkillFetchStore } from "../stores/useSkillFetchStore";
 import { useSkillAuthorStore } from "../stores/useSkillAuthorStore";
@@ -309,6 +310,20 @@ const canSave = computed(
                 placeholder="chapter、outline…"
               />
             </div>
+          </div>
+          <div class="redeem-field">
+            <label class="redeem-label" for="author-category"
+              >读取范围分类（创作空间按它决定这一份能不能被读到）</label
+            >
+            <select id="author-category" v-model="author.draft.category" class="redeem-input">
+              <option
+                v-for="option in WORKSPACE_SKILL_KIND_OPTIONS"
+                :key="option.id"
+                :value="option.id"
+              >
+                {{ option.label }} —— {{ option.description }}
+              </option>
+            </select>
           </div>
           <div class="redeem-field">
             <label class="redeem-label" for="author-body">正文（写给模型看的做法）</label>

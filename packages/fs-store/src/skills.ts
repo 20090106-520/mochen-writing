@@ -61,6 +61,7 @@ async function readSkillRef(
     return null;
   }
   const { data, body } = parseFrontmatter(raw);
+  const category = categoryOf(data.category);
   return {
     id: skillIdOf(source, dirName),
     source,
@@ -70,8 +71,14 @@ async function readSkillRef(
     description: text(data.description) || firstLine(body),
     stages: listOf(data.stage),
     appliesTo: listOf(data.appliesTo),
+    ...(category === "" ? {} : { category }),
     relPath: `${dirName}/${SKILL_FILE_NAME}`
   };
+}
+
+/** frontmatter `category` 只认标量字符串（写成列表不是分类）；空串 = 没写。 */
+function categoryOf(value: string | string[] | undefined): string {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 /** frontmatter 的值既可能是标量也可能是列表；这里统一收成「非空的字符串」。 */

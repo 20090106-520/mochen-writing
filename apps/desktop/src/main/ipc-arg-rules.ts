@@ -271,6 +271,8 @@ export const IPC_ARG_SHAPES: Record<string, ArgRule[]> = {
   [IPC_CHANNELS.changesRestore]: [relPath("那条备份"), id("期望指纹")],
   [IPC_CHANNELS.changesRetentionSave]: [objectRule("保留上限")],
   [IPC_CHANNELS.appearanceSave]: [objectRule("外观设置")],
+  // 创作空间主智能体提示词：整份写回，zod 在 store 里再校一次（这里只守形状）。
+  [IPC_CHANNELS.workspaceAgentPromptsSave]: [objectRule("主智能体提示词")],
   [IPC_CHANNELS.buildExport]: [
     arrayRule("要导出的文稿列表"),
     objectOrNullRule("这本书的元信息"),

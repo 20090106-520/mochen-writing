@@ -292,6 +292,9 @@ export const IPC_NO_ARG_CHANNELS: readonly string[] = [
   IPC_CHANNELS.changesRetentionGet,
   IPC_CHANNELS.changesPruneNow,
   IPC_CHANNELS.appearanceGet,
+  // 创作空间提示词：读回整份 / 恢复出厂都不带参数。
+  IPC_CHANNELS.workspaceAgentPromptsGet,
+  IPC_CHANNELS.workspaceAgentPromptsReset,
   IPC_CHANNELS.trashList,
   IPC_CHANNELS.bookBackupList,
   // 导出整本备份文件（2026-12-02）：落点由主进程弹保存框定，渲染层不递参数。

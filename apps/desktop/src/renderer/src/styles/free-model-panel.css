@@ -1,8 +1,9 @@
-/* 免费模型面板（2026-12-16）：外框是墨宸的抽屉壳，里面挂的是插件原版 Our Free Model 页面
+/* 免费模型面板（2026-12-16；2026-12-18 改版外框与关闭态）。
+   外框与头部读 assistant-panels.css；里面挂的是插件原版 Our Free Model 页面
    （见 components/free-model/ofm-host.ts 与 vendor/our-free-model/）。
 
    插件自己的样式由它的 client.js 在挂载时原样注入（`.ofm_*` 那套，全局 <style>），这里只做三件事：
-   ① 抽屉外框与自有的开关/标题条；② 把插件消费的 DSH 变量接到墨宸主题令牌上；
+   ① 抽屉尺寸与开关态；② 把插件消费的 DSH 变量接到墨宸主题令牌上；
    ③ 给页面挂载容器留出滚动区。 */
 
 /* 插件原版页面只认这组 `--dsw-alias-*`：一律映射到墨宸主题令牌，明暗皮肤跟着走。 */
@@ -24,94 +25,41 @@
   --dsw-mask-blur: blur(8px) saturate(140%);
 }
 
-.free-model-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-drawer);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: color-mix(in srgb, #000 42%, transparent);
-  backdrop-filter: blur(3px);
-}
-
-.free-model-panel {
-  display: flex;
-  flex-direction: column;
+.free-model-panel.assist-panel {
   width: min(1240px, 96vw);
+  max-height: min(94vh, 960px);
+  height: auto;
+}
+
+.free-model-panel.assist-panel.is-on {
   height: min(94vh, 960px);
-  overflow: hidden;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-panel);
-  background: var(--dropdown-bg);
-  box-shadow: var(--shadow-panel);
-  color: var(--text-primary);
-  outline: none;
-}
-
-.free-model-panel button,
-.free-model-panel input,
-.free-model-panel select {
-  font-family: inherit;
-}
-
-.free-model-header {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.free-model-heading {
-  display: flex;
-  min-width: 0;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.free-model-heading h3 {
-  margin: 0;
-  font-size: 1.142857rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.free-model-heading p {
-  margin: 0;
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 0.857143rem;
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .free-model-actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .free-model-switch {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: var(--control-h-sm);
-  padding: 0 12px 0 6px;
+  min-height: 34px;
+  padding: 0 13px 0 7px;
   border: 1px solid var(--line-soft);
   border-radius: 999px;
   background: var(--surface-muted);
   color: var(--text-secondary);
-  font-size: var(--control-font-sm);
+  font-size: 0.857143rem;
+  line-height: 1;
   cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
 }
 
 .free-model-switch:hover:not(:disabled) {
+  border-color: var(--line-strong);
   background: var(--surface-hover);
   color: var(--text-primary);
 }
@@ -122,18 +70,19 @@
 }
 
 .free-model-switch.is-on {
-  border-color: color-mix(in srgb, var(--success) 46%, var(--line-soft));
+  border-color: color-mix(in srgb, var(--success) 42%, var(--line-soft));
   background: var(--success-soft);
   color: var(--text-primary);
 }
 
 .free-model-knob {
   position: relative;
-  width: 28px;
-  height: 16px;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 18px;
   border-radius: 999px;
   background: var(--line-strong);
-  transition: background 0.16s ease;
+  transition: background-color 160ms ease;
 }
 
 .free-model-knob::after {
@@ -141,11 +90,12 @@
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--surface-main);
-  transition: transform 0.16s ease;
+  box-shadow: var(--shadow-sm);
+  transition: transform 160ms ease;
 }
 
 .free-model-switch.is-on .free-model-knob {
@@ -156,36 +106,24 @@
   transform: translateX(12px);
 }
 
+.free-model-switch:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .free-model-switch-label {
   line-height: 1;
-}
-
-.free-model-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
-  padding: 0;
-  border: 1px solid var(--line-soft);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.free-model-close:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
 }
 
 .free-model-notice {
   flex: 0 0 auto;
   margin: 0;
-  padding: 8px 18px;
+  padding: 9px 24px;
+  border-bottom: 1px solid var(--line-soft);
   background: var(--success-soft);
   color: var(--text-primary);
   font-size: 0.857143rem;
+  line-height: 1.5;
 }
 
 .free-model-body {
@@ -195,19 +133,118 @@
   min-height: 0;
 }
 
-.free-model-hint {
-  margin: 18px 22px;
-  padding: 14px 16px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-control);
-  background: var(--surface-muted);
+/* ── 关闭态：先说清楚打开后有什么，再给一枚直达按钮 ── */
+
+.free-model-off {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 24px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.free-model-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 36rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.free-model-hero-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.free-model-hero h4 {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  font-size: 1.285714rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.free-model-hero p {
+  margin: 0;
   color: var(--text-secondary);
   font-size: 0.928571rem;
-  line-height: 1.65;
+  line-height: 1.7;
+}
+
+.free-model-cta {
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 0 18px;
+}
+
+.free-model-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.free-model-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface-card);
+  text-align: left;
+}
+
+.free-model-feature-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.free-model-features li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.free-model-features strong {
+  color: var(--text-primary);
+  font-size: 0.928571rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.free-model-features li span:not(.free-model-feature-icon) {
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+  line-height: 1.5;
 }
 
 .free-model-error {
-  margin: 14px 22px;
+  flex: 0 0 auto;
+  margin: 14px 24px 0;
   padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line-soft));
   border-radius: var(--radius-control);
@@ -220,11 +257,31 @@
 .ofm-host {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px 18px 22px;
+  padding: 12px 24px 22px;
   overflow-x: hidden;
   overflow-y: auto;
 }
 
 .ofm-host > * {
   margin-inline: auto;
+}
+
+@media (max-width: 920px) {
+  .free-model-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .free-model-features {
+    grid-template-columns: 1fr;
+  }
+
+  .free-model-off {
+    padding: 22px 18px 24px;
+  }
+}
+
+.free-model-overlay {
+  z-index: var(--z-drawer);
 }

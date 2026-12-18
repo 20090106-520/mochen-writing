@@ -405,3 +405,57 @@ describe("运行时 · 画面层", () => {
     );
   });
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+   性能守卫：模糊值上限（2026-12-16 新增）
+
+   【为什么钉这一条】
+   `backdrop-filter: blur()` 是 Chromium 里最贵的渲染路径之一——
+   每帧都要把被模糊元素下面的图层重新合成，模糊半径越大开销越高。
+   上游给的分区域档 `floatersBlur: 60px` 已经相当激进，
+   未来若有人想把「更厚实的玻璃」做成皮肤卖点，很容易一路加到 80px、100px，
+   结果是低端设备（笔记本集显、二合一平板）在皮肤广场这类多卡片页严重掉帧。
+
+   【阈值 60px 的依据】
+   · 现有四档最大值为 60px（浮层专用，上游设计值）
+   · 60px 在视觉上已经是「深度磨砂」的效果，更大的值肉眼区分度很低
+   · Chromium 合成器对 `blur > 60px` 开始产生显著的 GPU 压力
+   · 60px 作为上限能**容纳现有所有合法值**，同时防止未来有人加到离谱
+   · 皮肤设计师在 60px 范围内调整不会触发守卫；超了才会收到反馈
+
+   【测法】
+   遍历所有玻璃档，提取所有 `--skin-glass-*-blur` token 的数值（去掉 `px` 后缀），
+   断言每一个都不超过 60。漏掉任何一个都会导致测试失败。
+   ───────────────────────────────────────────────────────────────────────── */
+const MAX_BLUR_PX = 60;
+
+describe("性能守卫 · 所有 blur 值都不超过 60px（防止低端设备掉帧）", () => {
+  it("每个玻璃档的每个 blur token 都不超过上限", () => {
+    const glassTiers = ["none", "subtle", "standard", "strong", "regions"];
+    const blurTokens = [
+      "--skin-glass-blur",
+      "--skin-glass-sidebar-blur",
+      "--skin-glass-floater-blur",
+      "--skin-glass-capsule-blur"
+    ];
+
+    const violations: string[] = [];
+
+    for (const tier of glassTiers) {
+      const v = tokens({ glass: tier as never });
+      for (const token of blurTokens) {
+        const raw = v[token];
+        if (raw === undefined) continue;
+        const px = parseFloat(raw);
+        if (!isNaN(px) && px > MAX_BLUR_PX) {
+          violations.push(`${tier}.${token}=${raw} (${px}px > ${MAX_BLUR_PX}px)`);
+        }
+      }
+    }
+
+    expect(
+      violations,
+      `以下 blur 值超过上限 ${MAX_BLUR_PX}px，会导致低端设备严重掉帧：\n  ${violations.join("\n  ")}`
+    ).toEqual([]);
+  });
+});

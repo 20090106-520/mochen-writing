@@ -173,8 +173,11 @@
   font-size: 0.785714rem;
 }
 
-/* 关系行：冲突句才是要读的东西。2026-11-28「大厂感」收成一行——
-   侧栏是扫视用的，不是把三条冲突整段摊开；全文仍在悬停提示与主页里。 */
+/* 关系行：冲突句才是要读的东西。2026-11-28「大厂感」收成一行，
+   但真机量到三条冲突句都是 31px 两行、被压进 15px 一行，扫视时读不全
+   （「你这边写对手……」只剩前半句）。2026-12-18 放开到两行：句子完整可读，
+   行高 41.8 → 57.2px，列表区本来就是封顶自滚，多出的高度不会顶走文稿树；
+   更长的句子仍由 title 兜底。 */
 .work-items-row.is-relation {
   align-items: start;
   min-height: 38px;
@@ -189,7 +192,7 @@
   overflow: hidden;
   white-space: normal;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   line-height: 1.4;
 }
 

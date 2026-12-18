@@ -18,6 +18,7 @@ import {
   type BookDigest,
   type BookMeta,
   type BookOpenResult,
+  type BookStage,
   type BookReplaceResult,
   type DocContent,
   type DocCreateResult,
@@ -79,8 +80,9 @@ export interface BookService {
    * 此前摘要拿「生成前那份 meta」整份回写，会把用户那次改动静默回滚。这里只并 `recaps` 一格，
    * 且**在队列里现取最新 meta**——`saveMeta` 与它共用同一条写队列，不会交错落盘。
    * 没开书 / 换书后取不到原书根 ⇒ 安静丢弃（摘要丢一次比写进别人书里轻得多）。
+   * 回执是落盘那一刻那本书的 id（跨书丢弃时 null）：主进程据此决定要不要把这一格推给渲染层。
    */
-  mergeRecaps(relPath: string, text: string): Promise<void>;
+  mergeRecaps(relPath: string, text: string): Promise<string | null>;
   /**
    * 只把全书状态并进 `book.json`（2026-11-20）。
    *
@@ -273,6 +275,12 @@ export interface BookServiceDeps {
    */
   trashItem?: (path: string) => Promise<void>;
   /**
+   * 新书默认阶段（2026-12-17）：创作空间「剧情默认阶段配置」的真实消费口。
+   * 返回 null / 不传 / 空表 ⇒ 落回 contracts 的 DEFAULT_BOOK_STAGES（正文）。
+   * 装配点（index.ts）把它接到 workspace 提示词运行时，测试夹具不必补这一项。
+   */
+  defaultStages?: () => readonly BookStage[] | null;
+  /**
    * 写盘用的那份 fs（2026-10-09 全仓扫描 P0-1）。
    *
    * 不传就是产品默认那份（真文件系统 + 原子写）。做成可注入的唯一理由是：本体要防的失败
@@ -292,7 +300,7 @@ export function createBookService(deps: BookServiceDeps): BookService {
    * 队列头只看「这一单跑完没有」：失败也放行下一单，错误仍由各自那一单抛给调用方。
    */
   let metaWrites: Promise<void> = Promise.resolve();
-  function enqueueMetaWrite(task: () => Promise<void>): Promise<void> {
+  function enqueueMetaWrite<T>(task: () => Promise<T>): Promise<T> {
     const next = metaWrites.then(task);
     metaWrites = next.then(
       () => undefined,
@@ -348,12 +356,17 @@ export function createBookService(deps: BookServiceDeps): BookService {
       // 立项六格（W-07）：主进程再做一次归一化，不信任跨进程来的形状；
       // 六格全空或没传 ⇒ 不写这一格，建书结果与旧流程逐字一致。
       const project = normalizeBookProject(input?.project);
+      const configured = deps.defaultStages?.() ?? null;
+      const stages =
+        configured !== null && configured.length > 0
+          ? configured.map((stage) => ({ ...stage }))
+          : DEFAULT_BOOK_STAGES.map((stage) => ({ ...stage }));
       const meta = parseBookMeta({
         id: randomUUID(),
         title,
         schemaVersion: 1,
-        stages: DEFAULT_BOOK_STAGES.map((stage) => ({ ...stage })),
-        activeStage: DEFAULT_BOOK_STAGES[0]!.id,
+        stages,
+        activeStage: stages[0]!.id,
         permissionMode: normalizePermissionMode(input?.permissionMode),
         chapterOrder: [],
         ...(project === undefined ? {} : { project })
@@ -426,17 +439,18 @@ export function createBookService(deps: BookServiceDeps): BookService {
 
     async mergeRecaps(relPath, text) {
       const root = snapshot?.root;
-      if (root === undefined) return;
-      await enqueueMetaWrite(async () => {
+      if (root === undefined) return null;
+      return await enqueueMetaWrite(async () => {
         const current = snapshot;
         // 换书 / 关书后旧摘要一律丢弃：跨书落一格比丢一次摘要严重得多。
-        if (current === null || current.root !== root) return;
+        if (current === null || current.root !== root) return null;
         const parsed = await writeBookMetaFile(
           current.root,
           { ...current.meta, recaps: { ...(current.meta.recaps ?? {}), [relPath]: text } },
           deps.fs
         );
         snapshot = { ...current, meta: parsed };
+        return parsed.id;
       });
     },
 

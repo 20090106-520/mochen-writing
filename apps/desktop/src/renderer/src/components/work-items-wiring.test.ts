@@ -265,6 +265,17 @@ describe("样式 · 全 token、全 rem、零色值字面量", () => {
     expect(groups).toContain("overflow-y: auto");
   });
 
+  it("关系行的冲突句显示两行，不再压成一行读不全；整行 title 仍兜底全文", () => {
+    // 真机量到三条冲突句都是 31px 两行、clamp 1 只给 15px——扫视时只剩前半句。
+    const detail = ruleBlock(styleSource(CSS), ".work-items-row.is-relation .work-items-detail");
+    expect(detail).toContain("-webkit-line-clamp: 2");
+    expect(detail).toContain("white-space: normal");
+    // 列表区封顶自滚，两行行高多出来的高度只是多滚一点，不顶走下面的文稿树。
+    expect(ruleBlock(styleSource(CSS), ".work-items-groups")).toContain("max-height:");
+    // 比两行还长的句子仍靠整行 title（= 完整冲突句）读全。
+    expect(markup()).toContain(':title="row.hint"');
+  });
+
   it("滚动条走左栏那套 transient（滚起来才显，停下来自己藏）", () => {
     const s = scriptSource(PANEL);
     expect(s).toContain("createTransientScrollbarController");

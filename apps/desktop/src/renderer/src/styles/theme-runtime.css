@@ -329,6 +329,13 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* 无障碍：用户开了「减少动画」就是连视觉切换都不想看，暗/亮主题与皮肤切换不该有渐变闪烁。
+     这与视觉风格无关（只在系统开关打开时生效），2026-12-16 加，回退 12-16 视觉批次时保留。 */
+  html[data-theme] {
+    transition:
+      background-color 0.01ms,
+      color 0.01ms !important;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

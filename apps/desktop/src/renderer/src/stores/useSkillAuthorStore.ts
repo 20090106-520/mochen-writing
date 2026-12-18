@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { skillDirNameOf, type SkillAuthorDraft } from "@mochen/contracts";
+import { skillDirNameOf, type SkillAuthorDraft, type WorkspaceSkillKind } from "@mochen/contracts";
 import { useAgentStore } from "./useAgentStore";
 
 /**
@@ -22,6 +22,7 @@ export interface AuthorDraftState {
   description: string;
   stages: string;
   appliesTo: string;
+  category: WorkspaceSkillKind;
   body: string;
   overwrite: boolean;
 }
@@ -33,6 +34,7 @@ const EMPTY_DRAFT: AuthorDraftState = {
   description: "",
   stages: "",
   appliesTo: "",
+  category: "other",
   body: "",
   overwrite: false
 };
@@ -90,6 +92,7 @@ export const useSkillAuthorStore = defineStore("skillAuthor", {
         description: this.draft.description.trim(),
         stages: split(this.draft.stages),
         appliesTo: split(this.draft.appliesTo),
+        category: this.draft.category,
         body: this.draft.body,
         overwrite: this.draft.overwrite
       };

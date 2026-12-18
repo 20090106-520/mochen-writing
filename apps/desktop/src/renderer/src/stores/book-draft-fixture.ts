@@ -160,6 +160,7 @@ export function createBookApi(): BookApiFixture {
         if (at >= 0) quitRequests.splice(at, 1);
       };
     }),
+    onBookRecap: vi.fn(() => () => {}),
     quitFlushDone: vi.fn(async (): Promise<void> => {}),
     appearanceGet: offLimits("appearanceGet"),
     appearanceSave: offLimits("appearanceSave"),

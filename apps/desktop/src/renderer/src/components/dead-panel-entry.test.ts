@@ -164,13 +164,15 @@ describe("面板够得着：写者在，还得更有一条用户能走的路", (
     expect(unreachable, `这些面板用户根本点不开：\n${unreachable.join("\n")}`).toEqual([]);
   });
 
-  it("右栏头部那两枚入口按钮真的在（变异实测：摘掉它们守卫原先一声不吭）", () => {
+  it("导出入口仍在右栏头部；字数统计入口下沉到页脚读数（变异实测：摘掉它们守卫原先一声不吭）", () => {
     const paneTpl = templateSource("components/DocumentPane.vue");
-    expect(paneTpl).toContain('@click="layout.openWordCount()"');
+    const footerTpl = templateSource("components/EditorFooterMeta.vue");
+    expect(footerTpl).toContain('@click="layout.openWordCount()"');
     expect(paneTpl).toContain('@click="layout.openExport()"');
-    // 入口要真有可点的样子：icon-button 那套 class，不是裸 button。
-    expect(paneTpl).toMatch(/aria-label="字数统计"/);
+    // 入口要真有可点的样子：头部那枚仍是 icon-button，页脚那枚是字数读数本身。
+    expect(footerTpl).toMatch(/aria-label="字数统计"/);
     expect(paneTpl).toMatch(/aria-label="导出作品/);
+    expect(paneTpl).not.toMatch(/aria-label="字数统计"/);
   });
 });
 
@@ -199,13 +201,13 @@ describe("两条具体回归（都是真机撞出来的那两次）", () => {
     expect(appScript).toContain('import ExportDialog from "./components/ExportDialog.vue";');
   });
 
-  it("字数面板同样只认 store 那一格，且入口按钮在右栏头部", () => {
+  it("字数面板同样只认 store 那一格，且入口按钮在页脚字数读数", () => {
     expect(appScript).not.toMatch(/wordCountOpen\s*=\s*ref/);
     expect(appTpl).toContain(':visible="layout.panelVisibility.wordCount"');
     expect(appTpl).toContain("@close=\"layout.closePanel('wordCount')\"");
-    const paneTpl = templateSource("components/DocumentPane.vue");
-    expect(paneTpl).toContain('aria-label="字数统计"');
-    expect(paneTpl).toContain('@click="layout.openWordCount()"');
+    const footerTpl = templateSource("components/EditorFooterMeta.vue");
+    expect(footerTpl).toContain('aria-label="字数统计"');
+    expect(footerTpl).toContain('@click="layout.openWordCount()"');
   });
 
   it("**别顺手把 notes/search 也改成 store 那一格**（它们有真写者：快捷键）", () => {

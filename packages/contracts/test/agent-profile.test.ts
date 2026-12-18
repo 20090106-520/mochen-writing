@@ -118,6 +118,20 @@ describe("writeScopeAllows · 写入范围是上限（spec §5.1 约束 3）", (
   });
 });
 
+describe("前情窗口 · 正文三档带最近 5 章（2026-12-18）", () => {
+  it("主笔 / 续写 / 审稿都取 5 章前情摘要", () => {
+    expect(findProfile("lead-writer")!.context.priorChapters).toBe(5);
+    expect(findProfile("continuer")!.context.priorChapters).toBe(5);
+    expect(findProfile("reviewer")!.context.priorChapters).toBe(5);
+  });
+
+  it("构思 / 剧情两档不取前情（看全书章节摘要或压根不读正文），角色档保持 2 章", () => {
+    expect(findProfile("world")!.context.priorChapters).toBe(0);
+    expect(findProfile("chief-editor")!.context.priorChapters).toBe(0);
+    expect(findProfile("character")!.context.priorChapters).toBe(2);
+  });
+});
+
 describe("profilesForStage · 一阶段可挂多枚档案", () => {
   it("正文阶段挂主笔与续写两枚（spec §5.1：中栏可切到续写）", () => {
     const ids = profilesForStage([{ id: "draft", name: "正文" }], "draft").map((p) => p.id);

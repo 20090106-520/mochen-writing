@@ -154,6 +154,13 @@ export interface PromptContext {
    * 提示词与没有这一格时逐字一致。
    */
   zhuqueReport?: ZhuqueReading | null | undefined;
+  /**
+   * 创作空间主智能体提示词（2026-12-17）：用户在设置页「创作空间」编辑、按作品类型存的那份人设。
+   * 可选——老路径 / 没配过时不传，提示词与升级前逐字一致。传了就**取代**内置档案人设那一段，
+   * 因为两者都是「这一轮你是谁」，同时摆两份会让模型不知道听谁的；工具边界、对象寻址、
+   * 写盘审批那些段仍由本函数照常追加，不受这份可编辑文字影响。
+   */
+  workspacePrompt?: string | undefined;
 }
 
 /**
@@ -621,8 +628,11 @@ export function defaultPromptFor(context: PromptContext): string {
     context.profile.craftTier === "none" ? "" : zhuqueReportBlock(context.zhuqueReport);
   return [
     "你是墨宸 AI 的写作智能体，在用户本地的一本书上工作，能直接操控这本书的资料库。",
-    // 档案先说：人设与写入范围上限都出自它（spec §5.1）。
-    context.profile.prompt,
+    // 人设：创作空间里用户编辑的那份优先（按作品类型存），没编辑过就用内置档案人设。
+    // 两者都是「这一轮你是谁」，只摆一份；工具边界与写盘范围仍由下面的段落照常追加。
+    ...(context.workspacePrompt?.trim()
+      ? [context.workspacePrompt.trim()]
+      : [context.profile.prompt]),
     `当前作品：《${context.title}》；创作阶段：${context.stageName}；` +
       `当前文稿：${context.chapter?.relPath ?? "（用户还没打开文稿）"}。`,
     // 规模紧跟在「当前作品」之后：模型的第一个疑问往往是「这本书写到哪了」。

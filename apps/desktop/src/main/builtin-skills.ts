@@ -66,14 +66,17 @@ export function bodyShaOf(content: string): string {
 }
 
 /**
- * frontmatter 只用 skill.ts 认得的四个键：name / description / stage / appliesTo。
+ * frontmatter 只用 skill.ts 认得的键：name / description / stage / appliesTo / category。
  * `stage` 填的是**阶段名**（与 `DEFAULT_STAGE_NAME`、市场技能、技能工坊的 placeholder 同口径），
  * 不是阶段 id——`skillPickOf` 拿 `scene.stageName` 做精确比对，填 id 一律不命中。
+ * `category` 是创作空间「读取范围」的技能四类（general / plot / style / other）：
+ * 出厂五枚按用途分别归「通用 / 剧情 / 文风」，没写的一律归「其他」。
  */
 function skillDoc(input: {
   name: string;
   description: string;
   stage: string;
+  category: "general" | "plot" | "style" | "other";
   body: string;
 }): string {
   return [
@@ -82,6 +85,7 @@ function skillDoc(input: {
     `description: ${input.description}`,
     `stage: ${input.stage}`,
     "appliesTo: chapter",
+    `category: ${input.category}`,
     "---",
     "",
     `# ${input.name}`,
@@ -224,6 +228,7 @@ export const BUILTIN_SKILLS: BuiltinSkill[] = [
       name: "一致性检查",
       description: "对照人物、设定与剧情，指出当前章前后矛盾或与设定不符之处；没有就明说没有。",
       stage: DEFAULT_STAGE_NAME,
+      category: "general",
       body:
         PREAMBLE +
         "\n\n本次只看**一致性**：找出与已有的人物卡、世界观、时间线、伏笔相矛盾或前后不一致的地方。"
@@ -236,6 +241,7 @@ export const BUILTIN_SKILLS: BuiltinSkill[] = [
       name: "剧情审核",
       description: "评估当前章情节推进是否合理、节奏与冲突是否成立、伏笔与回收是否妥当。",
       stage: DEFAULT_STAGE_NAME,
+      category: "plot",
       body:
         PREAMBLE +
         "\n\n本次只看**剧情**：评估情节推进是否合理、节奏与冲突是否成立、伏笔埋设与回收是否妥帖，" +
@@ -249,6 +255,7 @@ export const BUILTIN_SKILLS: BuiltinSkill[] = [
       name: "逻辑检查",
       description: "找出当前章因果链断裂、动机不足、时间线对不上的地方；没有就明说没有。",
       stage: DEFAULT_STAGE_NAME,
+      category: "general",
       body: PREAMBLE + "\n\n本次只看**逻辑**：找出因果链断裂、人物动机不足、时间线对不上的地方。"
     })
   },
@@ -259,6 +266,7 @@ export const BUILTIN_SKILLS: BuiltinSkill[] = [
       name: "文风检查",
       description: "按用词、句式、节奏三层找当前章的 AI 腔与套话句式，逐处给出更像人写的改法。",
       stage: DEFAULT_STAGE_NAME,
+      category: "style",
       body: styleBody()
     })
   },
@@ -269,6 +277,7 @@ export const BUILTIN_SKILLS: BuiltinSkill[] = [
       name: "章尾钩子检查",
       description: "评估当前份的结尾钩子：属于哪类钩、强度如何，弱了就按前文伏笔给候选结尾。",
       stage: DEFAULT_STAGE_NAME,
+      category: "plot",
       body: hookBody()
     })
   }

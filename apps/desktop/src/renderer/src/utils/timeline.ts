@@ -20,7 +20,15 @@ export type TimelineBlock =
   | { kind: "user"; id: string; text: string }
   | { kind: "thinking"; id: string; text: string; streaming: boolean; interrupted: boolean }
   | { kind: "plan"; id: string; items: PlanItemView[] }
-  | { kind: "message"; id: string; text: string; streaming: boolean; interrupted: boolean }
+  | {
+      kind: "message";
+      id: string;
+      text: string;
+      streaming: boolean;
+      interrupted: boolean;
+      /** 落盘事件自带的时间戳（流式 tail 没有，留空）——底部操作条据此显示「13:14」。 */
+      at?: string;
+    }
   | {
       kind: "tool";
       id: string;
@@ -183,7 +191,8 @@ export function buildTimeline(items: AgentEvent[], tail: StreamingTail): Timelin
         id: event.id,
         text: event.text,
         streaming: false,
-        interrupted: event.interrupted
+        interrupted: event.interrupted,
+        at: event.ts
       });
       continue;
     }

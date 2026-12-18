@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ASK_AGAIN_VIEW,
+  COPY_DONE_MS,
   COPY_NOTICES,
   MESSAGE_ACTION_VIEWS,
   PREFILL_NOTICE,
@@ -50,6 +51,11 @@ describe("actionsForSpeaker · 谁给哪些动作", () => {
     expect(COPY_NOTICES.ok.title).toBe("已复制");
     expect(COPY_NOTICES.failed.title).toBe("复制失败");
     expect(COPY_NOTICES.failed.message.trim()).not.toBe("");
+  });
+
+  it("复制成功的 ✓ 停留时长只有一份，且在「看得清、不恋栈」的范围内", () => {
+    expect(COPY_DONE_MS).toBeGreaterThanOrEqual(1000);
+    expect(COPY_DONE_MS).toBeLessThanOrEqual(3000);
   });
 
   it("填回输入框之后要说一句「改完再发」", () => {

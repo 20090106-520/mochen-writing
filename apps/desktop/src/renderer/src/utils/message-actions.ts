@@ -61,6 +61,9 @@ export const COPY_NOTICES = {
   failed: { title: "复制失败", message: "系统没让这一段进剪贴板。", level: "warning" }
 } as const;
 
+/** 复制成功后图标翻成 ✓ 的时长（2026-12-18）：短到来得及看见，又不至于一直挂着「已复制」。 */
+export const COPY_DONE_MS = 1600;
+
 /** 填回输入框之后的那句提示。 */
 export const PREFILL_NOTICE = {
   title: "已填进输入框",

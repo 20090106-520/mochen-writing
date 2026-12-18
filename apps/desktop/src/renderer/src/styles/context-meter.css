@@ -17,36 +17,70 @@
  * 【形态】状态栏是细条，所以这一枚是**读数**不是胶囊：不常驻边框，悬停/展开才给底色。
  * 宽度上限留着（12em），免得一句长读数把状态栏撑开、把左边的状态行挤走。
  */
-.context-meter--compact {
+/* 2026-12-17 对齐 deepwrite：状态栏那枚占用读数换成环形窗口（ContextWindowIndicator）。
+   环只画「这一轮占掉多少个上下文窗口」，百分比由 utils/context-meter.ts 的
+   contextRingReading 给出（与展开面板的压力行同源），这里不碰口径、不写死分母。 */
+.context-meter--ring {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex: 0 0 auto;
-  max-width: 12em;
   margin-left: auto;
-  padding: 1px 8px;
+  padding: 2px 6px;
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--text-soft);
   font: inherit;
   font-size: 0.785714rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.context-meter--compact:hover,
-.context-meter--compact[aria-expanded="true"] {
+.context-meter--ring:hover,
+.context-meter--ring[aria-expanded="true"] {
   border-color: var(--theme-line);
   background: var(--surface-hover);
   color: var(--text-primary);
 }
 
-/* 读数本身可缩 + 省略号：装不下时截字，不许把字画到图标上（5-㉓ 那一处的老教训）。 */
-.context-meter--compact .context-meter-text {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.context-ring {
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+}
+
+.context-ring circle {
+  fill: none;
+  stroke-width: 2.2;
+}
+
+.context-ring-track {
+  stroke: var(--theme-line);
+}
+
+.context-ring-progress {
+  transform: rotate(-90deg);
+  transform-origin: 8px 8px;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 200ms ease;
+}
+
+.context-ring[data-state="warning"] .context-ring-progress {
+  stroke: var(--warning, #d08b3c);
+}
+
+.context-ring[data-state="over"] .context-ring-progress {
+  stroke: var(--danger, #c94b50);
+}
+
+.context-meter--ring.is-over {
+  color: var(--danger, #c94b50);
+}
+
+.context-ring-label {
+  font-size: 0.785714rem;
+  font-weight: 500;
 }
 
 .context-meter-panel {

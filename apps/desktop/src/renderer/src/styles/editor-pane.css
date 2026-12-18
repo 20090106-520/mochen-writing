@@ -36,7 +36,7 @@
   /* 同上：五处各钉一行，落格才是判定（详见 conversation-pane.css 与 extensions.css 那两段）。 */
   grid-row: 1;
   display: grid;
-  grid-template-rows: 44px 34px 32px auto auto minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 34px minmax(32px, auto) auto auto minmax(0, 1fr) 36px;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -54,12 +54,39 @@
   padding-right: 10px;
   border-bottom: 1px solid transparent;
   background: var(--editor);
+  /* 2026-12-18：页签行自己作查询容器——栏宽被挤窄时先把「沉浸 / 定位」收成图标，
+     再窄才把「编辑 / 分栏 / 预览」的标签收起，把宽度让回给当前文稿页签。 */
+  container: editor-tab-row / inline-size;
 }
 
 .editor-tab-row > .section-tabs-bar {
   flex: 1 1 0;
   min-width: 0;
   border-bottom: 0;
+}
+
+/* 页签行的两档让位（2026-12-18）：栏宽 400px 时五枚文字钮就占去 296px，
+   当前文稿页签只剩 42px（再窄直接压成一条线）。先把辅助动作收成图标（仍带 title / aria-label），
+   再把视图切换的文字也收起，宽度还给页签。
+   第二档原为 340px，实测默认 400px 栏（页签行容器 384.7px）不命中：三块自然宽合计约 416px，
+   flex 把页签条压到 118.7px，两个文稿页签「潮声.md / 潮声」被横滚掉第一个。提到 445px 后
+   两档在 400px 栏一起触发，页签条回到 214.7px、两枚页签完整可见；宽栏（490px 起容器 >445px）
+   仍显示文字，不受影响。 */
+@container editor-tab-row (max-width: 445px) {
+  .editor-top-label {
+    display: none;
+  }
+}
+
+@container editor-tab-row (max-width: 445px) {
+  .editor-view-label {
+    display: none;
+  }
+
+  .editor-view-switch button {
+    gap: 0;
+    padding: 0 6px;
+  }
 }
 
 /* 浏览态无页签：第 2 根轨道收成 0，正文直接上移 34px。
@@ -70,7 +97,7 @@
    `:not(:has(...))`（整条规则被解析器丢掉，selectorText 都读不到），
    所以用两个并列的 `:not(:has())` 挂在 `.editor-pane` 上。 */
 .editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) {
-  grid-template-rows: 44px 0 32px auto auto minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 0 minmax(32px, auto) auto auto minmax(0, 1fr) 36px;
 }
 
 .editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) > .editor-tab-row {
@@ -110,12 +137,12 @@ html[data-platform="darwin"] .editor-pane {
 }
 
 html[data-platform="darwin"] .editor-pane.has-section-tabs {
-  grid-template-rows: 44px 34px 32px auto auto minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 34px minmax(32px, auto) auto auto minmax(0, 1fr) 36px;
 }
 
 /* 浏览态无页签的 macOS 版：页头 52，第 2 根同样归零。 */
 html[data-platform="darwin"] .editor-pane:not(:has(.section-tab)):not(:has(.editor-view-switch)) {
-  grid-template-rows: 44px 0 32px auto auto minmax(0, 1fr) 36px;
+  grid-template-rows: 44px 0 minmax(32px, auto) auto auto minmax(0, 1fr) 36px;
 }
 
 /* 作品资料态整条标签带不渲染（评审 T6-4）：五行轨收成四行，剩余四格各归位，不留 34px 空带。
@@ -444,10 +471,11 @@ html[data-density="compact"] .editor-header-actions .editor-tool-button {
   position: relative;
   z-index: var(--z-raise-2);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 3px;
   min-width: 0;
-  padding: 0 13px;
+  padding: 2px 13px;
   border-bottom: 1px solid transparent;
   background: var(--surface-muted);
 }
@@ -505,7 +533,7 @@ html[data-density="compact"] .editor-header-actions .editor-tool-button {
 .toolbar-separator {
   width: 1px;
   height: 19px;
-  margin: 0 4px;
+  margin: 0 3px;
   background: var(--line-soft);
 }
 
@@ -952,6 +980,10 @@ html[data-theme="dark"] .document-editor:focus-visible {
   border-top: 1px solid var(--line-soft);
   background: var(--surface-muted);
   color: var(--text-tertiary);
+  /* 2026-12-18：页脚按自己的宽度取舍读数。默认 400px 右栏里「正文 / 目标 / 腔调」三格之外
+     再塞「约 N 分钟阅读」会挤到最后一格只剩半个字——按栏宽依次让阅读时长、腔调读数退场，
+     留下「正文字数（进统计）/ 目标 / 腔调（宽时）」；空出的那一点垫在间距与目标输入框上。 */
+  container: editor-footer / inline-size;
   /* 2026-11-08：底栏是注脚档，但不是看不见档。2026-11-30 再抬到 11px：
      全栏最小字号收敛到 11px，9/10px 只留给徽章，不再用于信息文本。
      2026-12-02 收尾：这里实际还停在 10px（0.714286rem），与上面那句注释不符；
@@ -969,12 +1001,32 @@ html[data-theme="dark"] .document-editor:focus-visible {
   /* 干净态的保存状态用绝对定位收进 1px 里（见 is-quiet），定位基准放在这一格。 */
   position: relative;
 }
-.editor-footer-meta > span {
+.editor-footer-meta > span,
+.editor-footer-meta > .editor-wordcount-button {
   white-space: nowrap;
 }
 
-.editor-footer-meta > span:first-child {
+.editor-footer-meta > :first-child {
   flex: 0 0 auto;
+}
+
+/* 2026-12-18：「正文 N 字」同时是字数统计面板的入口。平时与旁边注脚同字同色（不抢读数），
+   只给悬停/聚焦一点可点的反馈；不加边框与底色，页脚宽度账一分不涨。 */
+.editor-wordcount-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color var(--dur-control) ease;
+}
+
+.editor-wordcount-button:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .editor-footer .editor-save-status {
@@ -1029,6 +1081,28 @@ html[data-theme="dark"] .document-editor:focus-visible {
   margin-right: 3px;
   color: var(--text-tertiary);
   font-weight: 500;
+}
+
+/* 右栏放不下四格读数时（内容盒 ≤42.7em，约等于右栏 ≤490px / 14px 字号）：先让「约 N 分钟阅读」退场，
+   并把元信息间距与目标输入框各收一档——留下正文字数、目标与腔调，三格都不截字。
+   阈值写 em 不写 px：容器查询里的 em 取**页脚自己的字号**，用户把「界面字号」调到 16px 时
+   页脚从 11px 涨到 12.57px，阈值同步涨到 537px，不然胶囊长到 122px 却被压进 88px 截成半枚字。 */
+@container editor-footer (max-width: 42.7em) {
+  .editor-footer .reading-time {
+    display: none;
+  }
+
+  .editor-footer .editor-footer-meta {
+    gap: 6px;
+  }
+}
+
+/* 更窄（内容盒 ≤34em = 374px @14px 字号）：腔调读数整格收起，不与保存钮、听稿钮叠在一起被截成半个字。
+   同理随字号缩放——16px 档阈值涨到 427px，400px 栏里宁可不摆也不摆半枚字。 */
+@container editor-footer (max-width: 34em) {
+  .editor-footer .style-chips {
+    display: none;
+  }
 }
 
 /* 逐章目标（2026-10-22）：页脚一行读完「目标 / 已写 / 差多少」。
@@ -1468,8 +1542,11 @@ html[data-theme="dark"] .document-editor:focus-visible {
   inset-inline-end: 12px;
   z-index: var(--z-raise-6);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 6px;
+  max-width: calc(100% - 24px);
   padding: 4px 8px;
   background: var(--surface-raised);
   border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);
@@ -1503,4 +1580,12 @@ html[data-theme="dark"] .document-editor:focus-visible {
 .editor-textarea-wrap .selection-rewrite-hint {
   color: var(--text-secondary);
   white-space: nowrap;
+}
+
+/* 页脚紧凑档（2026-12-18）：这一条写在基础规则之后，才压得过上面 `.chapter-quota .quota-input`
+   的 4.2em；输入框仍有 3.4em≈37px，容得下 4 位数目标。 */
+@container editor-footer (max-width: 42.7em) {
+  .editor-footer .chapter-quota .quota-input {
+    width: 3.4em;
+  }
 }

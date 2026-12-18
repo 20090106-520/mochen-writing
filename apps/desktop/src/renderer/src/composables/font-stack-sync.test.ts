@@ -5,7 +5,8 @@ import { APPEARANCE_UI_FONT_STACKS } from "@mochen/contracts";
 
 /** 仓库里 UI 字体栈的三处真身。字体精致化（2026-11-10）之后它们必须逐字一致：
  *  漂了的首帧兜底（styles.css :root）会让主题就绪前闪一次字体。
- *  2026-12-16 起首位换成内置 MiSans（styles/mi-sans.css），Inter 退居其后当回退。 */
+ *  2026-12-16 起首位换成内置 MiSans（styles/mi-sans.css），Inter 退居其后当回退；
+ *  2026-12-17 用户选定 deepwrite 原版：Inter 回到首位，中文按系统族落 PingFang / 雅黑。 */
 const RENDERER_SRC = path.resolve(__dirname, "..");
 const stylesCss = readFileSync(path.join(RENDERER_SRC, "styles.css"), "utf8");
 const fontsCss = readFileSync(path.join(RENDERER_SRC, "styles/fonts.css"), "utf8");
@@ -16,13 +17,15 @@ const MI_SANS_DIR = path.join(RENDERER_SRC, "assets/fonts/misans");
 const normalize = (stack: string): string => stack.replace(/\s+/g, "").replace(/'/g, '"');
 
 describe("UI 字体栈 · 三处真身同步", () => {
-  it("contracts 的 system 栈以打包的 MiSans 打头，Inter 紧随作西文回退", () => {
-    expect(APPEARANCE_UI_FONT_STACKS.system.startsWith('"MiSans",')).toBe(true);
-    expect(APPEARANCE_UI_FONT_STACKS.system).toContain('"MiSans", Inter');
-    // CJK 缺字时仍优先落 Noto，没有才落雅黑 UI 版。
-    expect(APPEARANCE_UI_FONT_STACKS.system).toContain('"Noto Sans SC"');
-    expect(APPEARANCE_UI_FONT_STACKS.system.indexOf('"Noto Sans SC"')).toBeLessThan(
-      APPEARANCE_UI_FONT_STACKS.system.indexOf('"Microsoft YaHei UI"')
+  it("contracts 的 system 栈以 Inter 打头（deepwrite 原版），中文按系统族落雅黑", () => {
+    expect(APPEARANCE_UI_FONT_STACKS.system.startsWith("Inter,")).toBe(true);
+    // 默认栈不再引用 MiSans（资源仍随包保留，但字号观感回到 Inter 原版）。
+    expect(APPEARANCE_UI_FONT_STACKS.system).not.toContain("MiSans");
+    // Windows 中文回退到微软雅黑，macOS 排在它前面的 PingFang 仍保留。
+    expect(APPEARANCE_UI_FONT_STACKS.system).toContain('"PingFang SC"');
+    expect(APPEARANCE_UI_FONT_STACKS.system).toContain('"Microsoft YaHei"');
+    expect(APPEARANCE_UI_FONT_STACKS.system.indexOf('"PingFang SC"')).toBeLessThan(
+      APPEARANCE_UI_FONT_STACKS.system.indexOf('"Microsoft YaHei"')
     );
   });
 
@@ -53,7 +56,7 @@ describe("UI 字体栈 · 三处真身同步", () => {
   });
 });
 
-describe("MiSans 界面字体（2026-12-16）", () => {
+describe("MiSans 字体资源（2026-12-16 内置；2026-12-17 起退出默认栈）", () => {
   const faces = miSansCss.match(/@font-face\{[^}]*\}/g) ?? [];
 
   it("styles.css 在 fonts.css 之后引入 mi-sans.css", () => {

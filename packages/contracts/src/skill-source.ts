@@ -18,6 +18,7 @@
  * 拒绝时给一句中文，绝不静默降级成「大概读一下」。
  */
 import { z } from "zod";
+import { WORKSPACE_SKILL_KINDS } from "./workspace-agent-prompt.js";
 import { MARKET_DIR_NAME_RE } from "./market.js";
 
 /** 一份技能正文的取用上限。技能正文读上限是 64 KB（SKILL.md 的既有口径），留一倍余量放 frontmatter 与上游注释。 */
@@ -373,6 +374,8 @@ export const skillAuthorDraftSchema = z.object({
   description: z.string().max(400),
   stages: z.array(z.string().max(24)).max(8),
   appliesTo: z.array(z.string().max(24)).max(8),
+  /** 创作空间「读取范围」的技能分类（通用 / 剧情 / 文风 / 其他）；缺省按「其他技能」。 */
+  category: z.enum(WORKSPACE_SKILL_KINDS).optional(),
   body: z.string().min(1, "正文不能为空"),
   /** 同名已存在时是否覆盖。默认 false：覆盖用户写过的技能必须是显式动作。 */
   overwrite: z.boolean()
@@ -416,6 +419,8 @@ export function composeSkillMd(draft: {
   description: string;
   stages: readonly string[];
   appliesTo: readonly string[];
+  /** 可选：写了才落 `category:` 行；不写保持旧输出逐字不变。 */
+  category?: string | undefined;
   body: string;
 }): string {
   const body = draft.body.replace(/\r\n/g, "\n").trim();
@@ -426,6 +431,8 @@ export function composeSkillMd(draft: {
   if (draft.stages.length > 0) lines.push(`stage: ${yamlScalar(draft.stages.join("、"))}`);
   if (draft.appliesTo.length > 0)
     lines.push(`appliesTo: ${yamlScalar(draft.appliesTo.join("、"))}`);
+  if (draft.category !== undefined && draft.category !== "")
+    lines.push(`category: ${yamlScalar(draft.category)}`);
   lines.push("---", "", body);
   return `${lines.join("\n")}\n`;
 }

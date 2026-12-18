@@ -157,3 +157,35 @@ describe("上一章收尾", () => {
     expect(ruleBlock(briefCss, ".chapter-brief-tail")).toContain("border-left: 2px solid");
   });
 });
+
+/**
+ * 前情回顾（2026-12-18）。
+ *
+ * 写第 N 章时装配层带入最近 5 章的章末摘要；参考带照着摆同样这 5 章（同一份 meta.recaps），
+ * 三种落点各说各的人话：第一章没前情 / 前几章还没摘要 / 有摘要列出来。
+ */
+describe("前情回顾", () => {
+  it("模板里有一块前情回顾，绑定 utils 的取章口径与三种落点", () => {
+    expect(briefTpl).toContain("前情回顾");
+    expect(briefScript).toContain(
+      "priorChapterRecaps(book.docs, activeRelPath.value, book.meta?.recaps)"
+    );
+    expect(briefTpl).toContain("{{ FIRST_CHAPTER_NO_RECAP_TEXT }}");
+    expect(briefTpl).toContain("{{ NO_PRIOR_RECAP_TEXT }}");
+    expect(briefTpl).toContain("{{ PRIOR_RECAP_NOTE }}");
+    expect(briefTpl).toContain('v-for="item in priorRecaps"');
+  });
+
+  it("只读既有的 book.meta.recaps，不另开读取通道", () => {
+    expect(briefScript).toContain("book.meta?.recaps");
+    expect(briefScript).not.toContain("onBookRecap");
+    expect(briefScript).not.toContain("readRecap");
+  });
+
+  it("样式有真规则（左边线引文 + 摘要正文 + 提示行）", () => {
+    expect(ruleBlock(briefCss, ".chapter-brief-recap")).toContain("border-left: 2px solid");
+    expect(ruleBlock(briefCss, ".chapter-brief-recap-title")).not.toBe("");
+    expect(ruleBlock(briefCss, ".chapter-brief-recap-text")).not.toBe("");
+    expect(ruleBlock(briefCss, ".chapter-brief-hint")).not.toBe("");
+  });
+});

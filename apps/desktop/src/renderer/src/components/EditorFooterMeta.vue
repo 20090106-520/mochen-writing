@@ -7,6 +7,7 @@ import type { DocRef } from "@mochen/contracts";
 import ChapterQuota from "./ChapterQuota.vue";
 import StyleReadoutChips from "./StyleReadoutChips.vue";
 import { useBookStore, type RightPaneMode } from "../stores/useBookStore";
+import { useLayoutStore } from "../stores/layoutStore";
 import { chapterChipsOf } from "../utils/style-readout";
 import { volumeQuotaStats } from "../utils/volume-quota";
 
@@ -19,6 +20,7 @@ const props = defineProps<{
 }>();
 
 const book = useBookStore();
+const layout = useLayoutStore();
 /** 随草稿实时变：扫的是编辑器里这一篇的当前内容，不是盘上那份。 */
 const chips = computed(() => chapterChipsOf(book.draft));
 
@@ -39,12 +41,31 @@ const volumeStats = computed(() => {
  * 宽度让给读数胶囊。有未保存修改、或有 notice 要说时照常显示。
  */
 const quiet = computed(() => props.mode === "manuscript" && !book.dirty && !book.notice);
+
+/**
+ * 400px 栏里阅读时长被 container query 收起（见 editor-pane.css 的紧凑档），但读数不该凭空消失：
+ * 挂在字数入口的 title 上，鼠标悬停「正文 N 字」仍能看到「约 N 分钟阅读」。宽栏照旧显示两处也不冲突。
+ */
+const wordCountTitle = computed(() =>
+  props.readingTimeLabel
+    ? `字数统计：全书字数、章节分布与写作目标进度 · ${props.readingTimeLabel}`
+    : "字数统计：全书字数、章节分布与写作目标进度"
+);
 </script>
 
 <template>
   <div class="editor-footer-meta">
     <template v-if="mode === 'manuscript'">
-      <span>正文 {{ characterCount.toLocaleString("zh-CN") }} 字</span>
+      <!-- 2026-12-18：字数统计面板的入口从栏头搬到这里——读数的位置就是看详情的入口，头部少一枚图标。 -->
+      <button
+        class="editor-wordcount-button"
+        type="button"
+        aria-label="字数统计"
+        :title="wordCountTitle"
+        @click="layout.openWordCount()"
+      >
+        正文 {{ characterCount.toLocaleString("zh-CN") }} 字
+      </button>
       <span class="reading-time">{{ readingTimeLabel }}</span>
       <ChapterQuota
         v-if="activeDoc?.kind === 'chapter'"

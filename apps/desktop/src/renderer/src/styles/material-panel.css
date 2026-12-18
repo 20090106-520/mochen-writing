@@ -118,6 +118,36 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 素材分类下拉（2026-12-17）：创作空间 → 读取范围按它决定这一篇能不能被 AI 读到。 */
+.material-entry-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.material-entry-row .material-entry {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.material-category-select {
+  flex: 0 0 auto;
+  max-width: 104px;
+  padding: 5px 6px;
+  border: 1px solid var(--line-soft, #dfe2e8);
+  border-radius: 6px;
+  background: var(--surface-dim, #f0f1f4);
+  color: var(--text-primary, #23262b);
+  font-family: inherit;
+  font-size: 0.785714rem;
+  cursor: pointer;
+}
+
+.material-category-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 /* 从网上搜那一行（2026-10-24）：输入框 + 一颗「搜」。 */
 .material-search {
   flex: none;

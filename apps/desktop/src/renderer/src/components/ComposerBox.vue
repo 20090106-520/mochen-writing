@@ -468,6 +468,13 @@ watch(
   }
 );
 
+// 有东西真的预填进了输入框（划选改写 / 模板 / 灵感卡 / 开写前取齐……）：光标直接交给输入区，
+// 回车即发；请求计数由 store 的 prefillComposer 在被挡时不抬，抢焦点那件事不会发生。
+watch(
+  () => agent.composerFocusTick,
+  () => focusComposer()
+);
+
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", onDocumentPointerDown, true);
 });

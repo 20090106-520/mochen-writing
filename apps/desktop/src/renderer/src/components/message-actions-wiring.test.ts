@@ -120,7 +120,9 @@ describe("动作条 · 接线（§173）", () => {
     // 两处都是同一个 emit：模板不许自己写草稿。
     // `emit("prefill")` 在 **script 段**（模板只绑 @click），去 template 里找会永远找不到。
     expect(script).toContain('emit("prefill"');
-    expect(tpl).toContain("runAction(action, block.text)");
+    expect(tpl, "改了动作分发签名后模板没跟上").toContain(
+      "runAction(action, block.text, block.id)"
+    );
     expect(tpl, "失败条上的「再问一次」没绑 retryText").toContain("askAgain(block.retryText)");
     // 上装层那侧：接的是 prefill 事件，落点是 store 的预填入口（草稿的唯一写者）。
     expect(templateSource(CENTER)).toContain('@prefill="onPrefillFromTimeline"');
@@ -197,7 +199,7 @@ describe("复制键 · 图标钮与正文列对齐（2026-12-06）", () => {
     const tpl = templateSource(TIMELINE);
     expect(tpl).not.toContain("{{ action.label }}");
     expect(tpl).toContain(':aria-label="action.label"');
-    expect((tpl.match(/:name="actionIcon\(action\)"/g) ?? []).length).toBe(2);
+    expect((tpl.match(/:name="actionIcon\(action, block\.id\)"/g) ?? []).length).toBe(2);
     expect(scriptSource(TIMELINE)).toContain("function actionIcon(");
     // 图标只是呈现，文案还在 utils 里。
     expect(tpl).toContain(':title="action.title"');
@@ -233,5 +235,39 @@ describe("动作条 · 隐形时不许吃点击（§173）", () => {
 
   it("自己那一侧的操作条靠右（气泡本来就靠右）", () => {
     expect(ruleBlock(CARD, ".message-actions--right")).toContain("justify-content: flex-end");
+  });
+});
+
+/**
+ * 复制成功图标翻 ✓（2026-12-18）。
+ *
+ * 此前复制只弹一条提示条；图标钮本身没有任何「成了」的回执。点上之后原位置翻成 ✓、过一会儿
+ * 自己翻回来——只给真进剪贴板的那次翻，失败照旧只有失败提示。
+ */
+describe("复制成功 · 图标翻 ✓（2026-12-18）", () => {
+  it("成功才翻：图标读 isCopied，按 utils 的 COPY_DONE_MS 计时，失败不标", () => {
+    const script = scriptSource(TIMELINE);
+    const tpl = templateSource(TIMELINE);
+    expect(script).toContain("COPY_DONE_MS");
+    expect(script).toContain("if (ok) markCopied(blockId)");
+    expect(script).toContain("function isCopied(");
+    expect(script).toContain('return "check";');
+    // 两处动作条都挂上 done 态与块 id（少一处 ⇒ 有一侧点了不翻）。
+    expect(
+      (tpl.match(/:class="\{ 'is-done': isCopied\(block\.id, action\) \}"/g) ?? []).length
+    ).toBe(2);
+    // v-memo 依赖漏了 copiedId 的话，翻图标在真机上永远不重绘。
+    expect(tpl).toContain('v-memo="[block, copiedId]"');
+  });
+
+  it("计时器收得干净：重按先清旧表，卸载也清", () => {
+    const script = scriptSource(TIMELINE);
+    expect(script).toContain("onBeforeUnmount(");
+    expect(script).toContain("window.clearTimeout(copiedTimer)");
+    expect(script).toContain("window.setTimeout(");
+  });
+
+  it("成功态用成功色 token，不写色值字面量", () => {
+    expect(ruleBlock(CARD, ".message-action.is-done")).toContain("color: var(--success)");
   });
 });

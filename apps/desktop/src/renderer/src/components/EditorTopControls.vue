@@ -54,11 +54,12 @@ function jumpToOutline(entry: DocOutlineEntry): void {
       type="button"
       :class="{ 'is-active': layout.immersive }"
       :aria-pressed="layout.immersive"
+      aria-label="沉浸模式"
       :title="layout.immersive ? '退出沉浸模式' : '沉浸模式：收起导航与中栏，只留正文'"
       @click="layout.toggleImmersive()"
     >
       <AppIcon name="panel-right" :size="13" />
-      沉浸
+      <span class="editor-top-label">沉浸</span>
     </button>
     <button
       v-if="props.outlineEnabled"
@@ -66,11 +67,12 @@ function jumpToOutline(entry: DocOutlineEntry): void {
       type="button"
       :class="{ 'is-active': outlineOpen }"
       :aria-expanded="outlineOpen"
+      aria-label="本章定位"
       title="跳到本章的标题或段落"
       @click="outlineOpen = !outlineOpen"
     >
       <AppIcon name="heading" :size="13" />
-      定位
+      <span class="editor-top-label">定位</span>
     </button>
 
     <div

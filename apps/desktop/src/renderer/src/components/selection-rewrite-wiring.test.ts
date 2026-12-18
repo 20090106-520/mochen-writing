@@ -9,7 +9,13 @@
  *   一旦有人图省事直接改草稿（book.onEdit）或点了就发送，这条守卫红。
  */
 import { describe, expect, it } from "vitest";
-import { ruleBlock, scriptSource, styleSource, templateSource } from "../utils/vue-source-reader";
+import {
+  ruleBlock,
+  scriptSource,
+  styleSource,
+  templateSource,
+  typeScriptSource
+} from "../utils/vue-source-reader";
 
 const PANE = "components/DocumentPane.vue";
 const BAR = "components/SelectionRewriteBar.vue";
@@ -52,5 +58,31 @@ describe("SelectionRewriteBar · 点按钮只预填，不发送、不直接改�
     );
     expect(css).toContain("position: absolute");
     expect(css).toContain("mochen-pop-in");
+  });
+});
+
+describe("划选改写 · 草稿非空时就地提示、预填后光标直接进输入框", () => {
+  it("草稿有字时先在浮条上说清原因，不调 prefillComposer 静默吞掉这次点击", () => {
+    const script = scriptSource(BAR);
+    const guard = script.indexOf('agent.draftOf(threadKeyFor(book.activeDocTab)).trim() !== ""');
+    const prefill = script.indexOf("agent.prefillComposer(threadKeyFor(book.activeDocTab)");
+    expect(guard).toBeGreaterThan(-1);
+    expect(prefill).toBeGreaterThan(guard);
+    expect(templateSource(BAR)).toContain("selection-rewrite-hint");
+  });
+
+  it("草稿清空后提示自己收起（按钮回来，不用重新划选）", () => {
+    const script = scriptSource(BAR);
+    expect(script).toContain("watch(draftText");
+    expect(script).toContain('hint.value = ""');
+  });
+
+  it("输入框盯着 composerFocusTick：预填一落进去就把光标接走，回车即发", () => {
+    const composer = scriptSource("components/ComposerBox.vue");
+    expect(composer).toContain("agent.composerFocusTick");
+    expect(composer).toContain("focusComposer()");
+    const store = typeScriptSource("stores/useAgentStore.ts");
+    expect(store).toContain("composerFocusTick: 0");
+    expect(store).toContain("this.composerFocusTick += 1");
   });
 });

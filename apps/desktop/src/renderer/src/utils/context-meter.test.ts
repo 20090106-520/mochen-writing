@@ -11,6 +11,7 @@ import {
   contextMeterRows,
   contextMeterSummary,
   contextPressureReading,
+  contextRingReading,
   formatApproxTokens
 } from "./context-meter";
 // 交叉核对用的是历史行的**同一条**拼装通路（chip 的总账必须等于面板逐行之和）。
@@ -356,6 +357,53 @@ describe("contextPressureReading（窗口压力 + 已挂入项数）", () => {
     expect(contextPressureReading(withPinned).title).toContain("正文由 use_skill 按需读取");
     expect(contextPressureReading(withWindow()).detail).not.toContain("已挂入");
     expect(contextPressureReading(withWindow()).detail).not.toContain("技能 ");
+  });
+});
+
+describe("contextRingReading（状态栏环形窗口）", () => {
+  const WINDOW = 24000;
+  const withWindow = (over: Partial<ContextPreview> = {}): ContextPreview =>
+    preview({
+      windowApproxTokens: WINDOW,
+      items: [item()],
+      chars: 1200,
+      approxTokens: 900,
+      ...over
+    });
+
+  it("分子分母与压力行同源：同一份 preview，环形的百分比那一位与压力行一致", () => {
+    const p = withWindow({ approxTokens: 5621 });
+    const ring = contextRingReading(p);
+    const pressure = contextPressureReading(p);
+    expect(ring.visible).toBe(true);
+    expect(ring.percent).toBe(23);
+    expect(pressure.text).toContain("≈23%");
+  });
+
+  it("drawRatio 夹在 0..1：没占用是 0，超上界画满 1 而不画爆", () => {
+    expect(contextRingReading(withWindow({ approxTokens: 0 })).drawRatio).toBe(0);
+    expect(contextRingReading(withWindow({ approxTokens: 30000 })).drawRatio).toBe(1);
+    expect(contextRingReading(withWindow({ approxTokens: 30000 })).state).toBe("over");
+  });
+
+  it("状态分档：80% 起 warning，超 100% over，其余 normal", () => {
+    expect(contextRingReading(withWindow({ approxTokens: 900 })).state).toBe("normal");
+    expect(contextRingReading(withWindow({ approxTokens: 19200 })).state).toBe("warning");
+    expect(contextRingReading(withWindow({ approxTokens: 24001 })).state).toBe("over");
+  });
+
+  it("没分母 / empty / 没条目 ⇒ 不显形（宁可缺一枚环，也不画假的）", () => {
+    expect(contextRingReading(null).visible).toBe(false);
+    expect(contextRingReading(preview({ items: [item()], approxTokens: 900 })).visible).toBe(false);
+    expect(contextRingReading(withWindow({ windowApproxTokens: 0 })).visible).toBe(false);
+    expect(contextRingReading(withWindow({ empty: true })).visible).toBe(false);
+    expect(contextRingReading(withWindow({ items: [] })).visible).toBe(false);
+  });
+
+  it("title 说清分母是假设窗口、分子是上界，不谎称模型真实上限", () => {
+    const title = contextRingReading(withWindow()).title;
+    expect(title).toContain("不是模型真实上限");
+    expect(title).toContain("上界");
   });
 });
 

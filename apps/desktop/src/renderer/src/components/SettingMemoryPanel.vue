@@ -121,66 +121,87 @@ function apply(): void {
 
 <template>
   <Teleport to="body">
-    <div v-if="visible" class="setting-memory-overlay" @mousedown.self="emit('close')">
+    <div
+      v-if="visible"
+      class="setting-memory-overlay assist-overlay"
+      @mousedown.self="emit('close')"
+    >
       <section
         ref="root"
-        class="setting-memory-panel"
+        class="setting-memory-panel assist-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="setting-memory-title"
         tabindex="-1"
       >
-        <header class="setting-memory-header">
-          <div class="setting-memory-heading">
-            <h3 id="setting-memory-title">设定记忆复核</h3>
-            <p v-if="ready">
-              全书 {{ report.chapterCount }} 章 · 设定 {{ report.entryCount }} 条 · 共提及
-              {{ report.totalMentions }} 次
-            </p>
-            <p v-else>扫全书章节，找出从未出现或久未露面的设定</p>
+        <header class="setting-memory-header assist-head">
+          <div class="assist-head-main">
+            <span class="assist-glyph"><AppIcon name="brain" :size="18" /></span>
+            <div class="assist-titles">
+              <h3 id="setting-memory-title">设定记忆复核</h3>
+              <p v-if="ready">
+                全书 {{ report.chapterCount }} 章 · 设定 {{ report.entryCount }} 条 · 共提及
+                {{ report.totalMentions }} 次
+              </p>
+              <p v-else>扫全书章节，找出从未出现或久未露面的设定</p>
+            </div>
           </div>
-          <div class="setting-memory-actions">
-            <button class="setting-memory-apply" type="button" :disabled="!ready" @click="apply">
+          <div class="setting-memory-actions assist-head-actions">
+            <button
+              class="setting-memory-apply assist-primary"
+              type="button"
+              :disabled="!ready"
+              @click="apply"
+            >
               <AppIcon name="sparkles" :size="14" />
-              复核清单填入输入框
+              <span>复核清单填入输入框</span>
             </button>
             <button
-              class="setting-memory-close"
+              class="setting-memory-close assist-close"
               type="button"
               aria-label="关闭设定记忆复核"
               @click="emit('close')"
             >
-              <AppIcon name="close" :size="14" />
+              <AppIcon name="close" :size="16" />
             </button>
           </div>
         </header>
 
         <div class="setting-memory-body">
-          <p v-if="!ready" class="setting-memory-empty">{{ note || "还没读到章节。" }}</p>
+          <div v-if="!ready" class="assist-empty setting-memory-empty">
+            <span class="assist-empty-icon"><AppIcon name="brain" :size="16" /></span>
+            <strong>{{
+              status === "loading" ? "正在逐章核对设定" : "暂时没有可复核的设定"
+            }}</strong>
+            <span>{{ note || "还没读到章节。" }}</span>
+          </div>
 
           <template v-else>
             <p v-if="failedNote !== ''" class="setting-memory-note">{{ failedNote }}</p>
 
             <section class="setting-memory-stats">
-              <div class="setting-memory-stat">
+              <div class="setting-memory-stat is-never">
+                <span class="setting-memory-stat-label">从未出现</span>
                 <strong>{{ report.neverCount }}</strong>
-                <span>从未出现</span>
+                <span class="setting-memory-stat-sub">正文里一次都没提到</span>
               </div>
-              <div class="setting-memory-stat">
+              <div class="setting-memory-stat is-forgotten">
+                <span class="setting-memory-stat-label">久未出场</span>
                 <strong>{{ report.forgottenCount }}</strong>
-                <span>久未出场（超过 {{ report.threshold }} 章）</span>
+                <span class="setting-memory-stat-sub">超过 {{ report.threshold }} 章没露面</span>
               </div>
-              <div class="setting-memory-stat">
+              <div class="setting-memory-stat is-recent">
+                <span class="setting-memory-stat-label">近期常用</span>
                 <strong>{{ report.topUsed.length }}</strong>
-                <span>近期常用</span>
+                <span class="setting-memory-stat-sub">最近章节里常被提到</span>
               </div>
             </section>
 
             <section class="setting-memory-card">
-              <h4>
-                <span>需要复核的设定</span>
-                <em>{{ report.attention.length }} 条</em>
-              </h4>
+              <header class="setting-memory-card-head">
+                <h4>需要复核的设定</h4>
+                <span class="setting-memory-count">{{ report.attention.length }} 条</span>
+              </header>
               <ul v-if="report.attention.length > 0" class="setting-memory-list">
                 <li v-for="item in report.attention" :key="item.id">
                   <span
@@ -200,18 +221,20 @@ function apply(): void {
                   </span>
                 </li>
               </ul>
-              <p v-else class="setting-memory-empty">
-                所有设定条目最近都在正文里露过面——没有明显被遗忘的设定。
+              <p v-else class="setting-memory-ok">
+                <span class="setting-memory-ok-icon"><AppIcon name="check" :size="15" /></span>
+                <span>所有设定条目最近都在正文里露过面——没有明显被遗忘的设定。</span>
               </p>
             </section>
 
             <section class="setting-memory-card">
-              <h4>
-                <span>近期最常被提到</span>
-                <em>前 {{ report.topUsed.length }} 条</em>
-              </h4>
+              <header class="setting-memory-card-head">
+                <h4>近期最常被提到</h4>
+                <span class="setting-memory-count">前 {{ report.topUsed.length }} 条</span>
+              </header>
               <ul v-if="report.topUsed.length > 0" class="setting-memory-list">
-                <li v-for="item in report.topUsed" :key="item.id">
+                <li v-for="(item, index) in report.topUsed" :key="item.id">
+                  <span class="setting-memory-rank">{{ index + 1 }}</span>
                   <strong>{{ item.title }}</strong>
                   <span class="setting-memory-type">{{ BIBLE_TYPE_LABEL[item.type] }}</span>
                   <span class="setting-memory-meta">
@@ -219,15 +242,17 @@ function apply(): void {
                   </span>
                 </li>
               </ul>
-              <p v-else class="setting-memory-empty">
-                还没有哪条设定在正文里出现过——可以在正文里写出它们的名字和别名。
+              <p v-else class="setting-memory-ok is-muted">
+                <span class="setting-memory-ok-icon"><AppIcon name="info" :size="15" /></span>
+                <span>还没有哪条设定在正文里出现过——可以在正文里写出它们的名字和别名。</span>
               </p>
             </section>
           </template>
         </div>
 
-        <footer class="setting-memory-footer">
+        <footer class="setting-memory-footer assist-foot">
           <span>只按名称与别名做出现次数统计，不下剧情判断</span>
+          <span v-if="ready">全书 {{ report.chapterCount }} 章已扫完</span>
         </footer>
       </section>
     </div>

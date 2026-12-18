@@ -282,8 +282,8 @@ Apache License 2.0 的要求集中记录在本文件，许可证原文见仓库�
 
 - **Inter**（2026-11-10 打包）：`apps/desktop/src/renderer/src/assets/fonts/InterVariable.woff2`，
   可变字重 100–900 + 光学字号轴，SIL Open Font License 1.1；声明见 `styles/fonts.css`。
-  现在排在界面字体栈第二位（MiSans 缺字时兜西文）。
-- **MiSans**（2026-12-16 打包，界面默认字体，用户原话「我这个软件的字体整体都不好看」）：
+  默认界面字体栈首位（2026-12-17 起回归 deepwrite 原版：Inter + 系统中文）。
+- **MiSans**（2026-12-16 打包，2026-12-17 起退出默认栈、资源仍随包保留）：
   `apps/desktop/src/renderer/src/assets/fonts/misans/MiSans.*.woff2`（98 片 unicode-range
   切片，可变字重，共约 5.5MB），取自 npm 包 `misans-vf@1.0.0`（MiSans 4.009，小米官方
   web 分发分片，字体文件未改动）；声明见 `styles/mi-sans.css`，字体栈见

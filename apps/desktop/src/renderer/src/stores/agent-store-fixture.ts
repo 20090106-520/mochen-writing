@@ -319,6 +319,7 @@ export const api = {
   }),
   // 退出握手（P0-6）：这一格用例不碰它，给一对无害的假身即可过 RendererApi 的形状关。
   onQuitFlushRequest: () => () => {},
+  onBookRecap: () => () => {},
   quitFlushDone: async () => {},
   saveFile: vi.fn(async () => true),
   buildExport: vi.fn(async () => ({

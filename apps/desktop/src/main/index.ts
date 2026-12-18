@@ -29,14 +29,14 @@ import { IPC_CHANNELS, skillPolicyOf } from "@mochen/contracts";
 import type { BookMeta, ExportableDoc, ExportOptions, FlushQuitReply } from "@mochen/contracts";
 import { readStoryBibleEntries } from "./story-bible-read.js";
 import { buildExportContent } from "@mochen/fs-store/export-service";
-// 2026-12-12 技能文件：读附属文件 + 导入技能包两条，接线与守卫都在 skill-file-wiring.ts
-// （装配层行数预算；这一份只递来源）。
+// 技能文件（2026-12-12）：附属文件读取 / 导入两条接线与守卫都在 skill-file-wiring.ts。
 import { wireSkillFiles } from "./skill-file-wiring.js";
 import { createAgentService } from "./agent-service.js";
-import { createChapterRecap, createRecapQueue } from "./chapter-recap.js";
-import { defaultPromptFor } from "./prompt-assembly.js";
+import { withRecapQueue } from "./book-recap-wire.js";
 import { registerAgentIpc, registerProviderIpc } from "./agent-ipc.js";
 import { createAppearanceStore, registerAppearanceIpc } from "./appearance-store.js";
+import { mountWorkspaceAgentPrompt } from "./workspace-agent-prompt-store.js";
+import { workspaceReadGate } from "./workspace-read-gate.js";
 import { createChangeRetentionStore } from "./change-retention-store.js";
 import { createBookService, registerBookIpc } from "./book-service.js";
 // 作品库（2026-10-21）：最近打开过的书，与外观设置同住 activeDir、同一套「读坏退空」策略。
@@ -187,7 +187,7 @@ app.whenReady().then(async () => {
   // 外观要在窗口创建前先读一次：无边框窗口的窗控叠加区配色按主题上色（见下面 BrowserWindow）。
   const appearanceStore = createAppearanceStore({ dir: activeDir });
   const initialAppearance = (await appearanceStore.read()).settings;
-
+  const workPrompt = await mountWorkspaceAgentPrompt((c, f) => ipcMain.handle(c, f), activeDir);
   // 改稿历史的保留上限（2026-10-06 批次 5-⑧）：与外观同住 activeDir、同一套错误策略。
   //
   // **必须在建 BookService 之前**：写盘那次淘汰要现取这个上限，而 BookService 的
@@ -199,15 +199,13 @@ app.whenReady().then(async () => {
 
   const service = createBookService({
     retention: () => retentionStore.current(),
-    // 删除作品（2026-11-24）：回收站通路只有 Electron 的 shell 给——主进程独占（渲染层
-    // 没有任意删盘的能力，这正是沙箱的意义）。注入而不在 service 里 import electron：
-    // service 是纯逻辑层，测试里注入替身就能断言「递进去的正是书根」。
+    // 创作空间「剧情默认阶段配置」的真身（2026-12-17）：当前类型为短篇时决定新书阶段。
+    defaultStages: () => workPrompt.newBookStages(),
+    // 删除作品（2026-11-24）：回收站通路只有 Electron shell 给，注入而不在纯逻辑层 import electron。
     trashItem: (target) => shell.trashItem(target)
   });
 
-  // 作品库（2026-10-21）：记账点挂在 book:open / book:create 成功那一刻（见 registerBookIpc 的 hooks）。
-  // 【2026-10-22】回调返回 touch 的 Promise，让回执等记账写完再发：否则渲染层紧接着读的
-  // book:recent 可能读到旧清单（刚打开的这一本不在库里）。touch 自身吞掉读写错误，不会拖失败。
+  // 作品库（2026-10-21）：记账挂在 book:open / book:create 成功那一刻；回调返回 Promise 让回执等记账。
   const recentBooks = createRecentBooksStore({ dir: activeDir });
 
   registerBookIpc(ipcMain, service, {
@@ -378,6 +376,8 @@ app.whenReady().then(async () => {
     // 而它必须在装配层递进来（那份接线模块被用例直接 import，不能顶层引 electron）。
     openPath: (target) => shell.openPath(target)
   });
+  // 读取范围闸门（2026-12-17）：素材按分类过滤、技能按分类过滤，直读同样拒。
+  const readGate = workspaceReadGate(skillFiles, workPrompt, service);
   // 插件运行时（2026-10-07 批次 5-㉘）：扫 `<appData>/plugins/`，把按 DeepSeek Harness
   // 官方文档写的插件挂进来，它们注册的工具**叠加**到智能体工具表后面。
   // 只读全局目录，绝不往书目录里塞东西（与技能市场同一条铁律）。
@@ -419,20 +419,12 @@ app.whenReady().then(async () => {
       signal: input.signal
     });
   });
-  // 章末摘要（阶段 C3）：写盘成功后排队，纯旁路。包装层只加这一件事，BookService 其余原样透传；
-  // 挂在这里而不是 agent-service 里，是因为「写盘成功」这件事的真身就是 book.writeDoc 的返回。
-  const recapQueue = createRecapQueue({
-    book: service,
-    recap: createChapterRecap({ settings, fetchImpl: providerFetch })
+  // 章末摘要（阶段 C3）：写盘后排一次、落盘后把这一格推给渲染层（装配与理由见 book-recap-wire.ts）。
+  const bookWithRecap = withRecapQueue(service, {
+    settings,
+    fetchImpl: providerFetch,
+    notify: (payload) => win.webContents.send(IPC_CHANNELS.bookRecap, payload)
   });
-  const bookWithRecap: typeof service = {
-    ...service,
-    async writeDoc(relPath, content, expectedFingerprint) {
-      const result = await service.writeDoc(relPath, content, expectedFingerprint);
-      if (result.ok) recapQueue.queue([relPath]);
-      return result;
-    }
-  };
   const agent = createAgentService({
     book: bookWithRecap,
     settings,
@@ -440,14 +432,14 @@ app.whenReady().then(async () => {
     emit: (payload) => win.webContents.send(IPC_CHANNELS.agentEvent, payload),
     newId: () => randomUUID(),
     isoNow: () => new Date().toISOString(),
-    promptFor: defaultPromptFor,
-    // 技能自选（use_skill，2026-10-23）：清单与正文都走只读的 skillService，停用的先滤掉（P0-4）；
-    // 附属文件（2026-12-12）同一条边界——四枚都来自上面那一次接线。
-    listSkills: skillFiles.listSkills,
-    readSkill: skillFiles.readSkill,
-    listSkillFiles: skillFiles.listSkillFiles,
-    readSkillFile: skillFiles.readSkillFile,
+    promptFor: workPrompt.promptFor,
+    // 技能自选（use_skill，2026-10-23）：四枚都走 skillFiles + readGate（停用与读取范围都在里面）。
+    listSkills: readGate.listSkills,
+    readSkill: readGate.readSkill,
+    listSkillFiles: readGate.listSkillFiles,
+    readSkillFile: readGate.readSkillFile,
     skillDisabled: (id: string) => disabledSkillIds().includes(id),
+    readGate,
     plugins
   });
   registerAgentIpc((channel, fn) => ipcMain.handle(channel, fn), agent);

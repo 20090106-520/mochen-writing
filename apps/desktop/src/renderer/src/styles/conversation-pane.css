@@ -735,6 +735,44 @@ html[data-density="compact"] .conversation-empty:has(.chapter-chat-empty) {
   color: var(--text-primary);
 }
 
+/* 欢迎快捷提问（2026-12-17）：设置 → 创作空间当前类型的三条「欢迎快捷按钮」，
+   摆在空对话欢迎区；点一下预填输入框（不直接发送）。 */
+.agent-welcome-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.agent-welcome-label {
+  color: var(--text-tertiary);
+  font-size: 0.785714rem;
+}
+
+.agent-welcome-shortcut {
+  max-width: 280px;
+  min-height: 31px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px dashed var(--theme-line);
+  border-radius: 999px;
+  background: var(--surface-main);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.785714rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.agent-welcome-shortcut:hover {
+  border-color: var(--focus);
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+
 .workbench-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

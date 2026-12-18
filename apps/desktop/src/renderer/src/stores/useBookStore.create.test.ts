@@ -124,6 +124,9 @@ const api = {
   onQuitFlushRequest: vi.fn(() => {
     throw new Error("不该订阅退出握手");
   }),
+  onBookRecap: vi.fn(() => {
+    throw new Error("不该订阅章末摘要推送");
+  }),
   quitFlushDone: offLimits("quitFlushDone"),
   saveFile: vi.fn(async () => true),
   buildExport: vi.fn(async () => ({

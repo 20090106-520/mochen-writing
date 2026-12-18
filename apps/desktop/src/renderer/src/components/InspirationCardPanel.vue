@@ -122,23 +122,26 @@ function choose(card: InspirationCard): void {
 </script>
 
 <template>
-  <div v-if="visible" class="insp-overlay" @click.self="emit('close')">
+  <div v-if="visible" class="insp-overlay assist-overlay" @click.self="emit('close')">
     <div
       ref="root"
-      class="insp-panel"
+      class="insp-panel assist-panel"
       role="dialog"
       aria-modal="true"
       aria-label="灵感卡"
       tabindex="-1"
     >
-      <header class="insp-header">
-        <div class="insp-heading">
-          <h3>灵感卡</h3>
-          <p>卡上只给写法方向，不替你落笔。</p>
+      <header class="insp-header assist-head">
+        <div class="assist-head-main">
+          <span class="assist-glyph"><AppIcon name="sparkles" :size="18" /></span>
+          <div class="assist-titles">
+            <h3>灵感卡</h3>
+            <p>卡上只给写法方向，不替你落笔——点一张填进输入框。</p>
+          </div>
         </div>
-        <div class="insp-header-actions">
+        <div class="insp-header-actions assist-head-actions">
           <button
-            class="insp-draw"
+            class="insp-draw assist-primary"
             type="button"
             :disabled="matched.length === 0"
             title="从当前这一组里随机抽一张，排到最前面"
@@ -147,18 +150,23 @@ function choose(card: InspirationCard): void {
             <AppIcon name="sparkles" :size="14" />
             <span>随机抽一张</span>
           </button>
-          <button class="insp-close" type="button" aria-label="关闭灵感卡" @click="emit('close')">
-            <AppIcon name="close" :size="15" />
+          <button
+            class="insp-close assist-close"
+            type="button"
+            aria-label="关闭灵感卡"
+            @click="emit('close')"
+          >
+            <AppIcon name="close" :size="16" />
           </button>
         </div>
       </header>
 
       <div class="insp-toolbar">
-        <div class="insp-families" role="group" aria-label="卡片类型">
+        <div class="insp-families assist-seg" role="group" aria-label="卡片类型">
           <button
             v-for="tab in familyTabs"
             :key="tab.id"
-            class="insp-family"
+            class="insp-family assist-seg-btn"
             :class="{ 'is-active': family === tab.id }"
             type="button"
             :title="tab.hint"
@@ -169,13 +177,22 @@ function choose(card: InspirationCard): void {
           </button>
         </div>
         <label class="insp-search">
-          <AppIcon name="search" :size="13" />
+          <AppIcon name="search" :size="14" />
           <input
             v-model="query"
             type="text"
             placeholder="搜卡名、写法或例句…"
             aria-label="搜索灵感卡"
           />
+          <button
+            v-if="query !== ''"
+            class="insp-search-clear"
+            type="button"
+            aria-label="清空搜索"
+            @click="query = ''"
+          >
+            <AppIcon name="close" :size="12" />
+          </button>
         </label>
       </div>
 
@@ -187,7 +204,7 @@ function choose(card: InspirationCard): void {
           :aria-pressed="category === ALL_FILTER"
           @click="category = ALL_FILTER"
         >
-          全部
+          全部分类
         </button>
         <button
           v-for="item in categoryOptions"
@@ -203,11 +220,16 @@ function choose(card: InspirationCard): void {
         </button>
       </div>
 
-      <p v-if="drawnNote !== ''" class="insp-drawn-note" role="status">{{ drawnNote }}</p>
+      <p v-if="drawnNote !== ''" class="insp-drawn-note" role="status">
+        <AppIcon name="sparkles" :size="14" />
+        <span>{{ drawnNote }}</span>
+      </p>
 
       <div class="insp-body">
-        <p v-if="matched.length === 0" class="insp-empty">
-          这一组里没有对得上的卡。换个分类，或把搜索词改短一点。
+        <p v-if="matched.length === 0" class="assist-empty insp-empty">
+          <span class="assist-empty-icon"><AppIcon name="search" :size="16" /></span>
+          <strong>这一组里没有对得上的卡</strong>
+          <span>换个分类，或把搜索词改短一点。</span>
         </p>
         <div v-else class="insp-grid">
           <button
@@ -226,16 +248,23 @@ function choose(card: InspirationCard): void {
             <span class="insp-card-top">
               <span class="insp-card-badge">{{ familyLabel(item.family) }}</span>
               <span class="insp-card-category">{{ categoryLabel(item.category) }}</span>
-              <span class="insp-card-title">{{ item.title }}</span>
+              <span v-if="item.id === drawnId" class="insp-card-picked">刚抽到</span>
             </span>
+            <span class="insp-card-title">{{ item.title }}</span>
             <span class="insp-card-directive">{{ item.directive }}</span>
-            <span class="insp-card-example"><b>例</b>{{ item.example }}</span>
-            <span class="insp-card-action">填进输入框 →</span>
+            <span class="insp-card-example">
+              <b>例</b>
+              <span>{{ item.example }}</span>
+            </span>
+            <span class="insp-card-action">
+              <span>填入输入框</span>
+              <span aria-hidden="true">→</span>
+            </span>
           </button>
         </div>
       </div>
 
-      <footer class="insp-footer">
+      <footer class="insp-footer assist-foot">
         <span v-if="matched.length === INSPIRATION_CARDS.length">
           全库 {{ INSPIRATION_CARDS.length }} 张
         </span>

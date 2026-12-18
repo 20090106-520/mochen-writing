@@ -197,6 +197,16 @@ describe("DocumentPane · 页脚两格只对文稿态成立（Ruling T10-5）", 
     expect(footerTemplate).toContain("{{ readingTimeLabel }}");
     expect(footerTemplate).not.toContain("分钟阅读");
   });
+
+  // 2026-12-17：父侧曾写成 `:reading-time`，与子组件声明的 `readingTimeLabel` 对不上——
+  // Vue 只打一条「Missing required prop」警告，界面上那一格时长直接空白。
+  // 判据是「父子同名」：父传的 kebab 名必须还原成子组件 `defineProps` 里的键。
+  it("父侧传的 prop 名与子组件声明同名（reading-time-label → readingTimeLabel）", () => {
+    const footerScript = scriptSource(footer);
+    expect(footerScript).toContain("readingTimeLabel: string;");
+    expect(paneTemplate).toContain(':reading-time-label="readingTimeLabel"');
+    expect(paneTemplate).not.toContain(':reading-time="');
+  });
 });
 
 /**

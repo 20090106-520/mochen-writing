@@ -23,6 +23,13 @@ export interface SettingsSearchEntry {
 }
 
 export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
+  // —— 创作空间 ——
+  {
+    tab: "creation",
+    title: "智能体设置",
+    keywords: ["创作空间", "系统提示词", "主智能体", "人设", "角色提示"]
+  },
+  { tab: "creation", title: "系统提示词", keywords: ["提示词", "prompt", "角色设定"] },
   // —— 外观 ——
   { tab: "appearance", title: "显示模式", keywords: ["深色", "浅色", "跟随系统", "主题", "夜间"] },
   { tab: "appearance", title: "主题皮肤", keywords: ["皮肤", "换肤", "配色", "主题广场"] },

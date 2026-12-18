@@ -63,6 +63,7 @@ export * from "./zhuque.js";
 export * from "./update.js";
 export * from "./tools.js";
 export * from "./agent-event.js";
+export * from "./workspace-agent-prompt.js";
 export * from "./token-usage.js";
 export * from "./web-source.js";
 export * from "./model-capability.js";

@@ -6,7 +6,8 @@ import { REVIEW_TOOLS } from "../utils/review-tools";
  * P0-5 · 右栏工具条收敛的接线契约。
  *
  * 这次改动只许动「入口摆在哪」，不许动「入口还在不在」：
- * ① 写作组五枚（改稿历史 / 素材库 / 卷纲→章纲 / 导出 / 字数统计）常驻头部；
+ * ① 写作组四枚（改稿历史 / 素材库 / 卷纲→章纲 / 导出）+ 回收站常驻头部；字数统计下沉到页脚字数读数
+ *    （2026-12-18：读数在哪，看详情的入口就在哪；头部少一枚图标）；
  * ② 检查组（去 AI 味 / 审稿打分 / 时间线核对 / 人物设定核对 / 伏笔台账 / 黄金三章 等）收进「审稿」下拉，
  *    清单从 utils/review-tools 来——一个都不许掉；
  * ③ 桌面端 `.editor-pane` 有 overflow:hidden，下拉必须 Teleport 出去，否则被裁在 50px 头部里；
@@ -22,12 +23,30 @@ const menuScript = scriptSource("components/ReviewMenu.vue");
 const css = styleSource("editor-pane.css");
 
 describe("分组：写作常驻、检查收进「审稿」", () => {
-  it("写作组五枚入口都还在头部", () => {
-    for (const label of ["改稿历史", "导出作品", "字数统计", "卷纲转章纲"]) {
+  it("写作组四枚入口与回收站都还在头部", () => {
+    for (const label of ["改稿历史", "导出作品", "卷纲转章纲", "回收站"]) {
       expect(paneTpl).toContain(`aria-label="${label}"`);
     }
     expect(paneTpl).toContain("<MaterialButton");
     expect(paneTpl).toContain('aria-label="写作工具"');
+  });
+
+  it("字数统计下沉到页脚字数读数（头部不再留副本），命令面板另给回收站一条近路", () => {
+    const footerTpl = templateSource("components/EditorFooterMeta.vue");
+    const footerScript = scriptSource("components/EditorFooterMeta.vue");
+    expect(footerTpl).toContain('class="editor-wordcount-button"');
+    expect(footerTpl).toContain('aria-label="字数统计"');
+    expect(footerTpl).toContain('@click="layout.openWordCount()"');
+    expect(footerScript).toContain("useLayoutStore");
+    expect(paneTpl).not.toContain('aria-label="字数统计"');
+    // 400px 栏里阅读时长被 container query 收起：读数改挂在字数入口的 title 上，不凭空消失。
+    expect(footerTpl).toContain(':title="wordCountTitle"');
+    expect(footerScript).toContain("props.readingTimeLabel");
+    expect(footerScript).toContain("const wordCountTitle = computed(");
+    // 回收站的键盘近路：命令面板里有一条真入口（落 store 的 openTrash）。
+    const paletteScript = scriptSource("components/CommandPalette.vue");
+    expect(paletteScript).toContain('label: "回收站"');
+    expect(paletteScript).toContain("layout.openTrash()");
   });
 
   it("检查组入口一个都没少：清单九项、下拉按清单渲染、触发钮的 title 点名全部九项", () => {

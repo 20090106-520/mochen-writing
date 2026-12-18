@@ -172,6 +172,8 @@ export interface DocToolHostDeps {
    */
   listSkills?: (() => Promise<SkillRef[]>) | undefined;
   readSkill?: ((id: string) => Promise<{ title: string; text: string }>) | undefined;
+  /** 创作空间「读取范围」挡下的素材：read_doc 直读时给模型一句中文理由。缺省 ⇒ 不挡。 */
+  docReadBlocked?: ((relPath: string) => string | null) | undefined;
   /**
    * 本书是否已停用这条技能（P0-4）。**显式读取也要过这道闸**：
    * 技能 id 会留在会话历史里，模型照着旧 id 调 use_skill 是常态；
@@ -469,6 +471,8 @@ export function createDocToolHost(deps: DocToolHostDeps): ToolHost {
 
       if (name === "read_doc") {
         const doc = str(args, "doc");
+        const blocked = deps.docReadBlocked?.(normalizeDoc(doc) ?? doc) ?? null;
+        if (blocked !== null) return deny(blocked);
         const body = await text(doc);
         if (body === null) return deny(`读不到 ${doc || "（空路径）"}。书名稿见 list_docs。`);
         // 2026-11-20 行偏移：长章后半段过去永远读不到（只取前 6000 字且无偏移）。

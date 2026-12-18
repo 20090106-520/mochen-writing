@@ -90,7 +90,7 @@ export function arcRangeOf(index: number): string {
 
 export interface RecapBook {
   current(): {
-    docs: readonly { relPath: string; title: string }[];
+    docs: readonly { relPath: string; title: string; kind: string }[];
     meta: {
       digest?: BookDigest | undefined;
       /** 章序（2026-11-26 段摘要）：段边界由它算，不按卷名猜。 */
@@ -102,8 +102,9 @@ export interface RecapBook {
    * 只把这一章并进 `book.json`（2026-11-20 审计 R-4）。
    * 摘要生成要几十秒，期间用户可能改了书名/阶段：整份回写会把那次改动回滚。
    * 现取最新 meta 再补一格这件事住在 `BookService` 那一处（与用户保存共用写队列）。
+   * 回执是落盘那一刻那本书的 id（跨书丢弃时 null）；队列不读它，推送装配（book-recap-wire）读。
    */
-  mergeRecaps(relPath: string, text: string): Promise<void>;
+  mergeRecaps(relPath: string, text: string): Promise<string | null | void>;
   /** 只并回全书状态这一格（同一套「现取最新 meta 再补一格」的写队列）。 */
   mergeDigest(digest: BookDigest): Promise<void>;
 }
@@ -171,7 +172,12 @@ export function createRecapQueue(deps: { book: RecapBook; recap: ChapterRecap })
             const before = deps.book.current();
             if (before === null) return;
             const doc = before.docs.find((one) => one.relPath === relPath);
-            const title = doc?.title ?? relPath;
+            // 章末摘要只给**章节正文**做（2026-12-18）：人物卡 / 大纲 / 设定 / 素材保存同样走
+            // writeDoc，不筛掉的话每存一次设定就白花一次后台模型调用，还会往 book.json 的
+            // recaps 里塞一条不是章的「前情」，在设置 → 记忆的「各章前情摘要」里露出来。
+            // 文稿已不在清单里（刚被删/改名）同样不做——摘要没有可挂的章。
+            if (doc === undefined || doc.kind !== "chapter") return;
+            const title = doc.title;
             const read = await deps.book.readDoc(relPath);
             const text = await deps.recap.summarize({ title, content: read.content });
             if (text === null) return;

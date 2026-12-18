@@ -226,8 +226,10 @@ describe("bookService", () => {
 
     // 顺序就是事故顺序：摘要在生成期间用户改了书名，摘要随后才落盘。
     await service.saveMeta({ ...opened.meta, title: "用户改过的书名" });
-    await service.mergeRecaps("chapters/01-a.md", "林夜拿到船票。");
+    const writtenBookId = await service.mergeRecaps("chapters/01-a.md", "林夜拿到船票。");
 
+    // 回执是落盘那一刻那本书的 id：推送装配只认它，靠它决定要不要把摘要推给渲染层。
+    expect(writtenBookId).toBe(opened.meta.id);
     expect(service.current()?.meta.title).toBe("用户改过的书名");
     expect(service.current()?.meta.recaps?.["chapters/01-a.md"]).toBe("林夜拿到船票。");
     // 盘上也必须是同一份，否则重启后摘要没了、书名又被回滚。
