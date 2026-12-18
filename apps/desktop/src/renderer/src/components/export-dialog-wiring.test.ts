@@ -383,3 +383,39 @@ describe("读不出来的正文要看得见（失败必须可见）", () => {
     expect(dialogScript).toContain('contentLoadError.value = ""');
   });
 });
+
+/**
+ * 「已复制」回显只有一份口径（2026-12-18）。
+ *
+ * 导出框与对话链的消息操作条是同一件事——写进剪贴板后按钮短暂变「已复制/✓」。
+ * 旧写法在 ExportDialog 里硬编码 2000ms（统一口径是 1600），且 setTimeout 没有
+ * 卸载清理：对话框关掉后计时器还在跑。这一族钉的是「常量只有一份、两边都引它、
+ * 计时器收得干净」，不许再长出第二份实现。
+ */
+describe("「已复制」回显只有一份口径", () => {
+  const actionsSrc = typeScriptSource("utils/message-actions.ts");
+  const timelineSrc = scriptSource("components/AgentTimeline.vue");
+
+  it("时长常量只定义在 utils/message-actions 一处，对话链与导出框都引它", () => {
+    expect(countNeedle("export const COPY_DONE_MS =", actionsSrc)).toBe(1);
+    expect(timelineSrc).toContain("COPY_DONE_MS");
+    expect(dialogScript).toContain("COPY_DONE_MS");
+    expect(dialogScript).toContain('from "../utils/message-actions"');
+  });
+
+  it("导出框不再自己硬编码回显时长（2000ms 那处已收敛）", () => {
+    expect(dialogScript).not.toMatch(/setTimeout\([^;]*?\b2000\b/);
+    expect(countNeedle("copyDone.value = true", dialogScript)).toBe(1);
+    expect(dialogScript).toContain("COPY_DONE_MS)");
+  });
+
+  it("定时器卸载时清干净，连点两次也不叠计时器", () => {
+    const unmount = /onBeforeUnmount\(\(\) => \{([\s\S]*?)\}\);/.exec(dialogScript)?.[1];
+    expect(unmount, "找不到 onBeforeUnmount 块，判据失效").toBeDefined();
+    expect(unmount).toContain("clearTimeout(copyDoneTimer)");
+    expect(unmount).toContain("copyDoneTimer = null");
+    expect(dialogScript).toContain(
+      "if (copyDoneTimer !== null) window.clearTimeout(copyDoneTimer);"
+    );
+  });
+});

@@ -360,3 +360,11 @@
 - 判断不值得用响应头真正落地：打包态 `loadFile` 走 `file://` 根本没有响应头，开发态的 Vite 响应头也不归这条链管；而且点击劫持的前提是页面能被塞进别人的 iframe，BrowserWindow 是操作系统级独立窗口、不是网页里的帧，这道防护在桌面场景本就不适用。留着它，恰恰违背本仓「不许有看起来有闸其实没有的产物」的铁律。
 - `src/main/renderer-csp.ts`：从 `KNOWN_DIRECTIVES` 与 `baseEntries` 移除 `frame-ancestors`，文件顶部写明移除原因与「将来真要它得走 session.webRequest 并验证 file://」的边界。`renderer-csp.test.ts` 把两条「断言在位」改为「断言被诚实排除、且拼进来会当场报错」，`ipc-guard-coverage.test.ts` 同步改为 `not.toContain`。`scripts/smoke-gate.mjs` 删掉那条已无来源的 BENIGN 噪音豁免（门禁不为消失的告警留后门）。其余加固指令（`object-src` / `base-uri` / `form-action` / `frame-src` 等）一字未动。
 - 验证：`renderer-csp.test.ts` + `ipc-guard-coverage.test.ts` 32 条通过；`pnpm verify` 675 文件 / **8112 通过 / 2 跳过**；`pnpm build` 通过，且端到端检查产物 `out/renderer/index.html` 的 CSP meta 已不含 `frame-ancestors`、其余指令完整。
+
+---
+
+## 十四、「已复制」回显时长收敛到一份口径（2026-12-18）
+
+- 又一处「同一件事两份实现」：对话链消息操作条的复制成功回显（`AgentTimeline`）走 `utils/message-actions.ts` 的统一常量 `COPY_DONE_MS = 1600`，并且卸载时清计时器；导出对话框（`ExportDialog.copyToClipboard`）却是自己硬编码 `setTimeout(..., 2000)`，既时长不一致（2 秒 vs 1.6 秒），又没有 `clearTimeout`——对话框关掉后计时器仍会跑，连点两次复制还会叠两枚计时器。违背本仓「判据只有这一份」铁律。
+- `components/ExportDialog.vue`：从 `utils/message-actions` 引 `COPY_DONE_MS`，把散在 `copyToClipboard` 里的两行换成 `markCopyDone()`——先清上一枚再排新的一枚（连点不叠）、用 `window.setTimeout` 且回调里归还句柄、`onBeforeUnmount` 收尾清干净。写法与 `AgentTimeline.markCopied` 对齐；功能与文案一字未动。
+- 守卫：`components/export-dialog-wiring.test.ts` +3（常量只在 utils 定义一处、对话链与导出框都引它；导出框不再硬编码 2000；卸载块清 timer + 连点先清旧）。`pnpm verify` 675 文件 / **8115 通过 / 2 跳过**；`pnpm build` 通过。

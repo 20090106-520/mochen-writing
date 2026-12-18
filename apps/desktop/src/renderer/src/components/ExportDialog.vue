@@ -1,6 +1,6 @@
 <!-- 导出对话框：选择格式、选项、触发保存 -->
 <script setup lang="ts">
-import { computed, ref, toRaw, watch, toRef } from "vue";
+import { computed, onBeforeUnmount, ref, toRaw, watch, toRef } from "vue";
 import { storeToRefs } from "pinia";
 import {
   estimateExportSize,
@@ -27,6 +27,7 @@ import {
   type PublishChapter
 } from "../utils/publish-check";
 import { copyText } from "../utils/clipboard";
+import { COPY_DONE_MS } from "../utils/message-actions";
 import { useStoryBibleStore } from "../stores/useStoryBibleStore";
 import { characterSummaryOf } from "../utils/prewrite-brief";
 import { buildPitchPptx } from "../utils/pptx-export";
@@ -96,7 +97,23 @@ const includePageNumbers = ref(false);
 const includeAiNotice = ref(true);
 const selectedChapters = ref<Set<string>>(new Set());
 const exporting = ref(false);
+/** 「已复制」短暂回显：时长走 utils/message-actions 那一份口径，这里只负责计时。 */
 const copyDone = ref(false);
+let copyDoneTimer: number | null = null;
+
+function markCopyDone(): void {
+  copyDone.value = true;
+  if (copyDoneTimer !== null) window.clearTimeout(copyDoneTimer);
+  copyDoneTimer = window.setTimeout(() => {
+    copyDone.value = false;
+    copyDoneTimer = null;
+  }, COPY_DONE_MS);
+}
+
+onBeforeUnmount(() => {
+  if (copyDoneTimer !== null) window.clearTimeout(copyDoneTimer);
+  copyDoneTimer = null;
+});
 /** 预览方式：排版预览是「成品纸张」，原文预览是组装出来的原始文本。 */
 const previewTab = ref<"layout" | "text">("layout");
 
@@ -381,8 +398,7 @@ async function copyToClipboard(): Promise<void> {
     });
     return;
   }
-  copyDone.value = true;
-  setTimeout(() => (copyDone.value = false), 2000);
+  markCopyDone();
 }
 
 /* ── 改编提案（PPTX）─────────────────────────────────────────────────────
