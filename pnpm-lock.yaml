@@ -101,6 +101,10 @@ importers:
 
   apps/desktop:
     dependencies:
+      electron-updater:
+        specifier: ^6.8.9
+        version: 6.8.9
+    devDependencies:
       '@deepseek-ai/cordis':
         specifier: 4.1.0
         version: 4.1.0(@deepseek-ai/cordis-plugin-include@1.1.0)(@deepseek-ai/cordis-plugin-loader@1.1.0)
@@ -149,16 +153,6 @@ importers:
       '@ebony-vinyl/dsh-our-free-model':
         specifier: 3.1.0
         version: 3.1.0(8518a0e2b5cfd156b0ac129977241bfc)
-      electron-updater:
-        specifier: ^6.8.9
-        version: 6.8.9
-      react:
-        specifier: 18.3.1
-        version: 18.3.1
-      react-dom:
-        specifier: 18.3.1
-        version: 18.3.1(react@18.3.1)
-    devDependencies:
       '@mochen/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
@@ -216,6 +210,12 @@ importers:
       pinyin-pro:
         specifier: 3.29.5
         version: 3.29.5
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: 18.3.1
+        version: 18.3.1(react@18.3.1)
       three:
         specifier: ^0.186.1
         version: 0.186.1

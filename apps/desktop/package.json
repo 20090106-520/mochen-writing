@@ -1,6 +1,6 @@
 {
   "name": "@mochen/desktop",
-  "version": "0.1.29",
+  "version": "0.1.30",
   "license": "UNLICENSED",
   "private": true,
   "type": "module",
@@ -17,6 +17,9 @@
     "dist:dir": "node scripts/stage-dsh-runtime.mjs && electron-vite build && electron-builder --dir"
   },
   "dependencies": {
+    "electron-updater": "^6.8.9"
+  },
+  "devDependencies": {
     "@deepseek-ai/cordis": "4.1.0",
     "@deepseek-ai/cosmokit": "1.9.0",
     "@deepseek-ai/dsh": "0.2.2-rc.5",
@@ -33,11 +36,6 @@
     "@deepseek-ai/dsh-util-values": "0.2.2-rc.5",
     "@deepseek-ai/schemastery": "3.19.0",
     "@ebony-vinyl/dsh-our-free-model": "3.1.0",
-    "electron-updater": "^6.8.9",
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
-  },
-  "devDependencies": {
     "@mochen/agent-runtime": "workspace:*",
     "@mochen/contracts": "workspace:*",
     "@mochen/dsh-host": "workspace:*",
@@ -57,6 +55,8 @@
     "pangu": "10.4.1",
     "pinia": "catalog:",
     "pinyin-pro": "3.29.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
     "three": "^0.186.1",
     "typescript": "catalog:",
     "vite": "catalog:",

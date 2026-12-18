@@ -368,3 +368,13 @@
 - 又一处「同一件事两份实现」：对话链消息操作条的复制成功回显（`AgentTimeline`）走 `utils/message-actions.ts` 的统一常量 `COPY_DONE_MS = 1600`，并且卸载时清计时器；导出对话框（`ExportDialog.copyToClipboard`）却是自己硬编码 `setTimeout(..., 2000)`，既时长不一致（2 秒 vs 1.6 秒），又没有 `clearTimeout`——对话框关掉后计时器仍会跑，连点两次复制还会叠两枚计时器。违背本仓「判据只有这一份」铁律。
 - `components/ExportDialog.vue`：从 `utils/message-actions` 引 `COPY_DONE_MS`，把散在 `copyToClipboard` 里的两行换成 `markCopyDone()`——先清上一枚再排新的一枚（连点不叠）、用 `window.setTimeout` 且回调里归还句柄、`onBeforeUnmount` 收尾清干净。写法与 `AgentTimeline.markCopied` 对齐；功能与文案一字未动。
 - 守卫：`components/export-dialog-wiring.test.ts` +3（常量只在 utils 定义一处、对话链与导出框都引它；导出框不再硬编码 2000；卸载块清 timer + 连点先清旧）。`pnpm verify` 675 文件 / **8115 通过 / 2 跳过**；`pnpm build` 通过。
+
+---
+
+## 十五、0.1.30 发布打包与官网下载页同步（2026-12-18）
+
+- 版本：`apps/desktop/package.json` 0.1.29 → **0.1.30**（单一真源，其余位置引用随之更新）；官网 `website/index.html` 全站版本号、三处下载链接、安装包体积（97.1 MB → **257.4 MB**）与新版本记录同步，旧 `website/downloads/0.1.29` 两件移出。
+- **修掉打包膨胀**：0.1.29 之后为 DSH 内核算子把 `@deepseek-ai/*` 等 18 个包写进了 `apps/desktop/package.json` 的 `dependencies`；electron-builder 因此把它们整棵闭包收进 `app.asar`（app.asar 31MB → 493MB，安装包 419MB）。这些包运行期只由 `scripts/stage-dsh-runtime.mjs` 摊平后经 `afterPack` 拷进 `resources/dsh/node_modules`，主进程产物只外部引用 `electron` 与 `electron-updater`（实测 `out/main/index.js` 顶层 import 可证）。因此把这 18 个构建期/运行时摊平用的包移入 `devDependencies`（`dependencies` 只留 `electron-updater`），`pnpm-lock.yaml` 同步；app.asar 回到 20.7MB，安装包 **419MB → 257.4MB**。
+- 剩余体积来自 0.1.30 首次随包携带的 DSH 运行时（`resources/dsh/node_modules` 摊平后约 601MB，主要是 libreoffice-kit win32 190MB + wasm 145MB、node-pty 25.6MB、sherpa-onnx 22MB 等）——这是 DSH 全闭包体积，不是打包重复；本次未裁剪。
+- 构建产物冒烟：新 `win-unpacked` 以独立调试端口 + 临时 user-data-dir 启动，页面来自 `file://…/app.asar/renderer/index.html`，正文渲染出工作台、`window.mochen` 为对象后关闭；未触碰用户现有目录。
+- 环境备注：本机 WorkBuddy 自带 Node 22.23.4 的 Windows `fs.cpSync` 复制目录报 EIO（简单目录也复现），改用系统 Node 26 跑 `stage-dsh-runtime` / `electron-builder`；electron-builder 默认下载源 502，改用 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`；旧 `release/win-unpacked` 的 app.asar 被系统占用无法删除，本次输出到独立目录后只回拷 `exe/blockmap/latest.yml`。
