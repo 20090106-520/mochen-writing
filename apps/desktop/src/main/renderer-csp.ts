@@ -20,6 +20,15 @@
  *   - 渲染层将来若要真去远端取素材，得先决定把素材落到本地，而不是给 CSP 开域名白名单——
  *     粒子挂件的 draco 解码器默认指向 `https://www.gstatic.com/...` 就是这么一处（仓里没有任何
  *     在用的 `.glb` 素材，grep 复验），所以打包态**不放行**该域名，接了远程域名的 CSP 就不再是白名单。
+ *
+ * 【为什么没有 frame-ancestors（2026-12-18 移除）】这条指令 CSP 规范只允许走 HTTP 响应头，
+ * 写在 `<meta http-equiv>` 里浏览器会**静默忽略**（Chromium 控制台原话：directive 'frame-ancestors'
+ * is ignored when delivered via a <meta> element）。本产品的 CSP 只能经 meta 注入——打包态 `loadFile`
+ * 走 file:// 根本没有响应头，开发态的 Vite 响应头也不归这里管。所以它不是「弱防护」，而是**从未生效**：
+ * 留着只会让测试与注释声称有一道实际不存在的闸，正是本文件最反对的假口径。
+ * 何况点击劫持的前提是页面能被塞进别人的 iframe，而 BrowserWindow 是操作系统级独立窗口、
+ * 不是网页里的帧——这道防护在桌面场景本就不适用。若将来真要它，得改为 session.webRequest
+ * 注入响应头并单独验证 file:// 行为，不能靠往这份 meta 策略里加一行。
  */
 
 /** meta 标签的 http-equiv 值；测试与装配点都引用这一枚，不各自拼字符串。 */
@@ -41,7 +50,6 @@ const KNOWN_DIRECTIVES = new Set([
   "object-src",
   "base-uri",
   "form-action",
-  "frame-ancestors",
   "manifest-src",
   "media-src"
 ]);
@@ -126,8 +134,7 @@ function baseEntries(dev: boolean, server: DevServerInfo): readonly CspEntry[] {
     { directive: "frame-src", sources: "'self' blob: mochen-ofm:" },
     { directive: "object-src", sources: "'none'" },
     { directive: "base-uri", sources: "'none'" },
-    { directive: "form-action", sources: "'none'" },
-    { directive: "frame-ancestors", sources: "'none'" }
+    { directive: "form-action", sources: "'none'" }
   ];
 }
 

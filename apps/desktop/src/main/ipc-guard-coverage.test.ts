@@ -224,11 +224,12 @@ describe("CSP 只有一份策略，住在 renderer-csp.ts（P1-8）", () => {
     expect(packaged).not.toContain("'unsafe-eval'");
   });
 
-  it("object-src 'none' 与 base-uri / frame-ancestors 收口", () => {
+  it("object-src 'none' 与 base-uri 收口；frame-ancestors 不在 meta 里假装有闸", () => {
     expect(packaged).toContain("object-src 'none'");
     // base-uri 取 'none' 而不是 'self'：这个 app 没有 <base>，允许同源也不带来任何功能。
     expect(packaged).toMatch(/base-uri\s+'none'/);
-    expect(packaged).toMatch(/frame-ancestors\s+'none'/);
+    // frame-ancestors 只能走响应头，写进 meta 会被浏览器忽略；桌面窗口也不存在被嵌 iframe 的点击劫持场景。
+    expect(packaged).not.toContain("frame-ancestors");
   });
 
   it("入口 html 里没有写死的策略，除 renderer-csp 之外也没有第二处拼 CSP", () => {

@@ -351,3 +351,12 @@
 - 真机量到左栏「工作项 · 关系」组三条冲突句都是 `scrollHeight 31 / clientHeight 15`——两行内容被 `-webkit-line-clamp: 1` 压进一行，扫视时只剩前半句（「你这边写对手……」后半句「夜莺那边写盟友」看不着）。整行虽有 `title="row.hint"`（= 完整冲突句）可悬停读全，但扫视这个用途下等于没有。
 - `styles/work-items.css`：`.work-items-row.is-relation .work-items-detail` 的 `-webkit-line-clamp` 从 1 改成 2（保留 `white-space: normal`）。三条描述实测 `scrollHeight = clientHeight = 31`、完整两行显示；行高 41.8 → 57.2px。列表区 `.work-items-groups` 本来 `max-height: min(42vh, 27rem)` 封顶自滚（实测 378px），多出的高度只是多滚一点，不顶走下面的文稿树；比两行更长的句子仍由整行 `title` 兜底。
 - 守卫：`work-items-wiring.test.ts` +1（关系行两行 clamp、`white-space: normal`、列表区封顶、`title="row.hint"` 仍在）。`pnpm verify` 675 文件 / **8111 通过 / 2 跳过**；`pnpm build` 通过。截图 `scratch/work-items-relation2.png`。
+
+---
+
+## 十三、移除 CSP 里从未生效的 frame-ancestors 假闸（2026-12-18）
+
+- 代码与测试一直声称渲染层 CSP 有 `frame-ancestors 'none'`（防点击劫持），但 CSP 规范只允许这条指令走 **HTTP 响应头**，写在 `<meta http-equiv="Content-Security-Policy">` 里浏览器会**静默忽略**。真机 CDP 抓到 Chromium 原话：`The Content Security Policy directive 'frame-ancestors' is ignored when delivered via a <meta> element`。全仓没有任何 `webRequest.onHeadersReceived` / 响应头注入代码——这道闸**从未生效**，却让 `ipc-guard-coverage.test.ts` 与 `renderer-csp.test.ts` 都断言它「在位」，是一处典型假口径。
+- 判断不值得用响应头真正落地：打包态 `loadFile` 走 `file://` 根本没有响应头，开发态的 Vite 响应头也不归这条链管；而且点击劫持的前提是页面能被塞进别人的 iframe，BrowserWindow 是操作系统级独立窗口、不是网页里的帧，这道防护在桌面场景本就不适用。留着它，恰恰违背本仓「不许有看起来有闸其实没有的产物」的铁律。
+- `src/main/renderer-csp.ts`：从 `KNOWN_DIRECTIVES` 与 `baseEntries` 移除 `frame-ancestors`，文件顶部写明移除原因与「将来真要它得走 session.webRequest 并验证 file://」的边界。`renderer-csp.test.ts` 把两条「断言在位」改为「断言被诚实排除、且拼进来会当场报错」，`ipc-guard-coverage.test.ts` 同步改为 `not.toContain`。`scripts/smoke-gate.mjs` 删掉那条已无来源的 BENIGN 噪音豁免（门禁不为消失的告警留后门）。其余加固指令（`object-src` / `base-uri` / `form-action` / `frame-src` 等）一字未动。
+- 验证：`renderer-csp.test.ts` + `ipc-guard-coverage.test.ts` 32 条通过；`pnpm verify` 675 文件 / **8112 通过 / 2 跳过**；`pnpm build` 通过，且端到端检查产物 `out/renderer/index.html` 的 CSP meta 已不含 `frame-ancestors`、其余指令完整。

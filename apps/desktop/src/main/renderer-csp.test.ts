@@ -60,13 +60,23 @@ describe("渲染层 CSP 策略（P1-8）", () => {
     expect(PACKAGED).not.toContain("gstatic");
   });
 
-  it("加固指令一条都不许漏：嵌套帧、插件对象、基址、表单各有其主", () => {
+  it("加固指令一条都不许漏：插件对象、基址、表单各有其主", () => {
     const d = directives(PACKAGED);
-    expect(d.get("frame-ancestors")).toBe("frame-ancestors 'none'");
     expect(d.get("object-src")).toBe("object-src 'none'");
     expect(d.get("base-uri")).toBe("base-uri 'none'");
     expect(d.get("form-action")).toBe("form-action 'none'");
     expect(d.get("default-src")).toBe("default-src 'self'");
+  });
+
+  it("不放 frame-ancestors：meta 里写它会被浏览器静默忽略，不许留一条从未生效的假闸", () => {
+    // CSP 规范只允许 frame-ancestors 走 HTTP 响应头；本产品 CSP 经 meta 注入（file:// 无响应头），
+    // 写了也白写，反而让测试声称有一道实际不存在的防护。见 renderer-csp.ts 顶部说明。
+    expect(PACKAGED).not.toContain("frame-ancestors");
+    expect(DEV).not.toContain("frame-ancestors");
+    // 真被拼进来时要当场炸，而不是悄悄发出一份自欺欺人的策略。
+    expect(() => serializeCsp([{ directive: "frame-ancestors", sources: "'none'" }])).toThrow(
+      /不认识.*指令/
+    );
   });
 
   it("帧来源只给自己、blob 与模型工作台本地协议：不许出现远程主机", () => {
@@ -83,7 +93,6 @@ describe("渲染层 CSP 策略（P1-8）", () => {
     expect(DEV).toContain("ws://127.0.0.1:5173");
     expect(DEV).toContain("http://127.0.0.1:5173");
     // 开发态放宽的只有这两项，加固指令照旧在位——不许写成「开发态整条不设防」。
-    expect(directives(DEV).get("frame-ancestors")).toBe("frame-ancestors 'none'");
     expect(directives(DEV).get("object-src")).toBe("object-src 'none'");
   });
 

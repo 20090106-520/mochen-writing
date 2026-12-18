@@ -217,14 +217,16 @@ async function runChecks(cdp) {
     if (!errors.includes(one)) errors.push(one);
   };
   /**
-   * 两条固定噪音，都只在**接了 DevTools**时出现，不是产品缺陷：
-   * ① Chromium 每次都嫌 `frame-ancestors` 写在 `<meta>` 里（本地 file:// 没有响应头，改不了）；
-   * ② 连上 CDP 时 Electron 内部的 sandbox 引导脚本会多跑一次、拿不到 startupData。
-   *    不带调试端口用 `ELECTRON_ENABLE_LOGGING` 起同一份应用时一条都没有（2026-11-26 实测）。
+   * 一条固定噪音，只在**接了 DevTools**时出现，不是产品缺陷：
+   * 连上 CDP 时 Electron 内部的 sandbox 引导脚本会多跑一次、拿不到 startupData。
+   * 不带调试端口用 `ELECTRON_ENABLE_LOGGING` 起同一份应用时一条都没有（2026-11-26 实测）。
    * 预加载要是真没执行，上面 `window.mochen` 那条会先失败——功能断言比这行噪音可靠。
+   *
+   * 原先这里还豁免一条 `frame-ancestors 写在 <meta> 里被忽略` 的告警；2026-12-18 起
+   * 那条指令已从 CSP 策略里移除（meta 里写了也不生效，是假口径），告警不再产生，
+   * 豁免随之删掉——门禁不该为一条已经消失的噪音留着后门。
    */
   const BENIGN = [
-    /frame-ancestors.*ignored when delivered via a <meta> element/i,
     /Electron sandboxed_renderer\.bundle\.js script failed to run/i,
     /Cannot destructure property 'preloadScripts' of 'binding\.startupData'/i
   ];
